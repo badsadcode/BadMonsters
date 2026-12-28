@@ -1,0 +1,83 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:app="using:BadMonsters.App"
+        x:Class="BadMonsters.App.MainWindow" Title="BadMonsters" Width="1480" Height="920" MinWidth="1060" MinHeight="620"
+        Background="{StaticResource Night}" WindowStartupLocation="CenterScreen">
+  <Grid RowDefinitions="Auto,*" ColumnDefinitions="330,*,290">
+
+    <Border Grid.ColumnSpan="3" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="14,8">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+        <TextBlock Text="BadMonsters" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,24,0" />
+        <TextBox x:Name="NameBox" Grid.Column="1" Width="180" VerticalContentAlignment="Center" PlaceholderText="Name" ToolTip.Tip="Used for the file names" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="12,0">
+          <Button x:Name="UndoButton" Content="Undo" ToolTip.Tip="Ctrl+Z" /><Button x:Name="RedoButton" Content="Redo" ToolTip.Tip="Ctrl+Y" />
+          <TextBlock x:Name="StatusText" Classes="muted" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6">
+          <Button x:Name="OpenButton" Content="Open" ToolTip.Tip="A recipe. Ctrl+O" /><Button x:Name="SaveButton" Content="Save recipe" ToolTip.Tip="Ctrl+S" />
+          <Button x:Name="ExportMenu" Classes="primary" Content="Export GLB">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight">
+                <StackPanel Width="290" Spacing="6" Margin="4">
+                  <Grid ColumnDefinitions="*,120">
+                    <TextBlock Text="Texture size" VerticalAlignment="Center" />
+                    <ComboBox x:Name="SizeList" Grid.Column="1" SelectedIndex="1" HorizontalAlignment="Stretch" AutomationProperties.Name="Texture size"><ComboBoxItem Content="1024" /><ComboBoxItem Content="2048" /><ComboBoxItem Content="4096" /></ComboBox>
+                  </Grid>
+                  <CheckBox x:Name="SeparateBox" Content="Separate materials for skin, eyes, teeth..." ToolTip.Tip="Costs a draw call each; one material for all is cheaper" />
+                  <TextBlock Classes="muted" TextWrapping="Wrap" Text="Writes the model with four levels of detail, its movements, its recipe, its textures as pictures, and an empty layout to paint on." />
+                  <Button x:Name="ExportButton" Classes="primary" Content="Export this monster..." HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,8,0,0" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+      <Grid RowDefinitions="Auto,Auto,*">
+        <StackPanel x:Name="TakeList" Margin="10,2,14,8" />
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto" Margin="12,6,16,0">
+          <TextBlock Text="Seed" VerticalAlignment="Center" Margin="0,0,10,0" />
+          <NumericUpDown x:Name="SeedBox" Grid.Column="1" Minimum="0" Maximum="2147483647" FormatString="0" ShowButtonSpinner="False" MinWidth="0" VerticalContentAlignment="Center" AutomationProperties.Name="Seed" />
+          <Button x:Name="ShuffleButton" Grid.Column="2" Content="Shuffle" Margin="6,0,0,0" ToolTip.Tip="Another seed, everything else stays. Ctrl+R" />
+          <Button x:Name="SurpriseButton" Grid.Column="3" Content="Surprise me" Margin="6,0,0,0" ToolTip.Tip="Another seed and other proportions. Ctrl+Shift+R" />
+        </Grid>
+        <ScrollViewer Grid.Row="2"><app:ParameterPanel x:Name="Parameters" Margin="12,0,16,14" /></ScrollViewer>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1" Grid.Column="1" ClipToBounds="True">
+      <app:MonsterViewport x:Name="View" />
+      <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="8" Background="#D01B2025" CornerRadius="7" Padding="10,5" IsHitTestVisible="False">
+        <TextBlock Classes="muted" Text="Drag: turn     Right drag: move     Wheel: nearer     Double-click: whole monster" />
+      </Border>
+    </Grid>
+
+    <Border Grid.Row="1" Grid.Column="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0">
+      <ScrollViewer>
+        <StackPanel Margin="14,0,16,14">
+          <TextBlock Classes="group" Text="Show" />
+          <Grid ColumnDefinitions="70,*" RowDefinitions="Auto,Auto" RowSpacing="5">
+            <TextBlock Text="Level" VerticalAlignment="Center" />
+            <ComboBox x:Name="LevelList" Grid.Column="1" SelectedIndex="1" HorizontalAlignment="Stretch" AutomationProperties.Name="Level"><ComboBoxItem Content="By distance, as in a game" /><ComboBoxItem Content="0, closest" /><ComboBoxItem Content="1" /><ComboBoxItem Content="2" /><ComboBoxItem Content="3, farthest" /></ComboBox>
+            <TextBlock Grid.Row="1" Text="Drawing" VerticalAlignment="Center" />
+            <ComboBox x:Name="ModeList" Grid.Row="1" Grid.Column="1" SelectedIndex="0" HorizontalAlignment="Stretch" AutomationProperties.Name="Drawing"><ComboBoxItem Content="Textured" /><ComboBoxItem Content="Clay" /><ComboBoxItem Content="Triangles" /><ComboBoxItem Content="Checker, to see the layout" /></ComboBox>
+          </Grid>
+          <CheckBox x:Name="PersonBox" Content="1.8 m person beside it" IsChecked="True" Margin="0,6,0,0" />
+          <WrapPanel><Button x:Name="FrontButton" Classes="small" Content="Front" /><Button x:Name="SideButton" Classes="small" Content="Side" /><Button x:Name="BackButton" Classes="small" Content="Back" /></WrapPanel>
+          <TextBlock Classes="group" Text="Movement" />
+          <Grid ColumnDefinitions="*,76,64" ColumnSpacing="6">
+            <ComboBox x:Name="MoveList" HorizontalAlignment="Stretch" AutomationProperties.Name="Movement" />
+            <ComboBox x:Name="PaceList" Grid.Column="1" SelectedIndex="0" HorizontalAlignment="Stretch" AutomationProperties.Name="Pace" ToolTip.Tip="How fast it is shown"><ComboBoxItem Content="1x" /><ComboBoxItem Content="1/2" /><ComboBoxItem Content="1/4" /></ComboBox>
+            <Button x:Name="PlayButton" Grid.Column="2" Content="Pause" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Space" />
+          </Grid>
+          <TextBlock x:Name="MoveText" Classes="muted" TextWrapping="Wrap" Margin="0,5,0,0" />
+          <TextBlock Classes="group" Text="This monster" />
+          <Grid x:Name="Facts" ColumnDefinitions="90,*" />
+          <TextBlock Classes="group" Text="Your own painting" />
+          <TextBlock x:Name="PaintText" Classes="muted" TextWrapping="Wrap" Text="Paint on the exported layout and load the picture here to see it on the monster. It keeps fitting while sliders move; each take has its own layout." />
+          <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,8,0,0"><Button x:Name="PaintButton" Content="Load colour picture..." /><Button x:Name="UnpaintButton" Content="Remove" IsVisible="False" /></StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</Window>

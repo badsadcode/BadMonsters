@@ -1,0 +1,48 @@
+# Plan
+
+Each stage ends with something to look at and choose from.
+
+## 1. A brute that stands still (done)
+
+Three takes on body and style: hauler, glutton, stalker. Tom likes all of them, so all three stay.
+
+## 2. The brutes move (done)
+
+First the machinery, with the few clips every game needs, then the many. Each take moves in its own way.
+
+- Walk cycles come from planted feet: the foot stays where it is on the ground, the body rides over it, the legs are solved from both. So `speed` in the file is exact and nothing slides. Weight shows as timing: long contact, a drop after each step, soft tissue and arms that follow late.
+- Done: `Idle-loop`, `Walk-loop`, `Run-loop`, `Attack`, `Death`. In place, with `loop`, `speed`, `contact` and `heading` in `extras`.
+- Done: more idles, sprint, sneak, stepping back and aside, turning, three attacks each, noticing, roaring, threatening, hit reactions, stagger, jump and landing, sleeping and waking, a second death, and one of its own for each take.
+- Possible later: climbing, being carried off the ground, more of its own for each take.
+- Done: playing clips in the app, and a check that measures sliding feet, and feet under the ground.
+- Size changes timing: a giant swings its legs slower, by the square root of its height.
+
+## 3. Czerw
+
+The giant sand worm, early on purpose: no legs, no neck, no left arm. If the design survives it, it survives everything. Our own animal, not Dune's.
+
+- A body of rings along a curve, a mouth that opens in a way of its own, a hide of plates and sand.
+- Travelling under the sand with a bulge above it, breaking through, bursting out, swallowing, diving, dying. Clips stay in place; the path comes from the game.
+- To settle with the game first: how it wants to steer a long body, and who makes the sand.
+
+## 4. Many legs
+
+Spiders and mantises. Chitin instead of skin, hard joints, gaits for six and eight legs from the same planted feet. Climbing, leaping, spitting.
+
+## 5. Humanoids
+
+From goblin to ogre, near the brute but upright and quicker, with hands that hold weapons: attachment points for the props of the other generators.
+
+## 6. Alien-like
+
+Bodies that follow other rules: odd numbers of limbs, no face where one expects it, glowing or see-through skin. Flying ones, if not earlier.
+
+## 7. Small and gigantic
+
+Swarms of a few hundred triangles, and colossi with more texture and their own levels. Proportions and timing already follow size; here they get their extremes.
+
+## Always
+
+- Low triangle cost first. The budget of a body is written in its code and checked by tests.
+- A take's texture layout does not change once somebody may have painted on it. If it has to, the take gets a new name.
+- Known and open: with several sliders at their ends parts of a body can sink about 6 cm into the ground; about forty small triangles are creased, between the fingers and in the mouth, not seen from outside so far; ears and teeth are simple; no texture compression (KTX2), because it needs a glTF extension.

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BadMonsters.App/BadMonsters.App.csproj" />
+    <Project Path="src/BadMonsters.Cli/BadMonsters.Cli.csproj" />
+    <Project Path="src/BadMonsters.Core/BadMonsters.Core.csproj" />
+    <Project Path="src/BadMonsters.Rendering/BadMonsters.Rendering.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BadMonsters.Core.Tests/BadMonsters.Core.Tests.csproj" />
+  </Folder>
+</Solution>

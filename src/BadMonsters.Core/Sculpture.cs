@@ -1,0 +1,57 @@
+using System.Numerics;
+
+namespace BadMonsters.Core;
+
+/// <summary>What a surface is made of. Each can become a material of its own on export.</summary>
+public enum Slot { Skin, Eyes, Teeth, Claws, Horn, Chitin }
+
+/// <summary>The look of one point of a surface. The colour is as in a picture file (sRGB).</summary>
+public readonly record struct Texel(Vector3 Color, float Rough, float Glow = 0);
+
+/// <summary>Fine shape and colour, which only exist in the textures.</summary>
+public interface IFinish
+{
+    /// <summary>How far the surface stands out at a point, in the metres of the sculpture.</summary>
+    float Relief(Vector3 p);
+    /// <param name="normal">Direction of the skin without the relief.</param>
+    /// <param name="open">How much light gets there, from 0 to 1.</param>
+    Texel Paint(Vector3 p, Vector3 normal, float relief, float open);
+}
+
+/// <summary>Skin, one horn, one tooth: a shape in clay with a cage around it.</summary>
+public sealed class Part
+{
+    public required string Name { get; init; }
+    public required Slot Slot { get; init; }
+    public required Func<Vector3, float> Skin { get; init; }
+    public required Cage Cage { get; init; }
+    public required IFinish Finish { get; init; }
+    /// <summary>How often the cage is refined before triangles are taken away again.</summary>
+    public int Finer { get; init; } = 2;
+    public int Rounds { get; init; } = 14;
+    public float Relax { get; init; } = 0.5f;
+    /// <summary>Most triangles at each level of detail. 0 leaves the part out.</summary>
+    public required int[] Budget { get; init; }
+    /// <summary>Where the fine mesh should be finer still: 1 is usual, 2 twice as fine.</summary>
+    public Func<Vector3, float>? Pull { get; init; }
+    /// <summary>Puts points of open edges in their place, such as eyelids around an eye.</summary>
+    public Func<Vector3, Vector3>? Rim { get; init; }
+    public int SoftWeights { get; init; } = 5;
+    /// <summary>How much the shape matters at a point, 1 if left out.</summary>
+    public Func<Vector3, float>? Care { get; init; }
+}
+
+/// <summary>A body before it becomes triangles.</summary>
+public sealed class Sculpture
+{
+    public required Skeleton Skeleton { get; init; }
+    public required List<Part> Parts { get; init; }
+    /// <summary>Which bones may move each zone of the cages.</summary>
+    public required Dictionary<string, string[]> Zones { get; init; }
+    /// <summary>Metres in the world for a metre in the sculpture.</summary>
+    public required float Scale { get; init; }
+    /// <summary>Metres at which each level of detail ends, for a monster as large as the sculpture.</summary>
+    public required float[] Distances { get; init; }
+    /// <summary>Places that a painter would paint something on: used to measure how far sliders move them in the texture.</summary>
+    public required Dictionary<string, Vector3> Landmarks { get; init; }
+}

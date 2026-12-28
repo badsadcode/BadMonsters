@@ -1,0 +1,29 @@
+namespace BadMonsters.Core;
+
+/// <summary>One thing that can be changed. In the middle, at <paramref name="Usual"/>, a take looks as it was designed.</summary>
+/// <param name="Fits">False for sliders that only change textures, or true if they move the body under them.</param>
+public sealed record Slider(string Key, string Label, string Group, float Min, float Max, float Usual, string Help = "", bool Shape = true);
+
+/// <summary>One designed version of a body. Each has its own texture layout.</summary>
+/// <param name="Height">Usual height in metres.</param>
+public sealed record Take(string Id, string Label, string About, float Height);
+
+/// <summary>A family of monsters: a body that can be sculpted from sliders. Two legs, eight or none; nothing outside cares.</summary>
+public abstract class Body
+{
+    public const string Height = "height";
+    public abstract string Id { get; }
+    public abstract string Label { get; }
+    public abstract IReadOnlyList<Take> Takes { get; }
+    public abstract IReadOnlyList<Slider> Sliders { get; }
+    /// <summary>Shapes the body. The cages must be built the same way for every recipe of a take.</summary>
+    public abstract Sculpture Sculpt(Recipe recipe);
+    /// <summary>Everything it can do. <paramref name="skin"/> is the closest level, to keep it above the ground.</summary>
+    public abstract Moves Move(Recipe recipe, Sculpture body, Level skin);
+
+    public Take Take(string id) => Takes.FirstOrDefault(t => t.Id == id) ?? throw new FormatException($"There is no {Id} '{id}'. There are: {string.Join(", ", Takes.Select(t => t.Id))}.");
+    public Slider Slider(string key) => Sliders.FirstOrDefault(s => s.Key == key) ?? throw new FormatException($"A {Id} has no slider '{key}'. It has: {string.Join(", ", Sliders.Select(s => s.Key))}.");
+
+    public static IReadOnlyList<Body> All { get; } = [new Bodies.Brute()];
+    public static Body Get(string id) => All.FirstOrDefault(b => b.Id == id) ?? throw new FormatException($"There is no body '{id}'. There are: {string.Join(", ", All.Select(b => b.Id))}.");
+}

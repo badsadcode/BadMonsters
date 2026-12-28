@@ -1,0 +1,123 @@
+using System.Buffers.Binary;
+using System.Globalization;
+using System.Numerics;
+using System.Text;
+using System.Text.Json.Nodes;
+using BadMonsters.Core;
+
+namespace BadMonsters.Core.Tests;
+
+/// <summary>Promises that games and texture painters rely on. Few and small on purpose: every monster takes a second or two.</summary>
+public class MonsterTests
+{
+    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker"];
+    private static readonly Dictionary<string, Monster> Known = [];
+    private static Monster Usual(string take)
+    {
+        lock (Known) return Known.TryGetValue(take, out var m) ? m : Known[take] = Monster.Make(Recipe.For("brute", take), 0);
+    }
+
+    [Theory, MemberData(nameof(Takes))]
+    public void Is_cheap_and_gets_cheaper(string take)
+    {
+        var levels = Usual(take).Levels;
+        Assert.Equal(4, levels.Count);
+        Assert.InRange(levels[0].Triangles, 1000, 6000);
+        for (int i = 1; i < 4; i++) { Assert.True(levels[i].Triangles < levels[i - 1].Triangles * 0.55f); Assert.True(levels[i].Until > levels[i - 1].Until); }
+        Assert.InRange(Usual(take).Sculpture.Skeleton.Bones.Count, 20, 60);
+    }
+
+    [Theory, MemberData(nameof(Takes))]
+    public void Stands_on_the_ground_in_the_middle(string take)
+    {
+        var m = Usual(take);
+        Assert.InRange(m.Bounds.Min.Y, -0.005f, 0.01f);
+        Assert.InRange((m.Bounds.Min.X + m.Bounds.Max.X) / 2, -0.03f, 0.03f);
+    }
+
+    [Theory, MemberData(nameof(Takes))]
+    public void Vertices_are_sound(string take)
+    {
+        var m = Usual(take);
+        int bones = m.Sculpture.Skeleton.Bones.Count;
+        foreach (var v in m.Levels.SelectMany(l => l.Vertices))
+        {
+            Assert.InRange(v.Weights.X + v.Weights.Y + v.Weights.Z + v.Weights.W, 0.999f, 1.001f);
+            Assert.True(MathF.Min(MathF.Min(v.Weights.X, v.Weights.Y), MathF.Min(v.Weights.Z, v.Weights.W)) >= 0);
+            Assert.True(v.Bone0 < bones && v.Bone1 < bones && v.Bone2 < bones && v.Bone3 < bones);
+            Assert.InRange(v.Normal.Length(), 0.999f, 1.001f);
+            var t = new Vector3(v.Tangent.X, v.Tangent.Y, v.Tangent.Z);
+            Assert.InRange(t.Length(), 0.999f, 1.001f);
+            Assert.InRange(Vector3.Dot(t, v.Normal), -0.01f, 0.01f);
+            Assert.True(v.Uv.X is >= 0 and <= 1 && v.Uv.Y is >= 0 and <= 1);
+        }
+    }
+
+    [Theory, MemberData(nameof(Takes))]
+    public void Moves_without_sliding_or_sinking(string take)
+    {
+        var m = Usual(take);
+        // The names games ask for first.
+        Assert.Empty(new[] { "Idle-loop", "Walk-loop", "Run-loop", "Attack", "Death" }.Except(m.Clips.Select(c => c.FileName)));
+        Assert.Equal(m.Clips.Count, m.Clips.Select(c => c.Name).Distinct().Count());
+        foreach (var c in m.Clips)
+        {
+            var q = Motion.Check(m, c);
+            Assert.True(q.Slide < 0.005f, $"{c.Name}: a foot slides {q.Slide * 100:0.0} cm");
+            Assert.True(q.Below < 0.02f, $"{c.Name}: {q.Below * 100:0.0} cm under the ground");
+            Assert.True(q.Jump < 75, $"{c.Name}: {q.Jumper} jumps {q.Jump:0} degrees");
+        }
+        Assert.True(m.Clip("run").Speed > m.Clip("walk").Speed * 1.5f);
+        Assert.NotNull(m.Clip("attack").Contact);
+        Assert.Equal((180, 90, -90), (m.Clip("walkback").Heading, m.Clip("walkleft").Heading, m.Clip("walkright").Heading));
+        Assert.True(m.Clip("turnleft").Turn > 20 && m.Clip("turnright").Turn < -20);
+    }
+
+    [Theory, MemberData(nameof(Takes))]
+    public void Texture_layout_is_paintable(string take)
+    {
+        var q = Fitting.Check(Usual(take));
+        Assert.True(q.Overlap < 0.004f, $"{q.Overlap:P2} overlaps");
+        Assert.True(q.Flipped < 0.001f, $"{q.Flipped:P2} is upside down");
+        Assert.True(q.Uneven < 1.4f, $"stretched {q.Uneven:0.00} : 1");
+    }
+
+    [Fact]
+    public void Sliders_and_seeds_keep_the_places_in_the_texture()
+    {
+        var usual = Usual("stalker");
+        var other = Monster.Make(Recipe.For("brute", "stalker").With("fat", 1).With("arms", -1).With("height", 6) with { Seed = 9 }, 0);
+        for (int c = 0; c < usual.Dense.Count; c++) Assert.Equal(usual.Dense[c].Uvs, other.Dense[c].Uvs);
+        Assert.True(Fitting.Compare(usual, other).Stretched < 1.5f);
+    }
+
+    [Fact]
+    public void Same_recipe_makes_the_same_file()
+    {
+        var r = Recipe.For("brute", "hauler").With("bulk", 0.5f) with { Seed = 7 };
+        byte[] a = Exporter.ToGlb(Monster.Make(r, 128), false), b = Exporter.ToGlb(Monster.Make(Recipe.FromJson(r.ToJson()), 128), false);
+        Assert.True(a.AsSpan().SequenceEqual(b));
+        Assert.False(a.AsSpan().SequenceEqual(Exporter.ToGlb(Monster.Make(r with { Seed = 8 }, 128), false)));
+    }
+
+    [Fact]
+    public void File_holds_what_games_look_for()
+    {
+        // Half of the world writes decimals with a comma.
+        CultureInfo.CurrentCulture = new CultureInfo("pl-PL");
+        var glb = Exporter.ToGlb(Monster.Make(Recipe.For("brute", "glutton"), 64), true);
+        int length = BinaryPrimitives.ReadInt32LittleEndian(glb.AsSpan(12));
+        var root = JsonNode.Parse(Encoding.UTF8.GetString(glb, 20, length))!;
+        var levels = root["nodes"]!.AsArray().Where(n => n!["mesh"] is not null).ToArray();
+        Assert.Equal(["LOD0", "LOD1", "LOD2", "LOD3"], levels.Select(n => (string)n!["name"]!));
+        Assert.All(levels, n => { Assert.True((double)n!["extras"]!["maxDistance"]! > 1); Assert.Equal(0, (int)n["skin"]!); });
+        Assert.Contains("Skin", root["materials"]!.AsArray().Select(m => (string)m!["name"]!));
+        Assert.Contains("Teeth", root["materials"]!.AsArray().Select(m => (string)m!["name"]!));
+        Assert.Equal(39, root["skins"]![0]!["joints"]!.AsArray().Count);
+        var moves = root["animations"]!.AsArray();
+        var attack = moves.Single(a => (string)a!["name"]! == "Attack")!;
+        Assert.All(moves, a => { Assert.Equal(((string)a!["name"]!).EndsWith("-loop"), (bool)a["extras"]!["loop"]!); Assert.True((double)a["extras"]!["speed"]! >= 0); });
+        Assert.True((double)attack["extras"]!["contact"]! > 0);
+        Assert.Null(root["extensionsRequired"]);
+    }
+}
