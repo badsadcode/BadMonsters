@@ -30,6 +30,8 @@ public sealed record View(int Width, int Height, Vector3 Eye, Vector3 Target)
     public ViewMode Mode { get; init; }
     /// <summary>Shows a grid of metres on the ground over which the monster has moved and turned this far, see <see cref="Clip.Travel"/>.</summary>
     public Vector3? Travel { get; init; }
+    /// <summary>How light it is: 1 in the day, close to 0 at night, when only what glows can be seen.</summary>
+    public float Day { get; init; } = 1;
     public Vector3 Background { get; init; } = new(0.30f, 0.315f, 0.33f);
     public Matrix4x4 Camera => Matrix4x4.CreateLookAt(Eye, Target, Vector3.UnitY);
     public Matrix4x4 Projection => Matrix4x4.CreatePerspectiveFieldOfView(Angle, Width / (float)Math.Max(1, Height), Math.Clamp(Vector3.Distance(Eye, Target) * 0.03f, 0.01f, 0.5f), 400);

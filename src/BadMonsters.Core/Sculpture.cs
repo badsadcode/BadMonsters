@@ -6,6 +6,7 @@ namespace BadMonsters.Core;
 public enum Slot { Skin, Eyes, Teeth, Claws, Horn, Chitin }
 
 /// <summary>The look of one point of a surface. The colour is as in a picture file (sRGB).</summary>
+/// <param name="Glow">How much of its colour it sends out by itself, from 0 to 1.</param>
 public readonly record struct Texel(Vector3 Color, float Rough, float Glow = 0);
 
 /// <summary>Fine shape and colour, which only exist in the textures.</summary>
@@ -54,4 +55,6 @@ public sealed class Sculpture
     public required float[] Distances { get; init; }
     /// <summary>Places that a painter would paint something on: used to measure how far sliders move them in the texture.</summary>
     public required Dictionary<string, Vector3> Landmarks { get; init; }
+    /// <summary>Whether anything on it sends out light. If not, it needs no texture for that.</summary>
+    public bool Glows { get; init; }
 }

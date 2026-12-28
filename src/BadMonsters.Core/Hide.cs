@@ -17,6 +17,10 @@ public enum MarkKind
     Scar,
     /// <summary>A dark hole that is only painted and pressed in: too small to spend triangles on.</summary>
     Hole,
+    /// <summary>A pit or a slit that sends out light.</summary>
+    Glow,
+    /// <summary>Light that shines through the skin, in a net of veins.</summary>
+    Glimmer,
 }
 
 /// <summary>A place on a body where the skin is different, between two points.</summary>

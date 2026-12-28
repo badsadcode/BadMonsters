@@ -57,7 +57,7 @@ internal sealed partial class BruteMoves
     private static float Part(float v) => v - MathF.Floor(v);
 
     /// <summary>Where something that stands and swings is along its way: from half a step ahead to half a step behind and back.</summary>
-    private static (float Along, float Swing) Path(float phase, float stand, float step)
+    internal static (float Along, float Swing) Path(float phase, float stand, float step)
     {
         if (phase < stand) return (step * (0.5f - phase / stand), -1);
         float u = (phase - stand) / (1 - stand), u2 = u * u, u3 = u2 * u, pace = -step / stand * (1 - stand);

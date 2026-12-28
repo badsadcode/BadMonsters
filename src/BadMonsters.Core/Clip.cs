@@ -178,7 +178,8 @@ public static class Motion
     /// <param name="Slide">Farthest a planted foot strays from its place on the ground, in metres.</param>
     /// <param name="Below">Deepest point under the ground, in metres.</param>
     /// <param name="Jump">Largest turn of a bone within a thirtieth of a second, in degrees.</param>
-    public readonly record struct Result(float Slide, float Below, float Jump, string Jumper);
+    /// <param name="Digger">The bone whose skin goes deepest.</param>
+    public readonly record struct Result(float Slide, float Below, float Jump, string Jumper, string Digger = "");
 
     /// <summary>How high the lowest point of each part is in the last frame, in metres: tells what a fallen body lies on.</summary>
     public static IEnumerable<(string Bone, float Height)> Rest(Monster m, Clip c)
@@ -192,7 +193,7 @@ public static class Motion
     {
         var skeleton = m.Sculpture.Skeleton;
         float slide = 0, below = 0, jump = 0;
-        string jumper = "";
+        string jumper = "", digger = "";
         var places = new Dictionary<int, Vector3>();
         int n = c.Frames.Length;
         // Twice around, so that the seam of a loop is looked at as well.
@@ -211,7 +212,11 @@ public static class Motion
             if (i < n)
             {
                 var matrices = posed.Matrices();
-                foreach (var v in m.Levels[0].Vertices) below = MathF.Min(below, Posed.Skin(v, matrices).Y);
+                foreach (var v in m.Levels[0].Vertices)
+                {
+                    float y = Posed.Skin(v, matrices).Y;
+                    if (y < below) (below, digger) = (y, skeleton.Bones[(int)v.Bone0].Name);
+                }
                 if (!c.Loop && i == n - 1) continue;
                 float step = 30 * (c.Loop ? c.Duration / n : c.Duration / (n - 1));
                 for (int b = 0; b < skeleton.Bones.Count; b++)
@@ -221,6 +226,6 @@ public static class Motion
                 }
             }
         }
-        return new(slide, -below, jump, jumper);
+        return new(slide, -below, jump, jumper, digger);
     }
 }

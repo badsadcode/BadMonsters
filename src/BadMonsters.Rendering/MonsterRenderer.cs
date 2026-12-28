@@ -13,7 +13,7 @@ public sealed unsafe class MonsterRenderer : IDisposable
     private static readonly Vector3 Sun = Vector3.Normalize(new Vector3(-0.55f, 0.75f, 0.60f));
 
     private sealed record Gpu(uint Vao, uint Lines, uint[] Buffers, int Count);
-    private sealed record Pictures(uint Color, uint Normal, uint Surface);
+    private sealed record Pictures(uint Color, uint Normal, uint Surface, uint Glow);
 
     private readonly GL _gl;
     private readonly bool _es;
@@ -98,7 +98,8 @@ public sealed unsafe class MonsterRenderer : IDisposable
 
         _gl.BindFramebuffer(FramebufferTarget.Framebuffer, _msaa);
         _gl.Viewport(0, 0, (uint)v.Width, (uint)v.Height);
-        _gl.ClearColor(v.Background.X, v.Background.Y, v.Background.Z, 1);
+        float dim = MathF.Pow(v.Day, 1 / 2.2f);
+        _gl.ClearColor(v.Background.X * dim, v.Background.Y * dim, v.Background.Z * dim, 1);
         _gl.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
         var projection = v.Camera * v.Projection;
         Bind(4, _shadowMap);
@@ -111,10 +112,11 @@ public sealed unsafe class MonsterRenderer : IDisposable
             Draw(_ground.Vao, PrimitiveType.Triangles, _ground.Count);
         }
         Use(_things);
-        Set(_things, "uColor", 0); Set(_things, "uNormal", 1); Set(_things, "uSurface", 2);
+        Set(_things, "uColor", 0); Set(_things, "uNormal", 1); Set(_things, "uSurface", 2); Set(_things, "uGlow", 3);
         foreach (var (mesh, model, pictures, bones) in draws)
         {
-            if (pictures is not null) { Bind(0, pictures.Color); Bind(1, pictures.Normal); Bind(2, pictures.Surface); }
+            if (pictures is not null) { Bind(0, pictures.Color); Bind(1, pictures.Normal); Bind(2, pictures.Surface); if (pictures.Glow != 0) Bind(3, pictures.Glow); }
+            Set(_things, "uGlows", pictures is { Glow: not 0 } ? 1 : 0);
             // 0 textured, 1 one flat colour, 2 shape without textures, 3 checker, 4 textured in grey
             Set(_things, "uMode", v.Mode switch { ViewMode.Wireframe => 1, ViewMode.Checker when mesh.Count > 0 => pictures is null && draws.Count > 1 ? 2 : 3, ViewMode.Clay => pictures is null ? 2 : 4, _ => pictures is null ? 2 : 0 });
             Set(_things, "uTint", v.Mode == ViewMode.Wireframe ? new Vector3(0.93f, 0.72f, 0.36f) : new Vector3(0.20f, 0.19f, 0.18f));
@@ -137,7 +139,7 @@ public sealed unsafe class MonsterRenderer : IDisposable
         {
             _gl.UseProgram(program);
             Set(program, "uViewProjection", projection); Set(program, "uLight", light); Set(program, "uSun", Sun); Set(program, "uEye", v.Eye);
-            Set(program, "uTexel", reach * 2 / ShadowSize); Set(program, "uShadow", 4);
+            Set(program, "uTexel", reach * 2 / ShadowSize); Set(program, "uShadow", 4); Set(program, "uDay", v.Day);
         }
     }
 
@@ -192,10 +194,10 @@ public sealed unsafe class MonsterRenderer : IDisposable
     private Pictures Load(Textures t)
     {
         if (_pictures.TryGetValue(t, out var known)) return known;
-        return _pictures[t] = new(Texture(t.Color, true), Texture(t.Normal, false), Texture(t.Surface, false));
+        return _pictures[t] = new(Texture(t.Color, true), Texture(t.Normal, false), Texture(t.Surface, false), t.Glow is { } glow ? Texture(glow, true) : 0);
     }
 
-    private void Delete(Pictures p) { _gl.DeleteTexture(p.Color); _gl.DeleteTexture(p.Normal); _gl.DeleteTexture(p.Surface); }
+    private void Delete(Pictures p) { _gl.DeleteTexture(p.Color); _gl.DeleteTexture(p.Normal); _gl.DeleteTexture(p.Surface); if (p.Glow != 0) _gl.DeleteTexture(p.Glow); }
 
     private uint Texture(CoreImage image, bool color)
     {

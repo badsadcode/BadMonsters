@@ -24,6 +24,6 @@ public abstract class Body
     public Take Take(string id) => Takes.FirstOrDefault(t => t.Id == id) ?? throw new FormatException($"There is no {Id} '{id}'. There are: {string.Join(", ", Takes.Select(t => t.Id))}.");
     public Slider Slider(string key) => Sliders.FirstOrDefault(s => s.Key == key) ?? throw new FormatException($"A {Id} has no slider '{key}'. It has: {string.Join(", ", Sliders.Select(s => s.Key))}.");
 
-    public static IReadOnlyList<Body> All { get; } = [new Bodies.Brute()];
+    public static IReadOnlyList<Body> All { get; } = [new Bodies.Brute(), new Bodies.Alien()];
     public static Body Get(string id) => All.FirstOrDefault(b => b.Id == id) ?? throw new FormatException($"There is no body '{id}'. There are: {string.Join(", ", All.Select(b => b.Id))}.");
 }

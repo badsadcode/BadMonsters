@@ -50,6 +50,7 @@ public sealed partial class MainWindow : Window
         PaceList.SelectionChanged += (_, _) => View.Play(pace: 1f / (1 << PaceList.SelectedIndex));
         PlayButton.Click += (_, _) => TogglePlay();
         PersonBox.IsCheckedChanged += (_, _) => View.Set(person: PersonBox.IsChecked == true);
+        NightBox.IsCheckedChanged += (_, _) => View.Set(night: NightBox.IsChecked == true);
         FrontButton.Click += (_, _) => View.Frame(0);
         SideButton.Click += (_, _) => View.Frame(MathF.PI / 2);
         BackButton.Click += (_, _) => View.Frame(MathF.PI);

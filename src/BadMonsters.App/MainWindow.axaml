@@ -63,13 +63,18 @@
             <ComboBox x:Name="ModeList" Grid.Row="1" Grid.Column="1" SelectedIndex="0" HorizontalAlignment="Stretch" AutomationProperties.Name="Drawing"><ComboBoxItem Content="Textured" /><ComboBoxItem Content="Clay" /><ComboBoxItem Content="Triangles" /><ComboBoxItem Content="Checker, to see the layout" /></ComboBox>
           </Grid>
           <CheckBox x:Name="PersonBox" Content="1.8 m person beside it" IsChecked="True" Margin="0,6,0,0" />
+          <CheckBox x:Name="NightBox" Content="Night, to see what glows" />
           <WrapPanel><Button x:Name="FrontButton" Classes="small" Content="Front" /><Button x:Name="SideButton" Classes="small" Content="Side" /><Button x:Name="BackButton" Classes="small" Content="Back" /></WrapPanel>
           <TextBlock Classes="group" Text="Movement" />
           <Grid ColumnDefinitions="*,76,64" ColumnSpacing="6">
-            <ComboBox x:Name="MoveList" HorizontalAlignment="Stretch" AutomationProperties.Name="Movement" />
+            <TextBlock Text="Pick one below" Classes="muted" VerticalAlignment="Center" />
             <ComboBox x:Name="PaceList" Grid.Column="1" SelectedIndex="0" HorizontalAlignment="Stretch" AutomationProperties.Name="Pace" ToolTip.Tip="How fast it is shown"><ComboBoxItem Content="1x" /><ComboBoxItem Content="1/2" /><ComboBoxItem Content="1/4" /></ComboBox>
             <Button x:Name="PlayButton" Grid.Column="2" Content="Pause" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="Space" />
           </Grid>
+          <ListBox x:Name="MoveList" Margin="0,6,0,0" Background="Transparent" AutomationProperties.Name="Movement">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+            <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="Padding" Value="6,4" /><Setter Property="MinHeight" Value="0" /><Setter Property="FontSize" Value="12" /><Setter Property="CornerRadius" Value="4" /><Setter Property="Margin" Value="1" /></Style></ListBox.Styles>
+          </ListBox>
           <TextBlock x:Name="MoveText" Classes="muted" TextWrapping="Wrap" Margin="0,5,0,0" />
           <TextBlock Classes="group" Text="This monster" />
           <Grid x:Name="Facts" ColumnDefinitions="90,*" />

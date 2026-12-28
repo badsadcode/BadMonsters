@@ -10,11 +10,13 @@ namespace BadMonsters.Core.Tests;
 /// <summary>Promises that games and texture painters rely on. Few and small on purpose: every monster takes a second or two.</summary>
 public class MonsterTests
 {
-    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker"];
+    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter"];
+    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter"];
+    private static Recipe Of(string take) => Recipe.For(Body.All.Single(b => b.Takes.Any(t => t.Id == take)).Id, take);
     private static readonly Dictionary<string, Monster> Known = [];
     private static Monster Usual(string take)
     {
-        lock (Known) return Known.TryGetValue(take, out var m) ? m : Known[take] = Monster.Make(Recipe.For("brute", take), 0);
+        lock (Known) return Known.TryGetValue(take, out var m) ? m : Known[take] = Monster.Make(Of(take), 0);
     }
 
     [Theory, MemberData(nameof(Takes))]
@@ -24,14 +26,15 @@ public class MonsterTests
         Assert.Equal(4, levels.Count);
         Assert.InRange(levels[0].Triangles, 1000, 6000);
         for (int i = 1; i < 4; i++) { Assert.True(levels[i].Triangles < levels[i - 1].Triangles * 0.55f); Assert.True(levels[i].Until > levels[i - 1].Until); }
-        Assert.InRange(Usual(take).Sculpture.Skeleton.Bones.Count, 20, 60);
+        Assert.InRange(Usual(take).Sculpture.Skeleton.Bones.Count, 15, 60);
     }
 
     [Theory, MemberData(nameof(Takes))]
     public void Stands_on_the_ground_in_the_middle(string take)
     {
         var m = Usual(take);
-        Assert.InRange(m.Bounds.Min.Y, -0.005f, 0.01f);
+        // The drifter hangs in the air, just above the ground.
+        if (take == "drifter") Assert.InRange(m.Bounds.Min.Y, 0.1f, 0.8f); else Assert.InRange(m.Bounds.Min.Y, -0.005f, 0.01f);
         Assert.InRange((m.Bounds.Min.X + m.Bounds.Max.X) / 2, -0.03f, 0.03f);
     }
 
@@ -53,7 +56,7 @@ public class MonsterTests
         }
     }
 
-    [Theory, MemberData(nameof(Takes))]
+    [Theory, MemberData(nameof(Moving))]
     public void Moves_without_sliding_or_sinking(string take)
     {
         var m = Usual(take);
@@ -64,7 +67,8 @@ public class MonsterTests
         {
             var q = Motion.Check(m, c);
             Assert.True(q.Slide < 0.005f, $"{c.Name}: a foot slides {q.Slide * 100:0.0} cm");
-            Assert.True(q.Below < 0.02f, $"{c.Name}: {q.Below * 100:0.0} cm under the ground");
+            // The drifter drags its claws, which come a little deeper.
+            Assert.True(q.Below < (take == "drifter" ? 0.045f : 0.02f), $"{c.Name}: {q.Below * 100:0.0} cm under the ground");
             Assert.True(q.Jump < 75, $"{c.Name}: {q.Jumper} jumps {q.Jump:0} degrees");
         }
         Assert.True(m.Clip("run").Speed > m.Clip("walk").Speed * 1.5f);
@@ -89,6 +93,24 @@ public class MonsterTests
         var other = Monster.Make(Recipe.For("brute", "stalker").With("fat", 1).With("arms", -1).With("height", 6) with { Seed = 9 }, 0);
         for (int c = 0; c < usual.Dense.Count; c++) Assert.Equal(usual.Dense[c].Uvs, other.Dense[c].Uvs);
         Assert.True(Fitting.Compare(usual, other).Stretched < 1.5f);
+    }
+
+    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter")]
+    public void Aliens_keep_the_places_in_the_texture_too(string take)
+    {
+        var usual = Usual(take);
+        var other = Monster.Make(Of(take).With("bulk", 1).With("limbs", -1).With("body", 1).With("mouth", -1).With("spikes", 1) with { Seed = 9 }, 0);
+        for (int c = 0; c < usual.Dense.Count; c++) Assert.Equal(usual.Dense[c].Uvs, other.Dense[c].Uvs);
+        Assert.True(Fitting.Check(other).Flipped < 0.002f);
+    }
+
+    [Fact]
+    public void Only_what_glows_has_a_texture_for_it()
+    {
+        static string Json(Recipe r) { var glb = Exporter.ToGlb(Monster.Make(r, 64), false); return Encoding.UTF8.GetString(glb, 20, BinaryPrimitives.ReadInt32LittleEndian(glb.AsSpan(12))); }
+        Assert.Contains("emissiveTexture", Json(Of("gaper")));
+        Assert.DoesNotContain("emissive", Json(Of("gaper").With("glow", 0)));
+        Assert.DoesNotContain("emissive", Json(Of("hauler")));
     }
 
     [Fact]

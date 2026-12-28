@@ -21,7 +21,7 @@ internal sealed class Glb
     }
 
     /// <summary>A material, plain grey-brown if there are no textures.</summary>
-    public int Material(string name, (int Color, int Normal, int Surface)? textures)
+    public int Material(string name, (int Color, int Normal, int Surface, int? Glow)? textures)
     {
         static JsonObject At(int i) => new() { ["index"] = i };
         var material = new JsonObject { ["name"] = name };
@@ -30,6 +30,7 @@ internal sealed class Glb
             material["pbrMetallicRoughness"] = new JsonObject { ["baseColorTexture"] = At(t.Color), ["metallicRoughnessTexture"] = At(t.Surface) };
             material["normalTexture"] = At(t.Normal);
             material["occlusionTexture"] = At(t.Surface);
+            if (t.Glow is { } glow) (material["emissiveTexture"], material["emissiveFactor"]) = (At(glow), new JsonArray(1, 1, 1));
         }
         else material["pbrMetallicRoughness"] = new JsonObject { ["baseColorFactor"] = new JsonArray(0.4, 0.36, 0.32, 1), ["metallicFactor"] = 0, ["roughnessFactor"] = 0.8 };
         _materials.Add(material);

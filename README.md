@@ -3,13 +3,16 @@
 A generator of game-ready monsters. Heavy, simple masses and strong silhouettes, but with believable anatomy, weight and skin.
 C# and .NET 10, Avalonia and OpenGL. It uses no scanned, bought or downloaded models or textures: everything comes from code, a recipe and a seed.
 
-**Now:** one body, the *brute*, in three takes, textured, rigged and with 32 movements each. Other families come next, see [docs/PLAN.md](docs/PLAN.md).
+**Now:** two families, each in three takes, textured and rigged. Each has 32 or 33 movements. Other families come next, see [docs/PLAN.md](docs/PLAN.md).
 
 | Take | | Triangles, close to far |
 |---|---|---|
 | Hauler | All shoulders: hump, long arms, short legs, plates on its back | 5700 / 2670 / 980 / 300 |
 | Glutton | All belly: folds, legs like columns, huge jaw | 5710 / 2660 / 980 / 300 |
 | Stalker | All sinew: starved, on its toes, long skull and horns | 5870 / 2740 / 1010 / 320 |
+| Tripod | Alien: three legs, eyes all around, a mouth on a snout | 5680 / 2650 / 1020 / 320 |
+| Gaper | Alien: no head, the chest is a mouth that opens sideways | 5660 / 2710 / 1160 / 320 |
+| Drifter | Alien: no legs, hangs in the air on two fins | 5230 / 2460 / 970 / 300 |
 
 ## Use
 
@@ -25,15 +28,18 @@ dotnet run --project src/BadMonsters.Cli -c Release -- make hauler --seed 7 --bu
 
 ## What a file holds
 
-- `name.glb`: metres, right-handed, +Y up, facing +Z, origin on the ground between the feet. One skeleton of 39 bones (none turned at rest, at most 4 per vertex) and four meshes `LOD0` to `LOD3`, each with `maxDistance` in metres in its `extras`. One material and so one draw call, or one material per slot (`Skin`, `Eyes`, `Teeth`, `Claws`, `Horn`) with `--separate`. No glTF extensions.
-- Its 32 movements, listed below. They stay in place; names of loops end in `-loop`. In the `extras` of each animation:
-  - `loop`, and `speed` in metres per second at which the feet do not slide
+- `name.glb`: metres, right-handed, +Y up, facing +Z, origin on the ground between the feet. One skeleton (39 bones for a brute; 24, 19 and 43 for tripod, gaper and drifter; none turned at rest, at most 4 per vertex) and four meshes `LOD0` to `LOD3`, each with `maxDistance` in metres in its `extras`. One material and so one draw call, or one material per slot (`Skin`, `Eyes`, `Teeth`, `Claws`, `Horn`, `Chitin`) with `--separate`. No glTF extensions.
+- The movements, listed below. They stay in place; names of loops end in `-loop`. In the `extras` of each animation:
+  - `loop`, and `speed` in metres per second at which the feet do not slide (for the drifter, which has none, at which its feelers trail)
   - `heading` where it walks: 0 ahead, 90 to its left, 180 back
   - `turn` for `TurnLeft` and `TurnRight`: degrees per second to its left at which the game has to turn it
   - `contact`, the second that counts: a blow lands, a roar begins, `Throw` lets go, `Jump` leaves the ground, `Land` meets it
 - `name.monster.json`: the recipe. The same recipe gives the same bytes.
 - `_color`, `_normal`, `_surface`: the textures. Surface is occlusion, roughness, metal in red, green, blue. Normals have green up, as glTF wants.
+- `_glow`: the light that a monster sends out itself, only for those that glow. In the GLB it is the emissive texture. `--night` in the CLI and *Night* in the app show it.
 - `_uv.png`: the empty layout, with the triangles drawn in, to paint on.
+
+The drifter's origin is on the ground below it; its lowest point hangs about 0.3 m above.
 
 ## What they can do
 
@@ -42,14 +48,15 @@ dotnet run --project src/BadMonsters.Cli -c Release -- make hauler --seed 7 --bu
 | Waiting | `Idle-loop`, `Idle2-loop` (looks around), `Idle3-loop` (its own habit) |
 | Moving | `Walk-loop`, `Run-loop`, `Sprint-loop`, `Sneak-loop`, `WalkBack-loop`, `WalkLeft-loop`, `WalkRight-loop`, `TurnLeft-loop`, `TurnRight-loop` |
 | Meeting somebody | `Notice`, `Roar`, `Threaten` |
-| Fighting | `Attack`, `Attack2`, `Attack3`; the hauler also `Throw`, the stalker also `Leap` |
+| Fighting | `Attack`, `Attack2`, `Attack3`; the hauler also `Throw`, the stalker and the gaper also `Leap`, the drifter also `Sting` |
 | Being hit | `Hit` (from the front), `HitBack`, `HitLeft`, `HitRight`, `Stagger` |
 | In the air | `Jump`, `Fall-loop`, `Land` |
-| Resting | `LieDown`, `Sleep-loop`, `WakeUp`; the glutton also `Eat-loop` |
+| Resting | `LieDown`, `Sleep-loop`, `WakeUp`; the glutton, the tripod and the gaper also `Eat-loop` |
 | Dying | `Death`, `Death2` |
 
 - One-shots start and end in the pose of `Idle`, except where they lead into another clip: `Jump` into `Fall`, `Fall` into `Land`, `LieDown` into `Sleep`, `Sleep` into `WakeUp`. `Death` and `Death2` stay down.
 - The game moves the body through the air in `Jump`, `Fall`, `Land` and `Leap`. `Land` begins with the monster's origin on the ground.
+- The drifter has the same names, in its own way: `Walk` is a slow glide, `Jump` one strong stroke upward, `Fall` sinking, `Land` catching itself in the air. It only touches the ground in `LieDown`, `Sleep`, `WakeUp` and when it dies.
 - `Throw` has no rock in it. The game puts one between the hands.
 
 ## How each one moves
@@ -59,17 +66,21 @@ dotnet run --project src/BadMonsters.Cli -c Release -- make hauler --seed 7 --bu
 | Hauler | 1.0 m/s, shoulders rolling | 3.7 m/s, a gallop on its knuckles | 5.7 m/s | Both fists down, a wide swipe, a stomp | Beats its chest |
 | Glutton | 0.7 m/s, a waddle | 1.9 m/s, hardly faster | 3.0 m/s | A wide swipe, a belly bump, a bite | Drums on its belly |
 | Stalker | 1.7 m/s, on its toes | 6.7 m/s, in long strides | 9.0 m/s, on all fours | Both claws, a quick slash, a bite | Weaves with open claws |
+| Tripod | 1.2 m/s, one leg at a time, circling | 5.0 m/s, like on crutches | 9.9 m/s | A leg as a spear, a bite from above, both front legs down | Stamps with hooks open |
+| Gaper | 0.9 m/s, rolling over its arms | 3.9 m/s, a gallop | 7.3 m/s | A bite with both halves, one arm across, both fists down | Drums on the ground, claps its mouth |
+| Drifter | 1.5 m/s, a slow glide | 4.9 m/s | 9.9 m/s, flat and fast | Both claws forward, a wide claw, drops on somebody and closes | Weaves and snaps |
 
-At their usual size. Speeds and times follow height: a giant is faster over the ground but swings its legs slower. `badmonsters check` measures sliding, parts under the ground and sudden turns. At the usual shape no foot slides more than 3 mm and nothing goes more than 1.2 cm under the ground. With several sliders at their ends, parts of a body can sink about 6 cm, and at 9 m tall a dead one about 13 cm. With very short arms the hauler and the stalker sprint and sneak on two legs.
+At their usual size. Speeds and times follow height: a giant is faster over the ground but swings its legs slower. `badmonsters check` measures sliding, parts under the ground and sudden turns. At the usual shape no foot slides more than 3 mm and nothing goes more than 1.2 cm under the ground, except the claws of the drifter with up to 4 cm. With several sliders at their ends, parts of a body can sink about 6 cm, and at 9 m tall a dead one about 13 cm. The claws of a 9 m drifter go about 10 cm deep. With very short arms the hauler and the stalker sprint and sneak on two legs.
 
 ## Painting your own
 
-Every take has **one** texture layout. All its levels, seeds and slider positions share it, so a painted texture always lands on the right places. How well it *fits* was measured with `badmonsters fit`:
+Every take has **one** texture layout. All its levels, seeds and slider positions share it, so a painted texture always lands on the right places. How well it *fits* was measured with `badmonsters fit`, here for the brutes:
 
 - One slider at either end: the skin under the painting is at most 1.18 times longer or shorter than on the design (90 % of the skin), and eyes, knees and navel lie at most 4 cm from where they were painted.
 - All sliders at their ends at once: up to 1.34 times and 6 cm. Skin still looks fine, but a tattoo or a painted eye would show it.
 - Height changes only size, except that giants get thicker limbs and smaller heads.
-- Between takes nothing fits: hauler, glutton and stalker each need a painting of their own.
+- Between takes nothing fits: each needs a painting of its own.
+- Aliens with all sliders at their ends: up to 1.34 times and 7 cm.
 
 Limits worth knowing: about 0.2 % of the texture is claimed by two places (in the tight folds of the mouth and between fingers), and left and right do not mirror each other, so both sides can be painted differently.
 
@@ -79,9 +90,9 @@ Limits worth knowing: about 0.2 % of the texture is claimed by two places (in th
 2. **Cage** (`Cage.cs`): a coarse box model with a mouth, eyelids, fingers and toes. It is divided and shrunk onto the clay. Its structure never changes with sliders, which is why textures keep fitting.
 3. **Layout** (`Layout.cs`): the pieces are flattened once, on the design of the take.
 4. **Levels** (`Simplifier.cs`): points are only taken away, never moved, so all levels share texture and skeleton.
-5. **Bake** (`Baker.cs`, `Hide.cs`): colour, normals, roughness and occlusion are read straight from the clay, with cracks, folds, plates, warts and scars that the triangles do not have.
+5. **Bake** (`Baker.cs`, `Hide.cs`, `Slick.cs` for aliens): colour, normals, roughness and occlusion are read straight from the clay, with cracks, folds, plates, warts and scars that the triangles do not have.
 
-6. **Movement** (`Bodies/BruteMoves*.cs`, `Bodies/BruteRig.cs`, `Clip.cs`): a clip is written as where the feet and hands are planted and how the body leans. Legs and arms are solved from that, so it works for every slider position.
+6. **Movement** (`Bodies/BruteMoves*.cs`, `Bodies/BruteRig.cs`, `Clip.cs`): a clip is written as where the feet and hands are planted and how the body leans. Legs and arms are solved from that, so it works for every slider position. Aliens have a rig of their own (`Bodies/AlienRig.cs`, `Bodies/AlienMoves*.cs`): any number of legs, and chains (tails, fins, feelers) that hang on the body like things with weight, so they come late, swing on and lie down on the ground by themselves.
 
 A new family is a class that derives from `Body`. It returns a `Sculpture` (parts, skeleton, zones) and its clips. Nothing outside `Bodies/` knows about legs.
 

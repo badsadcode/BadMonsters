@@ -17,7 +17,15 @@ First the machinery, with the few clips every game needs, then the many. Each ta
 - Done: playing clips in the app, and a check that measures sliding feet, and feet under the ground.
 - Size changes timing: a giant swings its legs slower, by the square root of its height.
 
-## 3. Czerw
+## 3. Aliens (done)
+
+Moved forward at Tom's wish. Bodies that follow other rules: tripod, gaper, drifter, with light under the skin.
+
+- Done: three takes, glow as an emissive texture, a night view. All limbs, fins, feelers and snouts are one kind of thing, a *stalk* (`AlienMaker.Grow`), so more bodies are cheap to add.
+- Done: movements for all three (Tom likes all of them): gaits for three legs, a gallop on two big arms, hovering with fins and feelers that trail behind.
+- Ideas for later: see-through skin, more of them in other shapes.
+
+## 4. Czerw
 
 The giant sand worm, early on purpose: no legs, no neck, no left arm. If the design survives it, it survives everything. Our own animal, not Dune's.
 
@@ -25,17 +33,13 @@ The giant sand worm, early on purpose: no legs, no neck, no left arm. If the des
 - Travelling under the sand with a bulge above it, breaking through, bursting out, swallowing, diving, dying. Clips stay in place; the path comes from the game.
 - To settle with the game first: how it wants to steer a long body, and who makes the sand.
 
-## 4. Many legs
+## 5. Many legs
 
 Spiders and mantises. Chitin instead of skin, hard joints, gaits for six and eight legs from the same planted feet. Climbing, leaping, spitting.
 
-## 5. Humanoids
+## 6. Humanoids
 
 From goblin to ogre, near the brute but upright and quicker, with hands that hold weapons: attachment points for the props of the other generators.
-
-## 6. Alien-like
-
-Bodies that follow other rules: odd numbers of limbs, no face where one expects it, glowing or see-through skin. Flying ones, if not earlier.
 
 ## 7. Small and gigantic
 

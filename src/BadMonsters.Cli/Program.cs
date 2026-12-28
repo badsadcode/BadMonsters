@@ -28,7 +28,7 @@ namespace BadMonsters.Cli
             {
                 if (!args[i].StartsWith("--")) { words.Add(args[i]); continue; }
                 string key = args[i][2..];
-                if (key is "person" or "separate") options[key] = "yes";
+                if (key is "person" or "separate" or "night") options[key] = "yes";
                 else options[key] = ++i < args.Length ? args[i] : throw new ArgumentException($"--{key} needs a value.");
             }
             switch (args[0])
@@ -69,7 +69,8 @@ namespace BadMonsters.Cli
 
             Options for pictures
               --yaw 30  --pitch 8  --level 0  --mode textured|clay|wireframe|checker  --size 1600x1000
-              --person   a 1.8 m person beside it      --zoom head|hand|foot
+              --person   a 1.8 m person beside it      --night   to see what glows
+              --zoom head|hand|foot|chest or the name of a bone
               --views 0,90,180   the same monster from several sides
             """);
 
@@ -147,7 +148,7 @@ namespace BadMonsters.Cli
                 foreach (var c in only is null ? m.Clips : [.. only.Split(',').Select(m.Clip)])
                 {
                     var q = Motion.Check(m, c);
-                    Console.WriteLine($"  {c.FileName,-12} {c.Duration:0.00} s, {c.Frames.Length} frames, {c.Speed:0.00} m/s{(c.Turn != 0 ? $", {c.Turn:0} degrees/s" : "")}{(c.Contact is { } hit ? $", counts at {hit:0.00} s" : "")}, slides {q.Slide * 1000:0.0} mm, {q.Below * 100:0.0} cm under the ground, fastest {q.Jumper} {q.Jump:0} degrees a frame");
+                    Console.WriteLine($"  {c.FileName,-12} {c.Duration:0.00} s, {c.Frames.Length} frames, {c.Speed:0.00} m/s{(c.Turn != 0 ? $", {c.Turn:0} degrees/s" : "")}{(c.Contact is { } hit ? $", counts at {hit:0.00} s" : "")}, slides {q.Slide * 1000:0.0} mm, {q.Below * 100:0.0} cm under the ground{(q.Below > 0.005f ? $" with {q.Digger}" : "")}, fastest {q.Jumper} {q.Jump:0} degrees a frame");
                     if (c.Name.StartsWith("Death") || c.Name.StartsWith("Sleep")) Console.WriteLine("    lies on " + string.Join(", ", Motion.Rest(m, c).Where(x => !x.Bone.Contains("Finger") && !x.Bone.Contains("Thumb")).Select(x => $"{x.Bone} {x.Height * 100:0}")) + " (cm above the ground)");
                 }
             }
@@ -185,7 +186,7 @@ namespace BadMonsters.Cli
             float yaw = Recipe.Parse(Pop(options, "yaw") ?? "30", "--yaw"), pitch = Recipe.Parse(Pop(options, "pitch") ?? "6", "--pitch");
             var mode = Enum.Parse<ViewMode>(Pop(options, "mode") ?? "textured", true);
             var size = (Pop(options, "size") ?? "1600x1000").Split('x').Select(int.Parse).ToArray();
-            bool person = options.Remove("person");
+            bool person = options.Remove("person"), night = options.Remove("night");
             string? zoom = Pop(options, "zoom");
             var views = Pop(options, "views")?.Split(',').Select(v => Recipe.Parse(v, "--views")).ToArray();
             var monsters = ReadAll(words, options).Select(r => MakeOne(r, texture)).ToList();
@@ -222,7 +223,7 @@ namespace BadMonsters.Cli
                     var at = (bone.Joint + bone.End) / 2 * s + scene[0].Place.Translation;
                     (min, max) = (at - new Vector3(r), at + new Vector3(r));
                 }
-                return snapshot.Take(scene, View.Of(min, max, w, h, yawing, pitching, zoom is null ? 1.05f : 0.8f) with { Mode = mode }).Picture;
+                return snapshot.Take(scene, View.Of(min, max, w, h, yawing, pitching, zoom is null ? 1.05f : 0.8f) with { Mode = mode, Day = night ? 0.05f : 1 }).Picture;
             }
         }
     }

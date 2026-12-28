@@ -35,7 +35,7 @@ internal static class Shaders
     /// <summary>A plain glTF material, so that the picture promises nothing a game engine does not keep.</summary>
     public const string Fragment = Common + """
 
-        uniform sampler2D uColor; uniform sampler2D uNormal; uniform sampler2D uSurface; uniform int uMode; uniform vec3 uTint;
+        uniform sampler2D uColor; uniform sampler2D uNormal; uniform sampler2D uSurface; uniform sampler2D uGlow; uniform int uGlows; uniform float uDay; uniform int uMode; uniform vec3 uTint;
         float ggx(float nh, float a) { float a2 = a * a, q = nh * nh * (a2 - 1.0) + 1.0; return a2 / (3.1416 * q * q); }
         void main() {
             if (uMode == 1) { oColor = vec4(uTint, 1.0); return; }
@@ -64,6 +64,8 @@ internal static class Shaders
             // What the simple surface hides cannot be mirrored; game engines fade it in the same way.
             vec3 ray = reflect(-view, n); float horizon = clamp(1.0 + dot(ray, smoothN), 0.0, 1.0);
             light += mix(vec3(0.2, 0.18, 0.16), vec3(0.9, 1.0, 1.15), smoothstep(-0.2, 0.8, ray.y)) * grazing * (1.0 - rough * 0.7) * open * horizon * horizon;
+            light *= uDay;
+            if (uGlows == 1 && (uMode == 0 || uMode == 4)) light += texture(uGlow, vUv).rgb;
             oColor = vec4(finish(light), 1.0);
         }
         """;
@@ -72,7 +74,7 @@ internal static class Shaders
 
     public const string Ground = Common + """
 
-        uniform vec3 uBackground; uniform vec3 uCentre; uniform float uReach; uniform vec3 uTravel; uniform int uGrid;
+        uniform vec3 uBackground; uniform vec3 uCentre; uniform float uReach; uniform vec3 uTravel; uniform int uGrid; uniform float uDay;
         void main() {
             vec3 base = pow(uBackground, vec3(2.2));
             float lit = shadow(vWorld, vec3(0.0, 1.0, 0.0)), fade = 1.0 - smoothstep(0.4, 1.0, distance(vWorld, uCentre) / uReach);
@@ -81,7 +83,7 @@ internal static class Shaders
                 vec2 at = vec2(vWorld.x * c + vWorld.z * s, vWorld.z * c - vWorld.x * s) + uTravel.xz, wide = fwidth(at), line = abs(fract(at + 0.5) - 0.5) / max(wide, vec2(1e-5));
                 base *= mix(1.0, 1.55, (1.0 - clamp(min(line.x, line.y) - 0.5, 0.0, 1.0)) * fade * clamp(0.35 / max(wide.x, wide.y), 0.0, 1.0));
             }
-            oColor = vec4(pow(base * mix(1.0, mix(0.30, 1.0, lit), fade), vec3(1.0 / 2.2)), 1.0);
+            oColor = vec4(pow(base * uDay * mix(1.0, mix(0.30, 1.0, lit), fade), vec3(1.0 / 2.2)), 1.0);
         }
         """;
 }

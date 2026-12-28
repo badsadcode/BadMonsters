@@ -33,6 +33,7 @@ public sealed class MonsterViewport : OpenGlControlBase, ICustomHitTest
     public int Level { get; private set; }
     public bool Person { get; private set; } = true;
 
+    public bool Night { get; private set; }
     /// <summary>The movement shown, or nothing for the pose it is modelled in.</summary>
     public string? Movement { get; private set; }
     public bool Playing { get; private set; } = true;
@@ -69,9 +70,9 @@ public sealed class MonsterViewport : OpenGlControlBase, ICustomHitTest
     public MonsterViewport() => Focusable = true;
     public bool HitTest(Point point) => new Rect(Bounds.Size).Contains(point);
 
-    public void Set(ViewMode? mode = null, int? level = null, bool? person = null)
+    public void Set(ViewMode? mode = null, int? level = null, bool? person = null, bool? night = null)
     {
-        (Mode, Level, Person) = (mode ?? Mode, level ?? Level, person ?? Person);
+        (Mode, Level, Person, Night) = (mode ?? Mode, level ?? Level, person ?? Person, night ?? Night);
         _upload = true;
         RequestNextFrameRendering();
     }
@@ -129,7 +130,7 @@ public sealed class MonsterViewport : OpenGlControlBase, ICustomHitTest
                     _travel = m.Moves.Find(Movement)?.Travel(_time);
                 }
             }
-            _renderer.Render(new View(Math.Max(1, (int)(Bounds.Width * scaling)), Math.Max(1, (int)(Bounds.Height * scaling)), _target + Way * _distance, _target) { Mode = Mode, Framebuffer = (uint)framebuffer, Travel = _travel });
+            _renderer.Render(new View(Math.Max(1, (int)(Bounds.Width * scaling)), Math.Max(1, (int)(Bounds.Height * scaling)), _target + Way * _distance, _target) { Mode = Mode, Day = Night ? 0.05f : 1, Framebuffer = (uint)framebuffer, Travel = _travel });
             if (Movement is not null && Playing) RequestNextFrameRendering();
         }
         catch (Exception e) { Report(e); _renderer = null; }

@@ -2,8 +2,8 @@ using System.Numerics;
 
 namespace BadMonsters.Core;
 
-/// <summary>One texture set. Surface: occlusion in red, roughness in green, metal in blue, as glTF has it.</summary>
-public sealed record Textures(Image Color, Image Normal, Image Surface);
+/// <summary>One texture set. Surface: occlusion in red, roughness in green, metal in blue, as glTF has it. Glow: the light it sends out itself.</summary>
+public sealed record Textures(Image Color, Image Normal, Image Surface, Image? Glow = null);
 
 /// <summary>
 /// Reads the clay itself, with all its fine relief, into pictures. The clay has no resolution, so nothing has to be made of
@@ -15,6 +15,7 @@ public static class Baker
     {
         var parts = monster.Sculpture.Parts;
         Image color = new(size, size), normal = new(size, size), surface = new(size, size);
+        var glow = monster.Sculpture.Glows ? new Image(size, size) : null;
         var done = new bool[size * size];
         float world(Vector3 p) { float d = float.MaxValue; foreach (var part in parts) d = MathF.Min(d, part.Skin(p)); return d; }
         for (int c = 0; c < parts.Count; c++)
@@ -56,12 +57,13 @@ public static class Baker
                     var look = part.Finish.Paint(p, bare, relief, light);
                     color.Set(x, y, look.Color);
                     surface.Set(x, y, new(light, look.Rough, 0));
+                    glow?.Set(x, y, look.Color * look.Glow);
                     done[texel] = true;
                 }
             });
         }
-        Spread(done, size, color, normal, surface);
-        return new(color, normal, surface);
+        Spread(done, size, glow is null ? [color, normal, surface] : [color, normal, surface, glow]);
+        return new(color, normal, surface, glow);
     }
 
     /// <summary>

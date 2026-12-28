@@ -116,7 +116,7 @@ internal sealed class BruteRig
         return frames;
     }
 
-    private static float[] Soften(float[] need, bool loop)
+    internal static float[] Soften(float[] need, bool loop)
     {
         const int reach = 4;
         int n = need.Length;

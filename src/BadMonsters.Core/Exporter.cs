@@ -21,6 +21,7 @@ public static class Exporter
             Save(name + "_color.png", t.Color.ToPng());
             Save(name + "_normal.png", t.Normal.ToPng());
             Save(name + "_surface.png", t.Surface.ToPng());
+            if (t.Glow is { } glow) Save(name + "_glow.png", glow.ToPng());
         }
         Save(name + "_uv.png", Template(monster, monster.Textures?.Color.Width ?? 2048).ToPng());
         return files;
@@ -30,7 +31,7 @@ public static class Exporter
     {
         var glb = new Glb();
         string name = monster.Recipe.FileName;
-        (int, int, int)? textures = monster.Textures is { } t ? (glb.Texture("color", t.Color.ToPng()), glb.Texture("normal", t.Normal.ToPng()), glb.Texture("surface", t.Surface.ToPng())) : null;
+        (int, int, int, int?)? textures = monster.Textures is { } t ? (glb.Texture("color", t.Color.ToPng()), glb.Texture("normal", t.Normal.ToPng()), glb.Texture("surface", t.Surface.ToPng()), t.Glow is { } glow ? glb.Texture("glow", glow.ToPng()) : null) : null;
         var slots = monster.Levels.SelectMany(l => l.Runs.Select(r => r.Slot)).Distinct().Order().ToArray();
         var materials = separate ? slots.ToDictionary(s => s, s => glb.Material(s.ToString(), textures)) : [];
         int all = separate ? 0 : glb.Material("Monster", textures);

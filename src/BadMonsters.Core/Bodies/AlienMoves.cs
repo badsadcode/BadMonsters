@@ -1,0 +1,158 @@
+using System.Numerics;
+
+namespace BadMonsters.Core.Bodies;
+
+/// <summary>
+/// How aliens move. This file: what all of them share. Each has a file of its own, because a thing on three legs, one on two big
+/// arms and one that flies have little in common. Times are for the designed height; twice as tall is slower by the square root of two.
+/// </summary>
+internal sealed partial class AlienMoves
+{
+    /// <summary>One way of going about on legs. Lengths in metres of the sculpture.</summary>
+    /// <param name="Cycle">Seconds from one step of a leg to its next.</param>
+    /// <param name="Stand">The part of it that a foot stands.</param>
+    /// <param name="Step">How far the body travels over a standing foot.</param>
+    /// <param name="Lands">When each leg lands, as part of the cycle, in the order of the legs.</param>
+    /// <param name="Body">What the body does meanwhile.</param>
+    private sealed record Gait(float Cycle, float Stand, float Step, float Lift, float[] Lands, Action<float, Stance> Body)
+    {
+        public float Heading { get; init; }
+        /// <summary>How far a foot tips while it is in the air.</summary>
+        public float Tip { get; init; } = 0.35f;
+    }
+
+    private readonly AlienRig _rig;
+    private readonly string _take;
+    private readonly float _scale, _slow;
+    private readonly Stance _ready;
+
+    public AlienMoves(Recipe recipe, Sculpture body, Level skin)
+    {
+        (_take, _scale) = (recipe.Take, body.Scale);
+        _slow = MathF.Sqrt(recipe[Core.Body.Height] / recipe.Design.Height);
+        string[] Row(string name, int count, string side = "") => [.. Enumerable.Range(1, count).Select(i => $"{name}{i}{side}")];
+        string[] sides = ["L", "R"];
+        _rig = _take switch
+        {
+            "gaper" => new(body, skin, "Hips", [.. sides.Select(s => ("arm" + s, new[] { "UpperArm" + s, "LowerArm" + s, "Hand" + s })), .. sides.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
+                [new("tail", Row("Tail", 2), 2.0f, 0.4f)], [("Mouth", ["JawL", "JawR"])]),
+            "drifter" => new(body, skin, "Body", [],
+                [.. sides.SelectMany(s => new AlienRig.Chain[] { new("fin" + s, Row("Fin", 3, s), 3.2f, 0.8f), new("arm" + s, Row("Arm", 4, s), 3.0f, 0.5f), new("near" + s, Row("Feeler1", 5, s), 0.95f, 1.3f), new("far" + s, Row("Feeler2", 5, s), 0.80f, 1.3f) })],
+                [.. sides.Select(s => ("Claws" + s, Row("Claw", 3, s)))]),
+            _ => new(body, skin, "Body", [.. new[] { "L", "R", "B" }.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
+                [.. sides.Select(s => new AlienRig.Chain("feeler" + s, Row("Feeler", 4, s), 2.2f, 0.5f))], [("Mouth", ["HookA", "HookB", "HookC"])]),
+        };
+        _ready = _rig.Rest;
+        if (_take == "gaper") _ready["Y"] = -0.10f;
+    }
+
+    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "drifter" => DrifterMoves(), _ => TripodMoves() });
+
+    // ---------------------------------------------------------------- from stances to clips
+
+    private Clip Make(string name, bool loop, float seconds, Vector3 travel, float? contact, Func<float, Stance> at, Func<float, Stance, IEnumerable<int>> planted, bool grounded, Vector3 wind = default)
+    {
+        int count = Math.Max(2, (int)MathF.Round(seconds * _slow * 30) + (loop ? 0 : 1));
+        float Time(int i) => i / (float)(loop ? count : count - 1);
+        var stances = Enumerable.Range(0, count).Select(i => at(Time(i))).ToArray();
+        int[][] down = [.. stances.Select((s, i) => planted(Time(i), s).ToArray())];
+        var frames = _rig.Solve(stances, loop, grounded, travel + wind, seconds / (loop ? count : count - 1)).Select(f => f with { Shift = f.Shift * _scale }).ToArray();
+        return new(name, loop, seconds * _slow, travel.Length() * _scale / _slow, contact * _slow, _rig.Mover, frames, down) { Heading = travel == default ? 0 : MathF.Round(MathF.Atan2(travel.X, travel.Z) * 180 / MathF.PI) is var way && way <= -180 ? 180 : way };
+    }
+
+    /// <summary>A wave that is highest at 0, in turns.</summary>
+    private static float Wave(float turns) => MathF.Cos(turns * MathF.Tau);
+    private static float Part(float v) => v - MathF.Floor(v);
+    /// <summary>There between two times, softly in and out.</summary>
+    private static float Within(float t, float from, float to, float soft = 0.2f) => Geo.Smooth(from, from + soft, t) * (1 - Geo.Smooth(to - soft, to, t));
+
+    /// <summary>Feet that stand still in a movement on the spot: all that are on the ground and not carried.</summary>
+    private IEnumerable<int> Standing(Stance s) => _rig.Legs.Where(l => s[l + ".Y"] < 0.001f && s[l + ".Free"] < 0.001f).Select(_rig.Foot);
+
+    /// <summary>A loop on the spot.</summary>
+    private Clip Stay(string name, float seconds, Action<float, Stance> body, bool grounded = false) =>
+        Make(name, true, seconds, default, null, t => { var s = _ready.Copy(); body(t, s); return s; }, (_, s) => Standing(s), grounded);
+
+    /// <summary>Travels without feet.</summary>
+    private Clip Glide(string name, float seconds, float speed, float heading, Action<float, Stance> body)
+    {
+        float a = heading * MathF.PI / 180;
+        return Make(name, true, seconds, new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * speed, null, t => { var s = _ready.Copy(); body(t, s); return s; }, (_, _) => [], false);
+    }
+
+    private Clip Go(string name, Gait g)
+    {
+        float a = g.Heading * MathF.PI / 180, speed = g.Step / (g.Stand * g.Cycle);
+        var way = new Vector3(MathF.Sin(a), 0, MathF.Cos(a));
+        return Make(name, true, g.Cycle, way * speed, null, t =>
+        {
+            var s = _ready.Copy();
+            g.Body(t, s);
+            for (int i = 0; i < _rig.Legs.Count; i++)
+            {
+                string leg = _rig.Legs[i];
+                var (along, u) = BruteMoves.Path(Part(t - g.Lands[i]), g.Stand, g.Step);
+                s[leg + ".X"] += way.X * along; s[leg + ".Z"] += way.Z * along;
+                if (u <= 0) continue;
+                s[leg + ".Y"] += MathF.Pow(MathF.Sin(MathF.Pow(u, 0.85f) * MathF.PI), 1.3f) * g.Lift;
+                float tip = MathF.Sin(MathF.Min(1, u * 1.3f) * MathF.PI) * g.Tip;
+                s[leg + ".p"] += tip * way.Z; s[leg + ".r"] -= tip * way.X;
+            }
+            return s;
+        }, (t, _) => _rig.Legs.Where((_, i) => Part(t - g.Lands[i]) < g.Stand).Select(_rig.Foot), false);
+    }
+
+    /// <summary>Turns on the spot in steps, over feet that stand.</summary>
+    /// <param name="side">1 to its left, -1 to its right.</param>
+    private Clip Turning(string name, float side, float cycle, float stand, float angle, float lift, float[] lands, Action<float, Stance> body)
+    {
+        var clip = Make(name, true, cycle, default, null, t =>
+        {
+            var s = _ready.Copy();
+            body(t, s);
+            for (int i = 0; i < _rig.Legs.Count; i++)
+            {
+                string leg = _rig.Legs[i];
+                var (turned, u) = BruteMoves.Path(Part(t - lands[i]), stand, angle);
+                turned *= side;
+                var at = _rig.FootAt(leg);
+                s[leg + ".X"] += at.X * MathF.Cos(turned) + at.Z * MathF.Sin(turned) - at.X;
+                s[leg + ".Z"] += at.Z * MathF.Cos(turned) - at.X * MathF.Sin(turned) - at.Z;
+                s[leg + ".y"] += turned;
+                if (u > 0) s[leg + ".Y"] += MathF.Pow(MathF.Sin(u * MathF.PI), 1.3f) * lift;
+            }
+            return s;
+        }, (t, _) => _rig.Legs.Where((_, i) => Part(t - lands[i]) < stand).Select(_rig.Foot), false);
+        return clip with { Turn = side * angle / (stand * clip.Duration) * 180 / MathF.PI };
+    }
+
+    /// <summary>A movement that happens once, as keys counted from the pose it waits in.</summary>
+    private sealed class Score(AlienMoves moves)
+    {
+        private readonly Keys _keys = new(moves._ready.Values);
+        /// <summary>At a time, some pulls reach a value. A star means both sides.</summary>
+        public Score At(float time, params (string Pull, float Value)[] pulls)
+        {
+            foreach (var (name, value) in pulls) foreach (var (n, v) in Stance.Sides(name, value)) _keys.Set(moves._rig.Channel(n), time, moves._ready[n] + v);
+            return this;
+        }
+        /// <summary>A foot steps to a place: up in the middle, down at the end.</summary>
+        public Score Step(string leg, float from, float to, float x, float z, float lift, float fromX = 0, float fromZ = 0)
+        {
+            _x.TryAdd(leg, fromX);
+            _z.TryAdd(leg, fromZ);
+            At(from, (leg + ".Y", 0), (leg + ".X", _x.GetValueOrDefault(leg)), (leg + ".Z", _z.GetValueOrDefault(leg)));
+            At((from + to) / 2, (leg + ".Y", lift));
+            (_x[leg], _z[leg]) = (x, z);
+            return At(to, (leg + ".Y", 0), (leg + ".X", x), (leg + ".Z", z));
+        }
+        private readonly Dictionary<string, float> _x = [], _z = [];
+        /// <summary>Everything that has moved is back.</summary>
+        public Score Home(float time) { _keys.Home(time); return this; }
+        public float[] Values(float time) => _keys.At(time);
+    }
+
+    /// <param name="extra">Changes the stance afterwards, for what trembles or swings on top of the keys. Times in seconds.</param>
+    private Clip Once(string name, float seconds, float? contact, Score score, Action<float, Stance>? extra = null, bool grounded = true) =>
+        Make(name, false, seconds, default, contact, t => { var s = _ready.Copy(); score.Values(t * seconds).CopyTo(s.Values, 0); extra?.Invoke(t * seconds, s); return s; }, (_, s) => Standing(s), grounded);
+}

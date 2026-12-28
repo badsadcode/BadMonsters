@@ -156,34 +156,7 @@ internal sealed partial class BruteMaker
 
     /// <summary>Anything that grows to a point: from its root over a middle point to the tip.</summary>
     private Part Spike(string name, Slot slot, string bone, Vector3 root, Vector3 middle, Vector3 tip, float radius, int rows, int sides, int[] budget, Func<Vector3, Vector3, uint, IFinish> finish, float density)
-    {
-        Vector3 On(float t) => Vector3.Lerp(Vector3.Lerp(root, middle, t), Vector3.Lerp(middle, tip, t), t);
-        var clay = new Clay();
-        var l = clay.Limb("spike");
-        for (int i = 0; i < rows; i++)
-        {
-            float a = i / (float)rows, b = (i + 1f) / rows;
-            float R(float t) => radius * MathF.Max(0.07f, MathF.Pow(1 - t, 0.72f));
-            l.Tube(On(a), On(b), R(a), R((a + b) / 2), R(b), radius * 0.08f);
-        }
-        var c = new Cage();
-        int chart = c.Chart(name, density), zone = c.Zone("bone:" + bone);
-        var ways = Enumerable.Range(0, sides).Select(i => Round(i * 360f / sides)).ToArray();
-        var across = Geo.Across(MathF.Abs(Geo.Unit(tip - root).X) < 0.8f ? X : Z, Geo.Unit(tip - root));
-        int[]? last = null;
-        for (int i = 0; i <= rows; i++)
-        {
-            float t = i == rows ? 0.985f : i / (float)rows;
-            var way = Geo.Unit(On(MathF.Min(t + 0.05f, 1)) - On(MathF.Max(t - 0.05f, 0)));
-            var side = Geo.Across(across, way);
-            var ring = c.Ring(On(t), side, Vector3.Cross(way, side), ways, clay.Distance, radius * 2);
-            if (last is not null) { c.Join(last, ring, _ => (chart, zone)); c.Cut(last[0], ring[0]); }
-            last = ring;
-        }
-        // The tip: a strip of quads, closed only at one place of the cut.
-        for (int i = 0; i + 3 < sides; i += 2) c.Face(last![0], last[i + 1], last[i + 2], last[i + 3], chart, zone);
-        return new() { Name = name, Slot = slot, Skin = clay.Distance, Cage = c, Finish = finish(root, tip, _seed + (uint)name.Length), Budget = budget, Finer = 1, Rounds = 3, Relax = 0.2f, SoftWeights = 0 };
-    }
+        => Pieces.Spike(name, slot, bone, root, middle, tip, radius, rows, sides, budget, finish(root, tip, _seed + (uint)name.Length), density);
 
     private Part Talon(string name, string bone, Digit d, float length)
     {
