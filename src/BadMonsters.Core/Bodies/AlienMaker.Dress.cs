@@ -14,6 +14,9 @@ internal sealed partial class AlienMaker
         ["tripod"] = new(new(Geo.Rgb(0x6A5A40), Geo.Rgb(0x94835F), Geo.Rgb(0xBBAA85), Geo.Rgb(0x9A4E34), Geo.Rgb(0x33271B), Geo.Rgb(0x4B3524)), Geo.Rgb(0x3A2620), Geo.Rgb(0x9C7350), Geo.Rgb(0xFF9A2A), Geo.Rgb(0xFFD98A)),
         ["gaper"] = new(new(Geo.Rgb(0x241D2B), Geo.Rgb(0x43324A), Geo.Rgb(0x6E5262), Geo.Rgb(0x8E2F3F), Geo.Rgb(0x120E17), Geo.Rgb(0x19141F)), Geo.Rgb(0x1C191F), Geo.Rgb(0x7C6E6E), Geo.Rgb(0xFF3D1E), Geo.Rgb(0xFFB257)),
         ["drifter"] = new(new(Geo.Rgb(0x1F474C), Geo.Rgb(0x4B7F80), Geo.Rgb(0xA9BDAE), Geo.Rgb(0x6B5F92), Geo.Rgb(0x102A30), Geo.Rgb(0x17343C)), Geo.Rgb(0x23333B), Geo.Rgb(0xA8B0A0), Geo.Rgb(0x27E8D0), Geo.Rgb(0xC8FFF0)),
+        ["dreamer"] = new(new(Geo.Rgb(0x2B342E), Geo.Rgb(0x55604F), Geo.Rgb(0x9A9880), Geo.Rgb(0x7C4A4C), Geo.Rgb(0x1A231B), Geo.Rgb(0x26352C)), Geo.Rgb(0x262A24), Geo.Rgb(0x9A9270), Geo.Rgb(0xE0B020), Geo.Rgb(0xFFF0A0)),
+        ["brood"] = new(new(Geo.Rgb(0x15171B), Geo.Rgb(0x2A2D33), Geo.Rgb(0x4B4650), Geo.Rgb(0x7A3340), Geo.Rgb(0x08090B), Geo.Rgb(0x1B3336)), Geo.Rgb(0x141518), Geo.Rgb(0x5E6A60), Geo.Rgb(0x9BE03A), Geo.Rgb(0xECFFB0)),
+        ["thicket"] = new(new(Geo.Rgb(0x2A221F), Geo.Rgb(0x4A3D35), Geo.Rgb(0x75655A), Geo.Rgb(0x86303C), Geo.Rgb(0x120E0D), Geo.Rgb(0x33203A)), Geo.Rgb(0x1B1716), Geo.Rgb(0x83735E), Geo.Rgb(0xD8265A), Geo.Rgb(0xFFB0A8)),
     };
 
     /// <summary>Turns a colour around the wheel without making it lighter or darker.</summary>
@@ -46,8 +49,8 @@ internal sealed partial class AlienMaker
         return new()
         {
             Palette = new(Tint(p.Back), Tint(p.Side), Tint(p.Belly), Tint(p.Flush), Tint(p.Crease), Tint(p.Spot)), Shell = Tint(Colours.Shell), ShellEdge = Tint(Colours.ShellTip),
-            Light = Lit(Colours.Light), Hot = Lit(Colours.Hot), Glow = _recipe["glow"], Marks = _marks, Grain = _grain, Inside = _inside, Throat = _throat, Armour = _shell, Growth = _growth, Spotted = _recipe.Take == "tripod", Seed = _seed,
-            Rough = _recipe["rough"], Pattern = _recipe["pattern"], Wet = _recipe["wet"], Dirt = _recipe["dirt"] * (_recipe.Take == "drifter" ? 0.3f : 1), Stripes = _recipe.Take switch { "tripod" => 2.6f, "gaper" => 3.4f, _ => 2.1f },
+            Light = Lit(Colours.Light), Hot = Lit(Colours.Hot), Glow = _recipe["glow"], Marks = _marks, Grain = _grain, Inside = _inside, Throat = _throat, Armour = _shell, Suckers = _suckers, Growth = _growth, Spotted = _recipe.Take == "tripod", Seed = _seed,
+            Rough = _recipe["rough"], Pattern = _recipe["pattern"], Wet = _recipe["wet"], Dirt = _recipe["dirt"] * (_recipe.Take == "drifter" ? 0.3f : 1), Stripes = _recipe.Take switch { "tripod" => 2.6f, "gaper" => 3.4f, "dreamer" => 2.8f, "brood" => 1.7f, "thicket" => 3.0f, _ => 2.1f },
         };
     }
 
@@ -68,7 +71,7 @@ internal sealed partial class AlienMaker
         var look = Geo.Unit(Geo.Unit(Clay.Slope(trunk.Distance, skin, 0.05f)) + way);
         var at = skin + look * radius * 0.12f;
         trunk.Ball(at - look * radius * 0.42f, radius * 1.22f, radius * 0.7f);
-        _hard.Add(Pieces.Eye(name, bone, at, look, radius, new Lamp { Middle = at, Look = look, Light = Lit(Colours.Light), Hot = Lit(Colours.Hot), Glow = _recipe["glow"], Seed = _seed, Slit = _recipe.Take == "gaper" }, [28, 14, 8, 4]));
+        _hard.Add(Pieces.Eye(name, bone, at, look, radius, new Lamp { Middle = at, Look = look, Light = Lit(Colours.Light), Hot = Lit(Colours.Hot), Glow = _recipe["glow"], Seed = _seed, Slit = _recipe.Take is "gaper" or "brood" }, [28, 14, 8, 4]));
         Mark(MarkKind.Fold, at - look * radius * 0.4f, at + look, radius * 2.3f, 0.35f);
         Mark(MarkKind.Tender, at, at, radius * 2.0f, 0.9f);
         _landmarks.TryAdd(name, at);

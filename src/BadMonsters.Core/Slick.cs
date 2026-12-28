@@ -2,6 +2,10 @@ using System.Numerics;
 
 namespace BadMonsters.Core;
 
+/// <summary>Two rows of suckers along one stretch of a tentacle.</summary>
+/// <param name="Under">The side they are on.</param>
+public readonly record struct Suckers(Vector3 A, Vector3 B, Vector3 Under, float RadiusA, float RadiusB);
+
 /// <summary>
 /// Skin from somewhere else: strands of flesh under a wet film, markings like those of a deep-sea animal, a shell that grew in
 /// layers, and light that comes from inside.
@@ -21,6 +25,7 @@ public sealed class Slick : IFinish
     public required Func<Vector3, float> Armour { get; init; }
     /// <summary>The rows of the shell and the scales in a row, counted.</summary>
     public required Func<Vector3, Vector2> Growth { get; init; }
+    public IReadOnlyList<Suckers> Suckers { get; init; } = [];
     public uint Seed { get; init; }
     public float Glow { get; init; } = 1;
     public float Rough { get; init; } = 1;
@@ -87,6 +92,28 @@ public sealed class Slick : IFinish
         return top;
     }
 
+    /// <summary>How far from the middle of a sucker a point is, 1 at its rim, and how large the sucker is.</summary>
+    private (float Far, float Size) Sucker(Vector3 p)
+    {
+        (float Far, float Size) best = (9, 0);
+        foreach (var s in Suckers)
+        {
+            Vector3 way = s.B - s.A;
+            float length = way.Length(), t = Vector3.Dot(p - s.A, way) / (length * length);
+            if (t is < 0 or > 1) continue;
+            float r = Geo.Lerp(s.RadiusA, s.RadiusB, t);
+            var off = p - s.A - way * t;
+            if (off.LengthSquared() > r * r * 2.2f || Vector3.Dot(off, s.Under) <= 0) continue;
+            float turn = MathF.Atan2(Vector3.Dot(off, Vector3.Cross(way / length, s.Under)), Vector3.Dot(off, s.Under));
+            // As many as fit into this stretch, the two rows half a step apart.
+            float count = MathF.Max(1, MathF.Round(length / ((s.RadiusA + s.RadiusB) * 0.5f * 0.95f))), u = t * count + (turn > 0 ? 0.5f : 0);
+            float along = (u - MathF.Floor(u) - 0.5f) * length / count, across = (MathF.Abs(turn) - 0.52f) * r, size = r * 0.40f;
+            float far = MathF.Sqrt(along * along + across * across) / size;
+            if (far < best.Far) best = (far, size);
+        }
+        return best;
+    }
+
     private float Layers(Vector3 p) => Scale(p).High + Noise.Fractal(p * 34, Seed + 64, 2) * 0.0012f;
 
     /// <summary>A net of veins that carries light: 1 in the middle of a vein.</summary>
@@ -109,6 +136,7 @@ public sealed class Slick : IFinish
         if (vein > 0.01f) soft += Geo.Smooth(0.12f, 0, MathF.Abs(Noise.Value(p * 5 + Noise.Vector(p * 7, Seed + 12) * 0.4f, Seed + 11))) * Geo.Smooth(0.0f, 0.35f, Noise.Value(p * 2.7f, Seed + 13)) * 0.006f * vein;
         float glimmer = Most(MarkKind.Glimmer, p);
         if (glimmer > 0.01f) soft += Net(p) * 0.005f * glimmer;
+        if (Suckers.Count > 0 && Sucker(p) is { Far: < 1.2f } cup) soft = Geo.Lerp(soft, 0, Geo.Smooth(1.2f, 0.9f, cup.Far)) + (Geo.Smooth(1.15f, 0.82f, cup.Far) * 0.24f - Geo.Smooth(0.72f, 0.35f, cup.Far) * 0.42f) * cup.Size;
         foreach (var m in Marks)
         {
             if (m.Kind == MarkKind.Fold)
@@ -151,6 +179,8 @@ public sealed class Slick : IFinish
         color = Vector3.Lerp(color, Palette.Crease, deep * 0.6f);
         color = Vector3.Lerp(color, color * 1.18f + new Vector3(0.02f), high * 0.4f);
         float rough = Geo.Lerp(0.62f, 0.34f, Wet) + deep * 0.15f + fine * 0.06f + patch * 0.08f;
+
+        if (Suckers.Count > 0 && Sucker(p) is { Far: < 1.2f } cup) color = Vector3.Lerp(color, Vector3.Lerp(Palette.Belly, Palette.Flush * 0.7f, Geo.Smooth(0.75f, 0.3f, cup.Far)), Geo.Smooth(1.15f, 0.9f, cup.Far) * 0.85f);
 
         float hard = Geo.Smooth(0.35f, 0.6f, Hard(p));
         if (hard > 0)

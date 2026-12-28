@@ -10,8 +10,8 @@ namespace BadMonsters.Core.Tests;
 /// <summary>Promises that games and texture painters rely on. Few and small on purpose: every monster takes a second or two.</summary>
 public class MonsterTests
 {
-    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter"];
-    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter"];
+    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket"];
+    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket"];
     private static Recipe Of(string take) => Recipe.For(Body.All.Single(b => b.Takes.Any(t => t.Id == take)).Id, take);
     private static readonly Dictionary<string, Monster> Known = [];
     private static Monster Usual(string take)
@@ -35,7 +35,10 @@ public class MonsterTests
         var m = Usual(take);
         // The drifter hangs in the air, just above the ground.
         if (take == "drifter") Assert.InRange(m.Bounds.Min.Y, 0.1f, 0.8f); else Assert.InRange(m.Bounds.Min.Y, -0.005f, 0.01f);
-        Assert.InRange((m.Bounds.Min.X + m.Bounds.Max.X) / 2, -0.03f, 0.03f);
+        // Tentacles go where they like, so where there are such the feet have to do.
+        var feet = m.Levels[0].Vertices.Where(v => v.Position.Y < 0.04f * m.Bounds.Max.Y).Select(v => v.Position.X).ToArray();
+        float middle = take is "brood" or "thicket" ? (feet.Min() + feet.Max()) / 2 : (m.Bounds.Min.X + m.Bounds.Max.X) / 2;
+        Assert.InRange(middle, -0.03f, 0.03f);
     }
 
     [Theory, MemberData(nameof(Takes))]
@@ -67,8 +70,8 @@ public class MonsterTests
         {
             var q = Motion.Check(m, c);
             Assert.True(q.Slide < 0.005f, $"{c.Name}: a foot slides {q.Slide * 100:0.0} cm");
-            // The drifter drags its claws, which come a little deeper.
-            Assert.True(q.Below < (take == "drifter" ? 0.045f : 0.02f), $"{c.Name}: {q.Below * 100:0.0} cm under the ground");
+            // The drifter drags its claws and the thicket falls on its branches: those come a little deeper.
+            Assert.True(q.Below < (take switch { "drifter" => 0.045f, "thicket" => 0.03f, _ => 0.02f }), $"{c.Name}: {q.Below * 100:0.0} cm under the ground");
             Assert.True(q.Jump < 75, $"{c.Name}: {q.Jumper} jumps {q.Jump:0} degrees");
         }
         Assert.True(m.Clip("run").Speed > m.Clip("walk").Speed * 1.5f);
@@ -95,7 +98,7 @@ public class MonsterTests
         Assert.True(Fitting.Compare(usual, other).Stretched < 1.5f);
     }
 
-    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter")]
+    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket")]
     public void Aliens_keep_the_places_in_the_texture_too(string take)
     {
         var usual = Usual(take);

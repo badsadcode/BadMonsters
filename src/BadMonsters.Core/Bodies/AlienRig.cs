@@ -32,7 +32,9 @@ internal sealed class AlienRig
     private sealed record Leg(string Name, int Root, int Middle, int Foot, Reach Reach);
     /// <param name="Beat">How often a second it would swing by itself: stiff things quickly, ropes slowly.</param>
     /// <param name="Drag">How much the air holds it back.</param>
-    public sealed record Chain(string Name, string[] Bones, float Beat, float Drag);
+    /// <param name="Fastest">The fastest any part of it turns, in radians a second.</param>
+    /// <param name="Slack">How much of its stiffness it can lose: a rope all, a wing with bones in it little.</param>
+    public sealed record Chain(string Name, string[] Bones, float Beat, float Drag, float Fastest = 20, float Slack = 1);
 
     private readonly Skeleton _skeleton;
     private readonly IReadOnlyList<Bone> _bones;
@@ -263,7 +265,7 @@ internal sealed class AlienRig
                 var shape = skin[Math.Clamp((int)MathF.Round(open * 10) + 1, 0, 12)];
                 for (int part = 1; part <= parts; part++)
                 {
-                    float u = part / (float)parts, limp = Geo.Lerp(stances[before]["Limp"], stances[now]["Limp"], u);
+                    float u = part / (float)parts, limp = Geo.Lerp(stances[before]["Limp"], stances[now]["Limp"], u) * chain.Slack;
                     float beat = chain.Beat * MathF.Tau * (1 - 0.88f * limp), hold = beat * beat, damp = 2 * 0.55f * beat;
                     var turn = Quaternion.Slerp(posed[before].Turns[root], posed[now].Turns[root], u);
                     var joint = Vector3.Lerp(posed[before].Joints[root], posed[now].Joints[root], u) + Vector3.Transform(_bones[bones[0]].Joint - _bones[root].Joint, turn);
@@ -277,7 +279,7 @@ internal sealed class AlienRig
                         pace[k] += push * h;
                         var next = at[k] + pace[k] * h;
                         next = joint + Geo.Unit(next - joint) * length[k];
-                        if (started) next = joint + Toward(last[k], rest, next - joint, (20 - 11 * limp) * h);
+                        if (started) next = joint + Toward(last[k], rest, next - joint, (chain.Fastest - 0.55f * chain.Fastest * limp) * h);
                         // Bent from the pose it wants; where it hangs the other way round, carried on from the moment before so that it cannot flip.
                         float same = Vector3.Dot(Geo.Unit(aim - joint), Geo.Unit(next - joint));
                         Quaternion Bent(Vector3 to) => Quaternion.Slerp(started ? Bend(last[k], Vector3.Transform(rest, last[k]), to) : want, Bend(want, aim - joint, to), started ? Geo.Smooth(-0.98f, 0.5f, same) * 0.15f : 1);

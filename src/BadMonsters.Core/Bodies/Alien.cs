@@ -11,7 +11,9 @@ public sealed class Alien : Body
         new("gaper", "Gaper", "No head. The whole chest is a mouth that opens sideways, between two rows of eyes.", 2.6f),
         new("drifter", "Drifter", "No legs. It hangs in the air on two fins, with two long arms and a train of feelers.", 3.4f),
     ];
-    public override IReadOnlyList<Slider> Sliders { get; } =
+    public override IReadOnlyList<Slider> Sliders => Common;
+    /// <summary>What everything made by the <see cref="AlienMaker"/> has in common.</summary>
+    internal static readonly Slider[] Common =
     [
         new(Height, "Height", "Size", 0.8f, 12f, 3f, "In metres"),
         new("bulk", "Bulk", "Size", -1, 1, 0, "Thickness of the limbs"),

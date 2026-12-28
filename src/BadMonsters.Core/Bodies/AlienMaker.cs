@@ -3,8 +3,8 @@ using System.Numerics;
 namespace BadMonsters.Core.Bodies;
 
 /// <summary>
-/// Sculpts one alien. All of them are a trunk made of rings with holes in it, and stalks that grow out of the holes: a leg, an arm,
-/// a feeler, a fin and a snout are the same thing with other measures. What makes each one is in .Takes, the skin in .Dress.
+/// Sculpts one alien, or one of the old ones. All of them are a trunk made of rings with holes in it, and stalks that grow out of the holes: a leg, an arm,
+/// a feeler, a fin and a snout are the same thing with other measures. What makes each one is in .Takes and .Old, the skin in .Dress.
 /// </summary>
 internal sealed partial class AlienMaker
 {
@@ -21,9 +21,11 @@ internal sealed partial class AlienMaker
     private readonly List<Mark> _marks = [];
     /// <summary>Lines along which the flesh of the limbs runs.</summary>
     private readonly List<(Vector3 A, Vector3 B, float Radius)> _grain = [];
+    /// <summary>Two rows of suckers under each stretch of a tentacle.</summary>
+    private readonly List<Suckers> _suckers = [];
     private readonly Dictionary<string, Vector3> _landmarks = [];
     private readonly uint _seed;
-    private readonly float _thick, _body, _long, _mouthSize, _eyes, _spikes;
+    private readonly float _thick, _body, _long, _mouthSize, _eyes, _spikes, _feelers = 1;
     /// <summary>Inside the mouth: 0 on the skin, 1 behind the lips.</summary>
     private Func<Vector3, float> _inside = _ => 0;
     /// <summary>How brightly the throat glows.</summary>
@@ -45,12 +47,13 @@ internal sealed partial class AlienMaker
         float size = MathF.Log2(recipe[Body.Height] / recipe.Design.Height);
         (_thick, _body, _long) = (Way("bulk", 0.22f, 0.07f) * MathF.Pow(1.06f, size), Way("body", 0.14f, 0.05f), Way("limbs", 0.18f, 0.05f));
         (_mouthSize, _eyes, _spikes) = (Way("mouth", 0.25f, 0.08f), Way("eyes", 0.35f, 0.12f), Way("spikes", 0.5f, 0.15f));
+        if (recipe.Body == "old") _feelers = Way("feelers", 0.3f, 0.08f);
     }
 
     public Sculpture Make()
     {
         _bones.Add("Root", null, default, new(0, 0.1f, 0));
-        switch (_recipe.Take) { case "gaper": Gaper(); break; case "drifter": Drifter(); break; default: Tripod(); break; }
+        switch (_recipe.Take) { case "gaper": Gaper(); break; case "drifter": Drifter(); break; case "dreamer": Dreamer(); break; case "brood": Brood(); break; case "thicket": Thicket(); break; default: Tripod(); break; }
         _cage.Tidy();
         foreach (var b in _bones.Bones) _zones["bone:" + b.Name] = [b.Name];
         var parts = new List<Part>
@@ -87,6 +90,8 @@ internal sealed partial class AlienMaker
         public Vector2 Foot;
         /// <summary>Two texture pieces that meet at the first joint, for a limb that folds back there.</summary>
         public bool Split;
+        /// <summary>The side on which it has suckers, if it has any.</summary>
+        public Vector3? Suckers;
     }
 
     private void Grow(Stalk s, int[] hole)
@@ -118,6 +123,7 @@ internal sealed partial class AlienMaker
                     l.Tube(Vector3.Lerp(a, b, high * 0.6f) + Off(ra, 0.5f), Vector3.Lerp(a, b, 0.80f + high * 0.7f) + Off(rb, 0.52f), ma * 0.40f, mm * 0.60f * s.Muscle, mb * 0.30f, mm * 0.16f, Off(rm, 0.24f));
                 }
             }
+            if (s.Suckers is { } under) _suckers.Add(new(a, b, Geo.Across(under, way), MathF.Max(ra.X, ra.Y), MathF.Max(rb.X, rb.Y)));
             _grain.Add((a, b, MathF.Max(MathF.Max(ra.X, rb.X), MathF.Max(ra.Y, rb.Y))));
         }
         if (s.End == End.Foot)
@@ -206,7 +212,7 @@ internal sealed partial class AlienMaker
 
     /// <summary>A pocket that goes in from a rim, to be laid over clay that was carved out.</summary>
     /// <param name="at">Where point i lies at depth t, both from the rim.</param>
-    private void Pocket(int[] rim, float[] depths, Func<int, float, Vector3> at, int wide, int deep, int chart, Func<int, int> zone, int bottom)
+    private void Pocket(int[] rim, float[] depths, Func<int, float, Vector3> at, int wide, int deep, int chart, Func<int, int> zone, int bottom, string name = "mouth")
     {
         var last = rim;
         foreach (float t in depths)
@@ -217,7 +223,44 @@ internal sealed partial class AlienMaker
             last = ring;
         }
         // A deep cup does not lie flat: its wall is slit open and its bottom is a piece of its own.
-        Pieces.Lid(_cage, last, wide, deep, p => p, _cage.Chart("bottom of the mouth", 0.8f), bottom);
+        Pieces.Lid(_cage, last, wide, deep, p => p, _cage.Chart("bottom of the " + name, 0.8f), bottom);
+    }
+
+    /// <summary>A short tube that ends in a round mouth: thick lips, teeth all around that point inward, and a throat.</summary>
+    /// <param name="lip">Radius of the opening.</param>
+    /// <param name="deep">How far one can look in.</param>
+    private void Maw(string name, string bone, string parent, Vector3 root, Vector3 lips, float lip, Vector2 size, int[] hole, int rows, float melt, float deep)
+    {
+        var c = _cage;
+        bool snout = name == "snout";
+        string teeth = snout ? "" : name + " ";
+        Vector3 way = Geo.Unit(lips - root), up = Geo.Across(Y, way), side = snout ? X : Geo.Unit(Vector3.Cross(up, way));
+        Grow(new() { Name = name, Bones = [bone], Parent = parent, Joints = [root, lips], Sizes = [size, V(lip * 1.42f)], Rows = [rows], End = End.Open, Melt = melt, Density = 1.3f }, hole);
+        // Thick lips, and the throat carved out behind them.
+        for (int i = 0; i < 9; i++)
+        {
+            float a = i * MathF.Tau / 9, z = (i + 1) * MathF.Tau / 9;
+            Vector3 L(float q) => lips - way * 0.02f + (side * MathF.Sin(q) + up * MathF.Cos(q)) * lip * 1.12f;
+            _clay[name].Tube(L(a), L(z), lip * 0.36f, lip * 0.44f, lip * 0.36f, 0.04f);
+        }
+        var throat = new Lump(snout ? lips - way * 0.55f * _body : lips - way * (deep - 0.4f * lip), lips + way * 0.4f, V(lip * 0.7f), V(lip * 0.84f), V(lip * 0.95f), side, 0.05f);
+        _clay.Carve(throat);
+        int inside = c.Chart(snout ? "mouth" : name + " inside", 0.8f), zone = Zone(snout ? "throat" : name + " throat", bone);
+        var open = _open;
+        Vector3[] rim = [.. open.Select(i => c.Points[i])];
+        foreach (var (i, p) in open.Zip(rim)) { var off = Geo.Across(p - lips, way); c.Points[i] = lips + way * lip * 0.30f + off * lip * 1.15f; }
+        Vector3[] spokes = [.. rim.Select(p => Geo.Across(p - lips, way))];
+        Pocket(open, [0.1f, 0.5f, 1], (i, d) => lips + way * (lip * 0.1f - d * deep) + spokes[i] * lip * Geo.Lerp(0.86f, 0.66f, d), 2, 2, inside, _ => zone, zone, snout ? "mouth" : name);
+        var (insides, throats, body) = (_inside, _throat, _body);
+        float In(Vector3 p) => Geo.Smooth(0.03f, 0.008f, throat.Distance(p)) * Geo.Smooth(lip * 0.35f, -lip * 0.25f, Vector3.Dot(p - lips, way)) * (snout ? 1 : Geo.Smooth(lip * 1.6f, lip * 1.2f, Geo.ToSegment(p, lips - way * deep, lips)));
+        _inside = p => MathF.Max(insides(p), In(p));
+        _throat = p => MathF.Max(throats(p), In(p) * Geo.Smooth(-0.05f, snout ? -0.30f * body : -deep * 0.9f, Vector3.Dot(p - lips, way)) * (snout ? 1 : 0.55f));
+        for (int i = 0; i < 9; i++)
+        {
+            float a = (i + 0.5f) * MathF.Tau / 9;
+            var spoke = side * MathF.Sin(a) + up * MathF.Cos(a);
+            Spike($"{teeth}tooth {i + 1}", Slot.Teeth, bone, lips + spoke * lip * 0.96f - way * 0.02f, lips + spoke * lip * 0.75f + way * (snout ? 0.05f : lip * 0.45f), lips + spoke * lip * (0.75f - 0.42f * _spikes) + way * (snout ? -0.01f : lip * 0.12f), snout ? 0.034f * _mouthSize : lip * 0.21f, 2, 4, [8, 4, 0, 0], Tooth(), 1.4f);
+        }
     }
 
     private int Zone(string name, params string[] bones) { _zones[name] = bones; return _cage.Zone(name); }

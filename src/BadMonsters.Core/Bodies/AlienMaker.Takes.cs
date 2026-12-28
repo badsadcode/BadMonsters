@@ -54,34 +54,8 @@ internal sealed partial class AlienMaker
         float m = _mouthSize;
         Vector3 root = B(0, 1.68f, 0.34f), lips = B(0, 1.50f, 0.98f) + new Vector3(0, 0, (m - 1) * 0.2f), way = Geo.Unit(lips - root), up = Geo.Across(Y, way);
         float lip = 0.23f * m * b;
-        Grow(new()
-        {
-            Name = "snout", Bones = ["Snout"], Parent = "Body", Joints = [root, lips], Sizes = [V(0.33f * b), V(lip * 1.42f)], Rows = [3], End = End.Open, Melt = 0.16f, Density = 1.3f,
-        }, Hole(rows, 2, 0));
-        // Thick lips, and the throat carved out behind them.
-        for (int i = 0; i < 9; i++)
-        {
-            float a = i * MathF.Tau / 9, z = (i + 1) * MathF.Tau / 9;
-            Vector3 L(float q) => lips - way * 0.02f + (X * MathF.Sin(q) + up * MathF.Cos(q)) * lip * 1.12f;
-            _clay["snout"].Tube(L(a), L(z), lip * 0.36f, lip * 0.44f, lip * 0.36f, 0.04f);
-        }
-        var throat = new Lump(lips - way * 0.55f * b, lips + way * 0.4f, V(lip * 0.7f), V(lip * 0.84f), V(lip * 0.95f), X, 0.05f);
-        _clay.Carve(throat);
-        int inside = c.Chart("mouth", 0.8f), throatZone = Zone("throat", "Snout");
-        var open = _open;
-        Vector3[] rim = [.. open.Select(i => c.Points[i])];
-        foreach (var (i, p) in open.Zip(rim)) { var off = p - lips; off = Geo.Across(off, way); c.Points[i] = lips + way * lip * 0.30f + off * lip * 1.15f; }
-        Vector3[] spokes = [.. rim.Select(p => Geo.Across(p - lips, way))];
-        Pocket(open, [0.1f, 0.5f, 1], (i, d) => lips + way * (lip * 0.1f - d * 0.42f * b) + spokes[i] * lip * Geo.Lerp(0.86f, 0.66f, d), 2, 2, inside, _ => throatZone, throatZone);
-        _inside = p => Geo.Smooth(0.03f, 0.008f, throat.Distance(p)) * Geo.Smooth(lip * 0.35f, -lip * 0.25f, Vector3.Dot(p - lips, way));
-        _throat = p => _inside(p) * Geo.Smooth(-0.05f, -0.30f * b, Vector3.Dot(p - lips, way));
-        // Teeth all around that point inward, and three hooks outside that pull things in.
-        for (int i = 0; i < 9; i++)
-        {
-            float a = (i + 0.5f) * MathF.Tau / 9;
-            var spoke = X * MathF.Sin(a) + up * MathF.Cos(a);
-            Spike($"tooth {i + 1}", Slot.Teeth, "Snout", lips + spoke * lip * 0.96f - way * 0.02f, lips + spoke * lip * 0.75f + way * 0.05f, lips + spoke * lip * (0.75f - 0.42f * _spikes) - way * 0.01f, 0.034f * m, 2, 4, [8, 4, 0, 0], Tooth(), 1.4f);
-        }
+        Maw("snout", "Snout", "Body", root, lips, lip, V(0.33f * b), Hole(rows, 2, 0), 3, 0.16f, 0.42f * b);
+        // Three hooks outside that pull things in.
         for (int i = 0; i < 3; i++)
         {
             float a = i * MathF.Tau / 3 + MathF.PI;

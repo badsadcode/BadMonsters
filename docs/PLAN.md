@@ -25,6 +25,13 @@ Moved forward at Tom's wish. Bodies that follow other rules: tripod, gaper, drif
 - Done: movements for all three (Tom likes all of them): gaits for three legs, a gallop on two big arms, hovering with fins and feelers that trail behind.
 - Ideas for later: see-through skin, more of them in other shapes.
 
+### Old ones (done)
+
+Tom asked for Lovecraftian monsters. The family `old` (dreamer, brood, thicket) is grown by the alien maker and moved by the alien rig: `Bodies/Old.cs`, `AlienMaker.Old.cs`, `AlienMoves.Old.cs` and one file of movements each. Our own designs, in the spirit of the stories.
+
+- New pieces that others can use: `Tentacle` with two rows of suckers, `Maw` (a round mouth anywhere on a body), `Writhe` and `Bow` for tentacles.
+- Ideas for later: fish people for a harbour town, something that is mostly angles.
+
 ## 4. Czerw
 
 The giant sand worm, early on purpose: no legs, no neck, no left arm. If the design survives it, it survives everything. Our own animal, not Dune's.

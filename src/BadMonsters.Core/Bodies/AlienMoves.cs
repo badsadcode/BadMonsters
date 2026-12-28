@@ -24,6 +24,8 @@ internal sealed partial class AlienMoves
     private readonly AlienRig _rig;
     private readonly string _take;
     private readonly float _scale, _slow;
+    /// <summary>Short legs take shorter steps.</summary>
+    private readonly float _stride = 1;
     private readonly Stance _ready;
 
     public AlienMoves(Recipe recipe, Sculpture body, Level skin)
@@ -39,14 +41,22 @@ internal sealed partial class AlienMoves
             "drifter" => new(body, skin, "Body", [],
                 [.. sides.SelectMany(s => new AlienRig.Chain[] { new("fin" + s, Row("Fin", 3, s), 3.2f, 0.8f), new("arm" + s, Row("Arm", 4, s), 3.0f, 0.5f), new("near" + s, Row("Feeler1", 5, s), 0.95f, 1.3f), new("far" + s, Row("Feeler2", 5, s), 0.80f, 1.3f) })],
                 [.. sides.Select(s => ("Claws" + s, Row("Claw", 3, s)))]),
+            "dreamer" => new(body, skin, "Hips", [.. sides.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
+                [.. Enumerable.Range(1, 8).Select(i => new AlienRig.Chain("beard" + i, Row($"Beard{i}_", 4), i > 5 ? 1.5f : 1.8f, 0.8f, 13)), .. sides.Select(s => new AlienRig.Chain("wing" + s, Row("Wing", 3, s), 2.4f, 0.7f, 20, 0.35f))], []),
+            "brood" => new(body, skin, "Body", [.. Corners.Select(c => ("limb" + c.Name, new[] { "UpperLimb" + c.Name, "LowerLimb" + c.Name, "Pad" + c.Name }))],
+                [.. Arms.Select(a => new AlienRig.Chain(a.Name, Row($"A{a.Name[1..]}_", 5), 1.6f, 1.0f, 11))], []),
+            "thicket" => new(body, skin, "Body", [.. Corners.Select(c => ("leg" + c.Name, new[] { "UpperLeg" + c.Name, "LowerLeg" + c.Name, "Foot" + c.Name }))],
+                [.. Branches.Select(a => new AlienRig.Chain(a.Name, Row($"B{a.Name[1..]}_", 5), 1.6f, 1.0f, 13))], []),
             _ => new(body, skin, "Body", [.. new[] { "L", "R", "B" }.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
                 [.. sides.Select(s => new AlienRig.Chain("feeler" + s, Row("Feeler", 4, s), 2.2f, 0.5f))], [("Mouth", ["HookA", "HookB", "HookC"])]),
         };
         _ready = _rig.Rest;
+        if (_take is "dreamer" or "brood" or "thicket") _stride = MathF.Min(1, _rig.Reach(_rig.Legs[0]) / (_take switch { "dreamer" => 1.14f, "brood" => 1.72f, _ => 1.23f }));
         if (_take == "gaper") _ready["Y"] = -0.10f;
+        if (_take == "dreamer") _ready["Y"] = -0.04f;
     }
 
-    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "drifter" => DrifterMoves(), _ => TripodMoves() });
+    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "drifter" => DrifterMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
 
     // ---------------------------------------------------------------- from stances to clips
 
@@ -82,6 +92,7 @@ internal sealed partial class AlienMoves
 
     private Clip Go(string name, Gait g)
     {
+        g = g with { Step = g.Step * _stride, Lift = g.Lift * _stride };
         float a = g.Heading * MathF.PI / 180, speed = g.Step / (g.Stand * g.Cycle);
         var way = new Vector3(MathF.Sin(a), 0, MathF.Cos(a));
         return Make(name, true, g.Cycle, way * speed, null, t =>
