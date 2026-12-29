@@ -10,6 +10,7 @@ public sealed class Alien : Body
         new("tripod", "Tripod", "Three heavy legs under one shell. It has eyes all around, so it has no back to sneak up on.", 3.6f),
         new("gaper", "Gaper", "No head. The whole chest is a mouth that opens sideways, between two rows of eyes.", 2.6f),
         new("drifter", "Drifter", "No legs. It hangs in the air on two fins, with two long arms and a train of feelers.", 3.4f),
+        new("lasher", "Lasher", "Slim, quick, and in a shell from crest to tail. The tail is longer than the rest of it and ends in three blades that grab.", 2.4f),
     ];
     public override IReadOnlyList<Slider> Sliders => Common;
     /// <summary>What everything made by the <see cref="AlienMaker"/> has in common.</summary>

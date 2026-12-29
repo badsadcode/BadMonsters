@@ -40,11 +40,18 @@ The first of the family `ghoul`, after concept art that Tom brought: pale, starv
 - Not done from the art: hanging head first over a ledge. `Climb-loop` goes up a wall instead.
 - Known: hair tips sink a few centimetres into the ground under its dead head; with the longest legs `Sprint` scrapes its knees through the ground by about 8 cm.
 
+### The lasher (done)
+
+A fourth alien: slim, hard shell, long tail, a head of our own design (wedge skull, three eyes a side, mandibles, a crest split in two and laid back). Two legs when it has time, all fours when it has none.
+
+- New pieces that others can use: `Blade` and `Rod`, shell in belts (`Slick.Belts`), hands that are legs carried most of the time (`arm.Free`), a tail stiff enough to strike with (`Chain.Calm`).
+- `check` now names the part that slides, and when.
+- Known: it sleeps with its eyes open, it has no lids. With the longest legs `Death` pushes a knee 12 cm into the ground for a moment.
+
 ### Next, in Tom's order
 
-1. A slim alien with a hard shell, a long tail and a head of our own design, not a copy of anybody's.
-2. A bear: mutated, undead, or like the beast of an old game.
-3. Biomechanical parts as a layer that other monsters can wear, first on the bear: a piston leg, a saw or claw for an arm, plates bolted into flesh, cables, a glowing eye.
+1. A bear: mutated, undead, or like the beast of an old game.
+2. Biomechanical parts as a layer that other monsters can wear, first on the bear: a piston leg, a saw or claw for an arm, plates bolted into flesh, cables, a glowing eye.
 
 ## 4. Czerw (waits)
 

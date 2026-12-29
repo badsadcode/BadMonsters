@@ -10,8 +10,8 @@ namespace BadMonsters.Core.Tests;
 /// <summary>Promises that games and texture painters rely on. Few and small on purpose: every monster takes a second or two.</summary>
 public class MonsterTests
 {
-    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer"];
-    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer"];
+    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher"];
+    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher"];
     private static Recipe Of(string take) => Recipe.For(Body.All.Single(b => b.Takes.Any(t => t.Id == take)).Id, take);
     private static readonly Dictionary<string, Monster> Known = [];
     private static Monster Usual(string take)
@@ -98,7 +98,7 @@ public class MonsterTests
         Assert.True(Fitting.Compare(usual, other).Stretched < 1.5f);
     }
 
-    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket")]
+    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher")]
     public void Aliens_keep_the_places_in_the_texture_too(string take)
     {
         var usual = Usual(take);

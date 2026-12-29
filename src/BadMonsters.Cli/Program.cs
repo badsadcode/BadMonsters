@@ -148,7 +148,7 @@ namespace BadMonsters.Cli
                 foreach (var c in only is null ? m.Clips : [.. only.Split(',').Select(m.Clip)])
                 {
                     var q = Motion.Check(m, c);
-                    Console.WriteLine($"  {c.FileName,-12} {c.Duration:0.00} s, {c.Frames.Length} frames, {c.Speed:0.00} m/s{(c.Turn != 0 ? $", {c.Turn:0} degrees/s" : "")}{(c.Contact is { } hit ? $", counts at {hit:0.00} s" : "")}, slides {q.Slide * 1000:0.0} mm, {q.Below * 100:0.0} cm under the ground{(q.Below > 0.005f ? $" with {q.Digger}" : "")}, fastest {q.Jumper} {q.Jump:0} degrees a frame");
+                    Console.WriteLine($"  {c.FileName,-12} {c.Duration:0.00} s, {c.Frames.Length} frames, {c.Speed:0.00} m/s{(c.Turn != 0 ? $", {c.Turn:0} degrees/s" : "")}{(c.Contact is { } hit ? $", counts at {hit:0.00} s" : "")}, slides {q.Slide * 1000:0.0} mm{(q.Slide > 0.002f ? $" with {q.Slider}" : "")}, {q.Below * 100:0.0} cm under the ground{(q.Below > 0.005f ? $" with {q.Digger}" : "")}, fastest {q.Jumper} {q.Jump:0} degrees a frame");
                     if (c.Name.StartsWith("Death") || c.Name.StartsWith("Sleep")) Console.WriteLine("    lies on " + string.Join(", ", Motion.Rest(m, c).Where(x => !x.Bone.Contains("Finger") && !x.Bone.Contains("Thumb")).Select(x => $"{x.Bone} {x.Height * 100:0}")) + " (cm above the ground)");
                 }
             }

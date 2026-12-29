@@ -12,7 +12,7 @@ internal sealed partial class AlienMoves
     /// <param name="Cycle">Seconds from one step of a leg to its next.</param>
     /// <param name="Stand">The part of it that a foot stands.</param>
     /// <param name="Step">How far the body travels over a standing foot.</param>
-    /// <param name="Lands">When each leg lands, as part of the cycle, in the order of the legs.</param>
+    /// <param name="Lands">When each leg lands, as part of the cycle, in the order of the legs. NaN for one that does not walk.</param>
     /// <param name="Body">What the body does meanwhile.</param>
     private sealed record Gait(float Cycle, float Stand, float Step, float Lift, float[] Lands, Action<float, Stance> Body)
     {
@@ -38,6 +38,8 @@ internal sealed partial class AlienMoves
         {
             "gaper" => new(body, skin, "Hips", [.. sides.Select(s => ("arm" + s, new[] { "UpperArm" + s, "LowerArm" + s, "Hand" + s })), .. sides.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
                 [new("tail", Row("Tail", 2), 2.0f, 0.4f)], [("Mouth", ["JawL", "JawR"])]),
+            "lasher" => new(body, skin, "Hips", [.. sides.Select(s => ("arm" + s, new[] { "UpperArm" + s, "LowerArm" + s, "Hand" + s })), .. sides.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
+                [new("tail", Row("Tail", 8), 4.5f, 0.6f, 24, Calm: 1.25f)], [("Mouth", ["MandibleL", "MandibleR"]), ("Fork", Row("Prong", 3)), .. sides.Select(s => ("Claws" + s, (string[])["Finger1A" + s, "Finger2A" + s, "Finger3A" + s, "ThumbA" + s]))]),
             "drifter" => new(body, skin, "Body", [],
                 [.. sides.SelectMany(s => new AlienRig.Chain[] { new("fin" + s, Row("Fin", 3, s), 3.2f, 0.8f), new("arm" + s, Row("Arm", 4, s), 3.0f, 0.5f), new("near" + s, Row("Feeler1", 5, s), 0.95f, 1.3f), new("far" + s, Row("Feeler2", 5, s), 0.80f, 1.3f) })],
                 [.. sides.Select(s => ("Claws" + s, Row("Claw", 3, s)))]),
@@ -52,11 +54,16 @@ internal sealed partial class AlienMoves
         };
         _ready = _rig.Rest;
         if (_take is "dreamer" or "brood" or "thicket") _stride = MathF.Min(1, _rig.Reach(_rig.Legs[0]) / (_take switch { "dreamer" => 1.14f, "brood" => 1.72f, _ => 1.23f }));
+        if (_take == "lasher")
+        {
+            (_ready["armL.Free"], _ready["armR.Free"]) = (1, 1);
+            _stride = MathF.Min(1, _rig.Reach("legL") / LasherLeg);
+        }
         if (_take == "gaper") _ready["Y"] = -0.10f;
         if (_take == "dreamer") _ready["Y"] = -0.04f;
     }
 
-    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "drifter" => DrifterMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
+    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "drifter" => DrifterMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
 
     // ---------------------------------------------------------------- from stances to clips
 
@@ -65,6 +72,7 @@ internal sealed partial class AlienMoves
         int count = Math.Max(2, (int)MathF.Round(seconds * _slow * 30) + (loop ? 0 : 1));
         float Time(int i) => i / (float)(loop ? count : count - 1);
         var stances = Enumerable.Range(0, count).Select(i => at(Time(i))).ToArray();
+        if (_take == "lasher") foreach (var s in stances) FitLasher(s);
         int[][] down = [.. stances.Select((s, i) => planted(Time(i), s).ToArray())];
         var frames = _rig.Solve(stances, loop, grounded, travel + wind, seconds / (loop ? count : count - 1)).Select(f => f with { Shift = f.Shift * _scale }).ToArray();
         return new(name, loop, seconds * _slow, travel.Length() * _scale / _slow, contact * _slow, _rig.Mover, frames, down) { Heading = travel == default ? 0 : MathF.Round(MathF.Atan2(travel.X, travel.Z) * 180 / MathF.PI) is var way && way <= -180 ? 180 : way };
@@ -101,6 +109,7 @@ internal sealed partial class AlienMoves
             g.Body(t, s);
             for (int i = 0; i < _rig.Legs.Count; i++)
             {
+                if (float.IsNaN(g.Lands[i])) continue;
                 string leg = _rig.Legs[i];
                 var (along, u) = BruteMoves.Path(Part(t - g.Lands[i]), g.Stand, g.Step);
                 s[leg + ".X"] += way.X * along; s[leg + ".Z"] += way.Z * along;
@@ -123,6 +132,7 @@ internal sealed partial class AlienMoves
             body(t, s);
             for (int i = 0; i < _rig.Legs.Count; i++)
             {
+                if (float.IsNaN(lands[i])) continue;
                 string leg = _rig.Legs[i];
                 var (turned, u) = BruteMoves.Path(Part(t - lands[i]), stand, angle);
                 turned *= side;

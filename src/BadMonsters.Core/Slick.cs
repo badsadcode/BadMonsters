@@ -25,6 +25,8 @@ public sealed class Slick : IFinish
     public required Func<Vector3, float> Armour { get; init; }
     /// <summary>The rows of the shell and the scales in a row, counted.</summary>
     public required Func<Vector3, Vector2> Growth { get; init; }
+    /// <summary>Where the shell lies in belts instead of scales.</summary>
+    public Func<Vector3, bool>? Belts { get; init; }
     public IReadOnlyList<Suckers> Suckers { get; init; } = [];
     public uint Seed { get; init; }
     public float Glow { get; init; } = 1;
@@ -74,7 +76,7 @@ public sealed class Slick : IFinish
         float most = Armour(p);
         var at = Growth(p);
         // On a limb the plates are bands that reach from one side to the other.
-        bool bands = false;
+        bool bands = Belts?.Invoke(p) ?? false;
         foreach (var m in Marks) if (m.Kind == MarkKind.Plate && m.At(p) is var here && here > most) (most, at, bands) = (here, new(Vector3.Dot(p - m.A, Geo.Unit(m.B - m.A)) / 0.13f, 0), true);
         var q = Noise.Vector(p * 3.2f, Seed + 61) * 0.16f;
         float u = at.X + q.X, v = at.Y + q.Y, row = MathF.Floor(u);

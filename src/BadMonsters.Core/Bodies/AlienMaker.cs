@@ -4,7 +4,7 @@ namespace BadMonsters.Core.Bodies;
 
 /// <summary>
 /// Sculpts one alien, or one of the old ones. All of them are a trunk made of rings with holes in it, and stalks that grow out of the holes: a leg, an arm,
-/// a feeler, a fin and a snout are the same thing with other measures. What makes each one is in .Takes and .Old, the skin in .Dress.
+/// a feeler, a fin and a snout are the same thing with other measures. What makes each one is in .Takes, .Lasher and .Old, the skin in .Dress.
 /// </summary>
 internal sealed partial class AlienMaker
 {
@@ -33,6 +33,7 @@ internal sealed partial class AlienMaker
     /// <summary>Where the hard shell is, from 0 to 1.</summary>
     private Func<Vector3, float> _shell = _ => 0;
     private Func<Vector3, Vector2> _growth = _ => default;
+    private Func<Vector3, bool>? _belts;
     private float _top;
     private Func<Vector3, float> _care = _ => 1;
     private int[] _budget = [5200, 2400, 900, 280];
@@ -53,7 +54,7 @@ internal sealed partial class AlienMaker
     public Sculpture Make()
     {
         _bones.Add("Root", null, default, new(0, 0.1f, 0));
-        switch (_recipe.Take) { case "gaper": Gaper(); break; case "drifter": Drifter(); break; case "dreamer": Dreamer(); break; case "brood": Brood(); break; case "thicket": Thicket(); break; default: Tripod(); break; }
+        switch (_recipe.Take) { case "gaper": Gaper(); break; case "lasher": Lasher(); break; case "drifter": Drifter(); break; case "dreamer": Dreamer(); break; case "brood": Brood(); break; case "thicket": Thicket(); break; default: Tripod(); break; }
         _cage.Tidy();
         foreach (var b in _bones.Bones) _zones["bone:" + b.Name] = [b.Name];
         var parts = new List<Part>
@@ -200,13 +201,13 @@ internal sealed partial class AlienMaker
     }
 
     /// <summary>Joins the rings of a trunk and leaves out the holes.</summary>
-    private void Shell(int[][] rows, (int Row, int Column)[] holes, Func<int, int, int> chart, int zone)
+    private void Shell(int[][] rows, (int Row, int Column)[] holes, Func<int, int, int> chart, int zone, Func<int, int, int>? zones = null)
     {
         int n = rows[0].Length;
         for (int r = 0; r + 1 < rows.Length; r++)
         {
             int row = r;
-            _cage.Join(rows[r], rows[r + 1], i => holes.Any(h => (row == h.Row || row == h.Row - 1) && (i == (h.Column + n) % n || i == (h.Column - 1 + n) % n)) ? null : (chart(row, i), zone));
+            _cage.Join(rows[r], rows[r + 1], i => holes.Any(h => (row == h.Row || row == h.Row - 1) && (i == (h.Column + n) % n || i == (h.Column - 1 + n) % n)) ? null : (chart(row, i), zones?.Invoke(row, i) ?? zone));
         }
     }
 

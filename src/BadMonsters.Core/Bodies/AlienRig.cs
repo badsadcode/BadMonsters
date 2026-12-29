@@ -34,7 +34,8 @@ internal sealed class AlienRig
     /// <param name="Drag">How much the air holds it back.</param>
     /// <param name="Fastest">The fastest any part of it turns, in radians a second.</param>
     /// <param name="Slack">How much of its stiffness it can lose: a rope all, a wing with bones in it little.</param>
-    public sealed record Chain(string Name, string[] Bones, float Beat, float Drag, float Fastest = 20, float Slack = 1);
+    /// <param name="Calm">How soon it stops swinging: at 1 it does not swing past where it aims.</param>
+    public sealed record Chain(string Name, string[] Bones, float Beat, float Drag, float Fastest = 20, float Slack = 1, float Calm = 0.55f);
 
     private readonly Skeleton _skeleton;
     private readonly IReadOnlyList<Bone> _bones;
@@ -93,13 +94,15 @@ internal sealed class AlienRig
         // rest of a leg, which only meets the ground when the body carries it.
         _part = [.. main.Select(b =>
         {
-            int foot = Array.FindIndex(_legs, l => l.Foot == b), leg = Array.FindIndex(_legs, l => l.Root == b || l.Middle == b);
+            int foot = Array.FindIndex(_legs, l => IsOn(b, l.Foot)), leg = Array.FindIndex(_legs, l => l.Root == b || l.Middle == b);
             return foot >= 0 ? foot + 1 : leg >= 0 ? -2 - leg : Hangs(b) ? -1 : 0;
         })];
 
         Vector3 Opened(Vector3 at, int bone, float open) => _openers.TryGetValue(bone, out var o) ? _bones[bone].Joint + Vector3.Transform(at - _bones[bone].Joint, Quaternion.CreateFromAxisAngle(o.Axis, open)) : at;
         void Name(string n) => _names[n] = _names.Count;
         void Turning(string n) { foreach (string a in new[] { ".p", ".y", ".r" }) Name(n + a); }
+        // Fingers belong to their hand.
+        bool IsOn(int b, int on) { for (; b >= 0; b = _bones[b].Parent) if (b == on) return true; return false; }
         bool Hangs(int b) { for (; b >= 0; b = _bones[b].Parent) if (_inChain[b] >= 0) return true; return false; }
     }
 
@@ -266,7 +269,7 @@ internal sealed class AlienRig
                 for (int part = 1; part <= parts; part++)
                 {
                     float u = part / (float)parts, limp = Geo.Lerp(stances[before]["Limp"], stances[now]["Limp"], u) * chain.Slack;
-                    float beat = chain.Beat * MathF.Tau * (1 - 0.88f * limp), hold = beat * beat, damp = 2 * 0.55f * beat;
+                    float beat = chain.Beat * MathF.Tau * (1 - 0.88f * limp), hold = beat * beat, damp = 2 * chain.Calm * beat;
                     var turn = Quaternion.Slerp(posed[before].Turns[root], posed[now].Turns[root], u);
                     var joint = Vector3.Lerp(posed[before].Joints[root], posed[now].Joints[root], u) + Vector3.Transform(_bones[bones[0]].Joint - _bones[root].Joint, turn);
                     for (int k = 0; k < m; k++)

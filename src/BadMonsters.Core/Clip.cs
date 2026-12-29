@@ -181,7 +181,7 @@ public static class Motion
     /// <param name="Below">Deepest point under the ground, in metres.</param>
     /// <param name="Jump">Largest turn of a bone within a thirtieth of a second, in degrees.</param>
     /// <param name="Digger">The bone whose skin goes deepest.</param>
-    public readonly record struct Result(float Slide, float Below, float Jump, string Jumper, string Digger = "");
+    public readonly record struct Result(float Slide, float Below, float Jump, string Jumper, string Digger = "", string Slider = "");
 
     /// <summary>How high the lowest point of each part is in the last frame, in metres: tells what a fallen body lies on.</summary>
     public static IEnumerable<(string Bone, float Height)> Rest(Monster m, Clip c)
@@ -195,7 +195,7 @@ public static class Motion
     {
         var skeleton = m.Sculpture.Skeleton;
         float slide = 0, below = 0, jump = 0;
-        string jumper = "", digger = "";
+        string jumper = "", digger = "", slider = "";
         var places = new Dictionary<int, Vector3>();
         int n = c.Frames.Length;
         // Twice around, so that the seam of a loop is looked at as well.
@@ -209,7 +209,8 @@ public static class Motion
                 var way = c.Travel(time);
                 var at = Vector3.Transform(posed.Joints[b], Quaternion.CreateFromAxisAngle(Vector3.UnitY, way.Y)) + way with { Y = 0 };
                 if (!places.TryGetValue(b, out var place)) places[b] = place = at;
-                slide = MathF.Max(slide, new Vector2(at.X - place.X, at.Z - place.Z).Length());
+                float moved = new Vector2(at.X - place.X, at.Z - place.Z).Length();
+                if (moved > slide) (slide, slider) = (moved, $"{skeleton.Bones[b].Name} at {time:0.00} s");
             }
             if (i < n)
             {
@@ -228,6 +229,6 @@ public static class Motion
                 }
             }
         }
-        return new(slide, -below, jump, jumper, digger);
+        return new(slide, -below, jump, jumper, digger, slider);
     }
 }

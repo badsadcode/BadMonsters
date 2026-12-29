@@ -9,7 +9,7 @@ internal static class Pieces
     public static Vector2[] Around(int sides) => [.. Enumerable.Range(0, sides).Select(i => Round(i * 360f / sides))];
 
     /// <summary>Anything that grows to a point: from its root over a middle point to the tip.</summary>
-    public static Part Spike(string name, Slot slot, string bone, Vector3 root, Vector3 middle, Vector3 tip, float radius, int rows, int sides, int[] budget, IFinish finish, float density)
+    public static Part Spike(string name, Slot slot, string bone, Vector3 root, Vector3 middle, Vector3 tip, float radius, int rows, int sides, int[] budget, IFinish finish, float density, Vector3? wide = null, float thin = 1)
     {
         Vector3 On(float t) => Vector3.Lerp(Vector3.Lerp(root, middle, t), Vector3.Lerp(middle, tip, t), t);
         var clay = new Clay();
@@ -18,12 +18,13 @@ internal static class Pieces
         {
             float a = i / (float)rows, b = (i + 1f) / rows;
             float R(float t) => radius * MathF.Max(0.07f, MathF.Pow(1 - t, 0.72f));
-            l.Tube(On(a), On(b), R(a), R((a + b) / 2), R(b), radius * 0.08f);
+            if (wide is { } flat) l.Tube(On(a), On(b), new Vector2(1, thin) * R(a), new Vector2(1, thin) * R((a + b) / 2), new Vector2(1, thin) * R(b), flat, radius * 0.08f);
+            else l.Tube(On(a), On(b), R(a), R((a + b) / 2), R(b), radius * 0.08f);
         }
         var c = new Cage();
         int chart = c.Chart(name, density), zone = c.Zone("bone:" + bone);
         var ways = Around(sides);
-        var across = Geo.Across(MathF.Abs(Geo.Unit(tip - root).X) < 0.8f ? Vector3.UnitX : Vector3.UnitZ, Geo.Unit(tip - root));
+        var across = wide is { } w ? Geo.Across(w, Geo.Unit(tip - root)) : Geo.Across(MathF.Abs(Geo.Unit(tip - root).X) < 0.8f ? Vector3.UnitX : Vector3.UnitZ, Geo.Unit(tip - root));
         int[]? last = null;
         for (int i = 0; i <= rows; i++)
         {
@@ -35,6 +36,30 @@ internal static class Pieces
             last = ring;
         }
         Close(c, last!, chart, zone);
+        return new() { Name = name, Slot = slot, Skin = clay.Distance, Cage = c, Finish = finish, Budget = budget, Finer = 1, Rounds = 3, Relax = 0.2f, SoftWeights = 0 };
+    }
+
+    /// <summary>A stiff piece between two joints, thicker at both than in the middle.</summary>
+    public static Part Rod(string name, Slot slot, string bone, Vector3 a, Vector3 b, float start, float end, int[] budget, IFinish finish, float density)
+    {
+        var clay = new Clay();
+        clay.Limb("rod").Tube(a, b, start, (start + end) * 0.38f, end, 0);
+        var c = new Cage();
+        int chart = c.Chart(name, density), zone = c.Zone("bone:" + bone);
+        var way = Geo.Unit(b - a);
+        var side = Geo.Across(MathF.Abs(way.X) < 0.8f ? Vector3.UnitX : Vector3.UnitZ, way);
+        int[]? last = null;
+        foreach (float t in (float[])[0, 0.5f, 1])
+        {
+            var ring = c.Ring(Vector3.Lerp(a, b, t), side, Vector3.Cross(way, side), Around(6), clay.Distance, start * 2.5f);
+            if (last is not null) { c.Join(last, ring, _ => (chart, zone)); c.Cut(last[0], ring[0]); }
+            last = ring;
+        }
+        // The far end shows when the joint bends.
+        var cap = c.Ring(b + way * end * 0.55f, side, Vector3.Cross(way, side), Around(6), clay.Distance, end * 2);
+        c.Join(last!, cap, _ => (chart, zone));
+        c.Cut(last![0], cap[0]);
+        Close(c, cap, chart, zone);
         return new() { Name = name, Slot = slot, Skin = clay.Distance, Cage = c, Finish = finish, Budget = budget, Finer = 1, Rounds = 3, Relax = 0.2f, SoftWeights = 0 };
     }
 
