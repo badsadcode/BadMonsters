@@ -12,6 +12,7 @@ internal sealed partial class BruteMoves
     {
         var p = new Pulls(new float[Pulls.Size]);
         for (int s = 0; s < 2; s++) p[Hang, s] = 0.75f;
+        if (_gaunt) { Hunch(p); return p; }
         switch (_take)
         {
             case "glutton":
@@ -34,6 +35,7 @@ internal sealed partial class BruteMoves
 
     private Gait Walking() => _take switch
     {
+        _ when _gaunt => Shamble,
         "glutton" => new() { Cycle = 1.25f, Stand = 0.66f, Step = 0.62f, Lift = 0.09f, Heel = 0.28f, Toe = 0.12f, Width = 0.86f, Crouch = 0.03f, Bob = 0.022f, Sway = 0.13f, Drop = 0.09f, Twist = 0.16f, Counter = 0.10f, Lean = -0.03f, Arms = 0.26f, Late = 0.6f, Bend = 0.2f, Out = 0.07f, Nod = 0.03f },
         "stalker" => new() { Cycle = 1.22f, Stand = 0.60f, Step = 0.86f, Lift = 0.17f, Heel = 0.45f, Toe = 0.25f, Width = 0.45f, Crouch = 0.10f, Bob = 0.014f, Sway = 0.035f, Drop = 0.05f, Twist = 0.17f, Counter = 0.18f, Lean = 0.12f, Arms = 0.30f, Late = 0.9f, Bend = 0.25f, Out = 0.0f, Nod = 0.02f },
         _ => new() { Cycle = 1.30f, Stand = 0.64f, Step = 0.80f, Lift = 0.12f, Heel = 0.40f, Toe = 0.18f, Width = 0.85f, Crouch = 0.05f, Bob = 0.026f, Sway = 0.085f, Drop = 0.07f, Twist = 0.15f, Counter = 0.24f, Lean = 0.06f, Arms = 0.34f, Late = 0.6f, Bend = 0.2f, Out = 0.05f, Nod = 0.045f },
@@ -41,6 +43,7 @@ internal sealed partial class BruteMoves
 
     private Gait Running() => _take switch
     {
+        _ when _gaunt => Lunge,
         "glutton" => new() { Cycle = 0.86f, Stand = 0.50f, Step = 0.86f, Lift = 0.17f, Heel = 0.5f, Toe = 0.15f, Width = 0.75f, Crouch = 0.07f, Bob = -0.035f, Sway = 0.085f, Drop = 0.09f, Twist = 0.2f, Counter = 0.2f, Lean = 0.13f, Arms = 0.5f, Late = 0.4f, Bend = 0.7f, Out = 0.05f, Nod = 0.06f },
         "stalker" => new() { Cycle = 0.68f, Stand = 0.33f, Step = 1.05f, Lift = 0.25f, Heel = 0.75f, Toe = 0.2f, Width = 0.4f, Crouch = 0.10f, Bob = -0.05f, Sway = 0.02f, Drop = 0.06f, Twist = 0.22f, Counter = 0.25f, Lean = 0.42f, Arms = 0.75f, Late = 0.4f, Bend = 0.5f, Out = 0.0f, Nod = 0.05f },
         _ => new() { Cycle = 0.80f, Stand = 0.36f, Step = 1.0f, Other = 0.10f, Lift = 0.20f, Heel = 0.75f, Toe = 0.15f, Width = 0.95f, Crouch = 0.24f, Bob = -0.05f, Sway = 0, Drop = 0.02f, Twist = 0.04f, Counter = 0.02f, Lean = 0.55f, Arms = 0, Late = 0, Bend = 0, Out = 0.05f, Nod = 0,
@@ -191,6 +194,8 @@ internal sealed partial class BruteMoves
          .Limb(Right, 1.26f, (Swing, 0.30f), (Spread, 0.65f), (Sweep, 0.1f), (Elbow, -0.2f), (Hang, -0.75f), (FootPitch, 2.15f), (FootZ, -leg * 0.70f), (FootX, 0.20f), (KneeOut, 1.45f), (ToePitch, 2.3f));
         s.Body(1.36f, (HipsPitch, 1.08f), (NeckPitch, -0.62f), (Jaw, 0.2f));
         s.Body(1.58f, (HipsPitch, 1.15f), (NeckPitch, -0.77f), (HeadRoll, 0.25f), (Jaw, 0.25f)).Limb(Both, 1.75f, (Curl, 0.5f));
+        // Thin arms do not hold a body up.
+        if (_gaunt) s.Body(1.80f, (HipsPitch, 1.27f), (NeckPitch, -0.35f), (HeadPitch, -0.30f));
         return Once(name, 2.3f, null, s, true, _ => []);
     }
 }

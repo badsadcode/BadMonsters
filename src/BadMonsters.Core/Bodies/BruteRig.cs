@@ -52,6 +52,9 @@ internal sealed class BruteRig
     /// <summary>What each point belongs to when it meets the ground: 0 body, 1 and 2 feet, 3 and 4 arms, -1 whatever hangs between them.</summary>
     private readonly int[] _part;
     private readonly Limb[] _legs, _arms;
+    private readonly bool _open;
+    private readonly string[] _fingers;
+    private readonly HairSwing? _hair;
     private readonly int _hips, _spine, _chest, _neck, _head, _jaw;
 
     private sealed record Limb(int Root, int Middle, int End, int Tip, Reach Reach, Vector3 ToTip);
@@ -77,9 +80,13 @@ internal sealed class BruteRig
         (_hips, _spine, _chest, _neck, _head, _jaw) = (_bones["Hips"], _bones["Spine"], _bones["Chest"], _bones["Neck"], _bones["Head"], _bones["Jaw"]);
         _legs = [.. Marks.Select(s => Make("UpperLeg" + s, "LowerLeg" + s, "Foot" + s, "Toes" + s))];
         _arms = [.. Marks.Select(s => Make("UpperArm" + s, "LowerArm" + s, "Hand" + s, "Finger2A" + s))];
+        _open = _bones.Bones.Any(b => b.Name == "Finger4AL");
+        _fingers = _open ? ["Finger1", "Finger2", "Finger3", "Finger4", "Thumb"] : ["Finger1", "Finger2", "Finger3", "Thumb"];
+        if (_bones.Bones.Any(b => b.Name.StartsWith("Hair"))) _hair = new(_bones, _hips);
         var part = _bones.Bones.Select(b =>
         {
             int side = b.Name[^1] == 'R' ? 1 : 0;
+            if (b.Name.StartsWith("Hair")) return -1;
             return b.Name[..^1] switch { "Foot" or "Toes" => 1 + side, "UpperArm" or "Shoulder" => -1, "LowerArm" or "Hand" or "ThumbA" or "ThumbB" => 3 + side, var n when n.StartsWith("Finger") => 3 + side, _ => 0 };
         }).ToArray();
         _part = [.. _skin.Select(Main)];
@@ -103,13 +110,14 @@ internal sealed class BruteRig
 
     /// <summary>Solves a whole movement. The pulls are changed where the body has to give way.</summary>
     /// <param name="grounded">Also pushes a falling body out of the ground.</param>
-    public Frame[] Solve(Pulls[] pulls, bool loop, bool grounded)
+    public Frame[] Solve(Pulls[] pulls, bool loop, bool grounded, Vector3 travel)
     {
         // Legs that would be too short bring the hips down, softly and a little ahead of time.
         var drop = Soften([.. pulls.Select(TooFar)], loop);
         for (int i = 0; i < pulls.Length; i++) pulls[i][Pull.HipsY] -= drop[i];
         foreach (var p in pulls) Lift(p, grounded);
         var frames = pulls.Select(Pose).ToArray();
+        _hair?.Swing(frames, loop, travel);
         // Neighbours keep to the same half of the sphere, or a plain interpolation would go the long way.
         for (int i = 1; i < frames.Length; i++) for (int b = 0; b < frames[i].Turns.Length; b++)
             if (Quaternion.Dot(frames[i - 1].Turns[b], frames[i].Turns[b]) < 0) frames[i].Turns[b] = Quaternion.Negate(frames[i].Turns[b]);
@@ -165,7 +173,8 @@ internal sealed class BruteRig
         return need;
     }
 
-    private static Quaternion Palm(Pulls p, int side) => Turn(p[Pull.HandPitch, side], side == 0 ? -0.9f : 0.9f);
+    /// <summary>Open hands lie flat on the ground, fists stand on their knuckles.</summary>
+    private Quaternion Palm(Pulls p, int side) => _open ? Turn(p[Pull.HandPitch, side], side == 0 ? 0.25f : -0.25f) * Turn(0, side == 0 ? -1.5f : 1.5f) : Turn(p[Pull.HandPitch, side], side == 0 ? -0.9f : 0.9f);
     /// <summary>Where the wrist has to be for knuckles that are held.</summary>
     private Vector3 Wrist(Pulls p, int side) => new Vector3(p[Pull.HandX, side] * (side == 0 ? 1 : -1), p[Pull.HandY, side], p[Pull.HandZ, side]) - Vector3.Transform(_arms[side].ToTip, Palm(p, side));
 
@@ -233,7 +242,7 @@ internal sealed class BruteRig
         var look = Turn(p[Pull.HeadPitch], p[Pull.HeadYaw], p[Pull.HeadRoll]);
         var neck = Turn(p[Pull.NeckPitch], p[Pull.NeckYaw], p[Pull.NeckRoll]);
         float steady = p[Pull.Steady];
-        Put(_neck, Quaternion.Slerp(world[_chest] * neck, look * neck, steady * 0.5f), true);
+        Put(_neck, Quaternion.Slerp(world[_chest] * neck, look * neck, steady * (_open ? 0.92f : 0.5f)), true);
         Put(_head, Quaternion.Slerp(world[_neck] * look, look, steady), true);
         Put(_jaw, Turn(p[Pull.Jaw]));
 
@@ -252,7 +261,7 @@ internal sealed class BruteRig
             if (hold > 0.001f)
             {
                 var palm = Palm(p, side);
-                var (a, b) = arm.Reach.Solve(at[arm.Root], Wrist(p, side), Turn(0, p[Pull.HipsYaw]));
+                var (a, b) = arm.Reach.Solve(at[arm.Root], Wrist(p, side), Turn(0, p[Pull.HipsYaw] - (_open ? 0.75f * s : 0)));
                 (upper, lower, hand) = (Quaternion.Slerp(upper, a, hold), Quaternion.Slerp(lower, b, hold), Quaternion.Slerp(hand, palm, hold));
             }
             float touch = p[Pull.Touch, side];
@@ -276,7 +285,7 @@ internal sealed class BruteRig
             Put(arm.Middle, lower, true);
             Put(arm.End, hand, true);
             float curl = p[Pull.Curl, side];
-            foreach (string finger in new[] { "Finger1", "Finger2", "Finger3", "Thumb" })
+            foreach (string finger in _fingers)
             {
                 float c = finger == "Thumb" ? curl * 0.45f : curl;
                 Put(_bones[finger + "A" + mark], Turn(0, 0, -c * 0.8f * s));

@@ -21,6 +21,10 @@ public enum MarkKind
     Glow,
     /// <summary>Light that shines through the skin, in a net of veins.</summary>
     Glimmer,
+    /// <summary>No skin at all: wet red strands that run from A to B.</summary>
+    Raw,
+    /// <summary>Tendons and thin muscle under skin that is far too tight, running from A to B.</summary>
+    Sinew,
 }
 
 /// <summary>A place on a body where the skin is different, between two points.</summary>
@@ -45,6 +49,10 @@ public sealed class Hide : IFinish
     public float Warts { get; init; } = 1;
     public float Dirt { get; init; } = 0.5f;
     public float Gloss { get; init; }
+    /// <summary>Clouds of blood under the skin.</summary>
+    public float Blotch { get; init; }
+    /// <summary>How fine the net of veins is.</summary>
+    public float Veins { get; init; } = 1;
     /// <summary>From 0 on the skin to 1 inside the mouth.</summary>
     public Func<Vector3, float>? Mouth { get; init; }
 
@@ -57,6 +65,25 @@ public sealed class Hide : IFinish
 
     /// <summary>Scars end in points.</summary>
     private static float Taper(Vector3 p, Mark m) { float t = Geo.Along(p, m.A, m.B) * 2 - 1; return 0.3f + 0.7f * (1 - t * t); }
+
+    /// <summary>Raw places end in a ragged edge.</summary>
+    private float Torn(Vector3 p, Mark m) => m.Amount * (1 - Geo.Smooth(0.62f, 0.82f, Geo.ToSegment(p, m.A, m.B) / m.Radius + Noise.Fractal(p * 26, Seed + 60, 2) * 0.32f));
+    private static float Tight(Vector3 p, Mark m) => m.Amount * (1 - Geo.Smooth(0.6f, 1.0f, Geo.ToSegment(p, m.A, m.B) / m.Radius));
+    /// <summary>1 on a cord, 0 in the furrow beside it: wide cords with finer ones between.</summary>
+    private float Cords(Vector3 p, Mark m)
+    {
+        var way = Geo.Unit(m.B - m.A);
+        var q = p + Noise.Vector(p * 7, Seed + 63) * 0.022f;
+        q -= way * Vector3.Dot(q, way) * 0.91f;
+        return Geo.Clamp01(1 - MathF.Abs(Noise.Value(q * 34, Seed + 64)) * 1.7f) * 0.65f + Geo.Clamp01(1 - MathF.Abs(Noise.Value(q * 85, Seed + 65)) * 1.6f) * 0.35f;
+    }
+    private float Strands(Vector3 p, Mark m)
+    {
+        var way = Geo.Unit(m.B - m.A);
+        var q = p + Noise.Vector(p * 16, Seed + 61) * 0.008f;
+        q -= way * Vector3.Dot(q, way) * 0.88f;
+        return 1 - MathF.Abs(Noise.Value(q * 95, Seed + 62)) * 1.6f;
+    }
 
     public float Relief(Vector3 p)
     {
@@ -85,11 +112,13 @@ public sealed class Hide : IFinish
         float vein = Sum(MarkKind.Vein, p);
         if (vein > 0.01f)
         {
-            float line = MathF.Abs(Noise.Value(p * new Vector3(7, 3.6f, 7) + Noise.Vector(p * 9, Seed + 12) * 0.35f, Seed + 11));
-            height += Geo.Smooth(0.1f, 0.0f, line) * 0.0045f * vein;
+            float line = MathF.Abs(Noise.Value(p * new Vector3(7, 3.6f, 7) * Veins + Noise.Vector(p * 9 * Veins, Seed + 12) * 0.35f, Seed + 11));
+            height += Geo.Smooth(0.1f, 0.0f, line) * 0.0045f / Veins * vein;
         }
         foreach (var m in Marks)
         {
+            if (m.Kind == MarkKind.Sinew && Tight(p, m) is > 0.01f and var tight) height += (Cords(p, m) - 0.55f) * 0.0055f * tight;
+            if (m.Kind == MarkKind.Raw && Torn(p, m) is > 0.01f and var torn) height -= (0.0035f + (1 - Strands(p, m)) * 0.0045f) * torn * MathF.Min(1, m.Radius / 0.04f);
             if (m.Kind == MarkKind.Fold)
             {
                 float far = Vector3.Distance(p, m.A) / m.Radius;
@@ -115,12 +144,29 @@ public sealed class Hide : IFinish
         float under = Geo.Smooth(-0.35f, 0.75f, -normal.Y * 0.75f + normal.Z * 0.45f + patch * 0.45f - 0.1f), above = Geo.Smooth(0.0f, 0.95f, normal.Y * 0.7f - normal.Z * 0.5f + patch * 0.5f + 0.12f);
         var color = Vector3.Lerp(Vector3.Lerp(Palette.Side, Palette.Belly, under), Palette.Back, above);
         var spot = Noise.Cells(p * 8.5f + Noise.Vector(p * 11, Seed + 43) * 0.5f, Seed + 42);
-        color = Vector3.Lerp(color, Palette.Spot, Geo.Smooth(0.46f, 0.2f, spot.Near) * (spot.Id > 0.55f ? 0.5f : 0.12f) * Geo.Smooth(-0.3f, 0.5f, patch + above * 0.6f));
+        color = Vector3.Lerp(color, Palette.Spot, Geo.Smooth(0.46f, 0.2f, spot.Near) * (spot.Id > 0.55f ? 0.5f : 0.12f) * (Blotch > 0 ? 0.08f : 1) * Geo.Smooth(-0.3f, 0.5f, patch + above * 0.6f));
         color *= 1 + fine * 0.13f + patch * 0.1f;
         float flush = Sum(MarkKind.Flush, p), scar = 0;
         foreach (var m in Marks) if (m.Kind == MarkKind.Scar) scar = MathF.Max(scar, 1 - Geo.Smooth(0.3f, 0.8f, Geo.ToSegment(p, m.A, m.B) / (m.Radius * Taper(p, m))));
         color = Vector3.Lerp(color, Palette.Flush, Geo.Clamp01(flush * (0.75f + patch * 0.5f)));
         color = Vector3.Lerp(color, Vector3.Lerp(Palette.Flush, new(0.70f, 0.60f, 0.54f), 0.45f), scar * 0.4f);
+        if (Blotch > 0)
+        {
+            float cloud = Noise.Fractal(p * 5.5f + Noise.Vector(p * 9, Seed + 45) * 0.25f, Seed + 44, 4), speck = Noise.Fractal(p * 38, Seed + 46, 2);
+            color = Vector3.Lerp(color, Palette.Flush * 1.15f, Geo.Clamp01(Geo.Smooth(0.02f, 0.55f, cloud) * 0.45f * Blotch));
+            color = Vector3.Lerp(color, new Vector3(0.45f, 0.42f, 0.44f), Geo.Clamp01(Geo.Smooth(0.10f, 0.6f, -cloud) * 0.35f * Blotch));
+            color = Vector3.Lerp(color, Palette.Spot * 0.8f, Geo.Smooth(0.35f, 0.6f, speck) * 0.45f * MathF.Min(1, Blotch));
+        }
+        foreach (var m in Marks)
+            if (m.Kind == MarkKind.Sinew && Tight(p, m) is > 0.01f and var tight)
+            {
+                float cord = Cords(p, m);
+                color = Vector3.Lerp(color, Palette.Flush * 0.85f, Geo.Smooth(0.55f, 0.10f, cord) * 0.24f * tight);
+                color = Vector3.Lerp(color, Palette.Belly * 1.12f, Geo.Smooth(0.60f, 0.95f, cord) * 0.35f * tight);
+            }
+        float raw = 0, strand = 0;
+        foreach (var m in Marks) if (m.Kind == MarkKind.Raw && Torn(p, m) is > 0.01f and var torn && torn > raw) (raw, strand) = (torn, Strands(p, m));
+        if (raw > 0) color = Vector3.Lerp(color, Vector3.Lerp(new Vector3(0.16f, 0.045f, 0.045f), Vector3.Lerp(new(0.52f, 0.25f, 0.21f), color, 0.55f), Geo.Smooth(0.15f, 0.95f, strand)), raw * 0.9f);
         // Grime stays in the cracks, edges are rubbed pale.
         float deep = Geo.Smooth(0.001f, -0.0085f, relief), high = Geo.Smooth(0.003f, 0.014f, relief);
         color = Vector3.Lerp(color, Palette.Crease, deep * 0.6f);
@@ -179,6 +225,8 @@ public sealed class Eye : IFinish
     public required float Radius { get; init; }
     public required Vector3 Iris { get; init; }
     public bool Slit { get; init; }
+    /// <summary>How bright the white around the iris is.</summary>
+    public float White { get; init; } = 1;
     public uint Seed { get; init; }
     public float Relief(Vector3 p) => 0;
     public Texel Paint(Vector3 p, Vector3 normal, float relief, float open)
@@ -190,7 +238,7 @@ public sealed class Eye : IFinish
         const float iris = 0.62f;
         float pupil = Slit ? MathF.Sqrt(x * x * 14 + y * y * 0.8f) / 0.36f : off / 0.22f;
         float rays = Noise.Value(new(MathF.Cos(turn) * 7, MathF.Sin(turn) * 7, off * 3), Seed) * 0.5f + 0.5f;
-        var white = Vector3.Lerp(new(0.62f, 0.5f, 0.36f), new(0.42f, 0.16f, 0.12f), Geo.Smooth(0.6f, 1.5f, off));
+        var white = Vector3.Lerp(new(0.62f, 0.5f, 0.36f), new(0.42f, 0.16f, 0.12f), Geo.Smooth(0.6f, 1.5f, off)) * White;
         var colour = Iris * (0.55f + 0.75f * rays) * Geo.Lerp(1.15f, 0.45f, Geo.Smooth(iris * 0.6f, iris, off));
         var c = Vector3.Lerp(Vector3.Lerp(new(0.02f, 0.015f, 0.015f), colour, Geo.Smooth(0.85f, 1.1f, pupil)), white, Geo.Smooth(iris * 0.94f, iris * 1.06f, off));
         return new(c * Geo.Lerp(0.55f, 1, open), 0.1f);

@@ -18,7 +18,7 @@ internal sealed partial class BruteMaker
         var c = _cage;
         var m = _m;
         int front = c.Chart("trunk front", 1, true), rear = c.Chart("trunk back", 1, true), face = c.Chart("face", 1.5f, true), skull = c.Chart("back of head", 1), mouth = c.Chart("mouth", 0.8f), chin = c.Chart("lower jaw", 1.35f, true);
-        int trunk = c.Zone("trunk"), neckZone = c.Zone("neck"), head = c.Zone("head"), jaw = c.Zone("jaw");
+        int trunk = c.Zone("trunk"), neckZone = c.Zone("neck"), head = c.Zone("head"), jaw = c.Zone("jaw"), throatZone = m.Gaunt ? c.Zone("throat") : neckZone, collar = m.Gaunt ? c.Zone("collar") : trunk;
         bool Front(int i) => i is >= 9 or < 3;
         Func<Vector3, float> body = _clay["trunk"].Distance, skullClay = _clay["head"].Distance;
         float upper(Vector3 p) => MathF.Min(body(p), skullClay(p));
@@ -46,11 +46,12 @@ internal sealed partial class BruteMaker
         var throat = H(0, -0.85f * m.JawDepth, 0.0f);
         float neckLean = MathF.Atan2(m.Head.Y - m.Shoulders.Y, MathF.Max(m.Head.X - m.Shoulders.X, 0.02f)) * 0.8f;
         rings.Add(RingAt(Vector3.Lerp(chest + axis * u * 0.9f, (nape + throat) / 2, 0.45f), Geo.Lerp(m.Lean, neckLean, 0.6f), upper));
+        if (m.Gaunt) rings.Add(RingAt(Vector3.Lerp(chest + axis * u * 0.9f, (nape + throat) / 2, 0.85f), neckLean * 0.7f, upper));
         for (int r = 0; r + 1 < rings.Count; r++)
         {
             bool arm = r is 4 or 5;
             int row = r;
-            c.Join(rings[r], rings[r + 1], i => arm && i is 2 or 3 or 8 or 9 && arm ? null : (Front(i) ? front : rear, row == 6 ? trunk : trunk));
+            c.Join(rings[r], rings[r + 1], i => arm && i is 2 or 3 or 8 or 9 && arm ? null : (Front(i) ? front : rear, !m.Gaunt || row < 6 ? trunk : row == 6 ? collar : throatZone));
         }
 
         // ---------------- head
@@ -63,7 +64,7 @@ internal sealed partial class BruteMaker
                 i => { float b = (1 - ways[i].X) / 2; b = b * b; return Vector3.Transform(Y, _tilt) * ((Geo.Lerp(m.Nape, 0.72f, row / 6f) - y) * b * hs); });
         }
         float jd = m.JawDepth;
-        int[] h1 = HeadRing(-0.80f * jd, 1), h2 = HeadRing(-0.58f, 2), h3 = HeadRing(-0.33f, 3), h4 = HeadRing(-0.16f, 4), eyesLow = HeadRing(0.00f, 4.4f), eyesHigh = HeadRing(0.18f, 4.8f), h5 = HeadRing(0.36f, 5.3f), h6 = HeadRing(0.62f, 6);
+        int[] h1 = HeadRing(-0.80f * jd, 1), h2 = HeadRing(m.Gaunt ? MouthY - m.Gape * 0.75f : -0.58f, 2), h3 = HeadRing(m.Gaunt ? MouthY + m.Gape * 0.75f : -0.33f, 3), h4 = HeadRing(-0.16f, 4), eyesLow = HeadRing(0.00f, 4.4f), eyesHigh = HeadRing(0.18f, 4.8f), h5 = HeadRing(0.36f, 5.3f), h6 = HeadRing(0.62f, 6);
         // The corners of the lips lie on the line of the mouth.
         for (int i = 0; i < 5; i++)
         {
@@ -76,8 +77,8 @@ internal sealed partial class BruteMaker
         for (int i = 0; i < 12; i++) h0[i] = c.Add(Vector3.Lerp(c.Points[rings[^1][i]], c.Points[h1[i]], 0.55f));
         int HeadChart(int i) => i is >= 8 or < 4 ? face : skull;
         bool Chin(int i) => i is >= 9 or < 3;
-        c.Join(rings[^1], h0, i => (Chin(i) ? chin : HeadChart(i), neckZone));
-        c.Join(h0, h1, i => (Chin(i) ? chin : HeadChart(i), Chin(i) ? jaw : neckZone));
+        c.Join(rings[^1], h0, i => (Chin(i) ? chin : HeadChart(i), throatZone));
+        c.Join(h0, h1, i => (Chin(i) ? chin : HeadChart(i), Chin(i) ? jaw : throatZone));
         c.Join(h1, h2, i => (Chin(i) ? chin : HeadChart(i), Chin(i) ? jaw : head));
         c.Join(h2, h3, i => i is 10 or 11 or 0 or 1 ? null : (HeadChart(i), head));
         c.Join(h3, h4, i => (HeadChart(i), head));
@@ -122,7 +123,7 @@ internal sealed partial class BruteMaker
         c.Tidy();
         return new()
         {
-            Name = "body", Slot = Slot.Skin, Skin = _clay.Distance, Cage = c, Finish = MakeHide(), Budget = [5200, 2400, 950, 300], Rounds = 12, Relax = 0.45f, SoftWeights = 7, Care = Care, Pull = Pull, Rim = Eyelid,
+            Name = "body", Slot = Slot.Skin, Skin = _clay.Distance, Cage = c, Finish = m.Gaunt ? MakePale() : MakeHide(), Budget = m.Gaunt ? [4800, 2150, 940, 420] : [5200, 2400, 950, 300], Rounds = 12, Relax = 0.45f, SoftWeights = 7, Care = Care, Pull = Pull, Rim = Eyelid,
         };
     }
 
@@ -188,7 +189,7 @@ internal sealed partial class BruteMaker
         (int, int)? Glove(int i) => (i is <= 2 or 7 ? back : palm, handZone);
         c.Join(rings[^1], root, Glove);
         c.Join(root, mid, i => i == 7 ? null : Glove(i));
-        c.Join(mid, knuckles, Glove);
+        c.Join(mid, knuckles, i => i == 3 && h.Fingers.Length > Fingers ? null : Glove(i));
         int[][] ends = [[0, 1, 6, 7], [1, 2, 5, 6], [2, 3, 4, 5]];
         for (int i = 0; i < Fingers; i++)
         {
@@ -196,6 +197,7 @@ internal sealed partial class BruteMaker
             var across = h.Frame(hand).Front;
             MakeDigit(d, [.. ends[i].Select(k => knuckles[k])], [new(1, 1), new(-1, 1), new(-1, -1), new(1, -1)], across, $"finger{i + 1}{s}", $"finger{i + 1}{s}", q => q is 0 or 3 ? back : palm, back);
         }
+        if (h.Fingers.Length > Fingers) MakeDigit(h.Fingers[3], [mid[3], mid[4], knuckles[4], knuckles[3]], [new(-1, 1), new(-1, -1), new(1, -1), new(1, 1)], h.Frame(hand).Front, "finger4" + s, "finger4" + s, q => q is 0 or 3 ? back : palm, back);
         MakeDigit(h.Thumb, [root[7], root[0], mid[0], mid[7]], [new(-1, -1), new(-1, 1), new(1, 1), new(1, -1)], hand, "thumb" + s, "thumb" + s, q => q is 0 or 1 ? back : palm, back);
     }
 
@@ -267,9 +269,14 @@ internal sealed partial class BruteMaker
 
         int[] box = [ankle[7], ankle[0], ankle[1], ankle[2], ground[2], ground[1], ground[0], ground[7]];
         var ball = Enumerable.Range(0, 8).Select(i => c.Add(Instep(i < 4 ? (i - 1.5f) / 1.5f : (5.5f - i) / 1.5f, i < 4, h.Ball.Z + 0.015f, w * 1.05f))).ToArray();
-        c.Join(box, ball, i => (i is >= 4 and <= 6 ? sole : top, footZone));
+        bool five = h.Toes.Length > Toes;
+        c.Join(box, ball, i => five && i is (3 or 7) ? null : (i is >= 4 and <= 6 ? sole : top, footZone));
         // Toe roots, from the inner side outward: above left to right, then below.
         for (int i = 0; i < Toes; i++)
             MakeDigit(h.Toes[i], [ball[i], ball[i + 1], ball[6 - i], ball[7 - i]], [new(-1, 1), new(1, 1), new(1, -1), new(-1, -1)], X * h.S, $"toe{i + 1}{s}", "toes" + s, q => q is 0 or 3 ? top : sole, top);
+        if (!five) return;
+        // The big toe grows out of the inner edge of the foot and the little one out of the outer edge.
+        MakeDigit(h.Toes[3], [box[7], box[0], ball[0], ball[7]], [new(-1, -1), new(-1, 1), new(1, 1), new(1, -1)], X * h.S, "toe4" + s, "toes" + s, q => q == 3 ? sole : top, top);
+        MakeDigit(h.Toes[4], [box[3], box[4], ball[4], ball[3]], [new(1, 1), new(1, -1), new(-1, -1), new(-1, 1)], X * h.S, "toe5" + s, "toes" + s, q => q == 1 ? sole : top, top);
     }
 }

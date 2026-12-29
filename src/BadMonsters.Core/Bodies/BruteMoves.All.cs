@@ -9,11 +9,11 @@ internal sealed partial class BruteMoves
     {
         List<(string, Func<Clip>)> all =
         [
-            ("Idle", Idle), ("Idle2", LookAround), ("Idle3", Fidget),
+            ("Idle", Idle), ("Idle2", LookAround), ("Idle3", _gaunt ? Twitch : Fidget),
             ("Walk", () => Loop("Walk", Walking())), ("Run", () => Loop("Run", Running())), ("Sprint", () => Loop("Sprint", Sprinting())), ("Sneak", () => Loop("Sneak", Sneaking())),
             ("WalkBack", () => Loop("WalkBack", Backing())), ("WalkLeft", () => Loop("WalkLeft", Siding(90))), ("WalkRight", () => Loop("WalkRight", Siding(-90))),
             ("TurnLeft", () => Turning("TurnLeft", 1)), ("TurnRight", () => Turning("TurnRight", -1)),
-            ("Notice", Notice), ("Roar", Roar), ("Threaten", Threaten),
+            ("Notice", Notice), ("Roar", _gaunt ? Scream : Roar), ("Threaten", Threaten),
         ];
         all.AddRange(_take switch
         {
@@ -21,6 +21,7 @@ internal sealed partial class BruteMoves
             "stalker" => [("Attack", () => Rake()), ("Attack2", () => Slash("Attack2")), ("Attack3", () => Bite("Attack3")), ("Leap", Leap)],
             _ => new List<(string, Func<Clip>)> { ("Attack", () => Slam()), ("Attack2", () => Swipe("Attack2")), ("Attack3", () => Stomp("Attack3")), ("Throw", Throw) },
         });
+        if (_gaunt) all.AddRange([("Crouch", Crouch), ("Crouching", Crouching), ("Reach", ReachOut), ("Rise", Rise), ("Climb", Climb)]);
         all.AddRange(
         [
             ("Hit", () => Hit("Hit", 1)), ("HitBack", () => Hit("HitBack", -1)), ("HitLeft", () => HitSide("HitLeft", 1)), ("HitRight", () => HitSide("HitRight", -1)), ("Stagger", Stagger),
@@ -30,7 +31,7 @@ internal sealed partial class BruteMoves
         all.AddRange(_take switch
         {
             "glutton" => [("Death", () => FallBack()), ("Death2", () => FallForward("Death2", 0.36f, 0.30f))],
-            "stalker" => [("Death", () => Crumple()), ("Death2", () => FallBack("Death2", 0.40f, 0.75f, 0.7f))],
+            "stalker" => [("Death", () => Crumple()), ("Death2", () => _gaunt ? FallBack("Death2", 0.16f, 0.10f, 1.1f) : FallBack("Death2", 0.40f, 0.75f, 0.7f))],
             _ => new List<(string, Func<Clip>)> { ("Death", () => FallForward()), ("Death2", () => FallBack("Death2", 0.45f, 0.75f, 0.2f)) },
         });
         return new(all);
@@ -43,6 +44,7 @@ internal sealed partial class BruteMoves
 
     private Gait Sprinting() => _take switch
     {
+        _ when _gaunt => Gallop,
         "stalker" when Upright => Running() with { Cycle = 0.58f, Lean = 0.50f, Arms = 0.9f },
         "hauler" when Upright => new() { Cycle = 0.72f, Stand = 0.40f, Step = 1.0f, Lift = 0.22f, Heel = 0.7f, Toe = 0.15f, Width = 0.75f, Crouch = 0.10f, Bob = -0.04f, Sway = 0.05f, Drop = 0.08f, Twist = 0.2f, Counter = 0.25f, Lean = 0.40f, Arms = 0.8f, Late = 0.4f, Bend = 0.7f, Nod = 0.06f },
         // Everything it has, which is not much.
@@ -55,6 +57,7 @@ internal sealed partial class BruteMoves
 
     private Gait Sneaking() => _take switch
     {
+        _ when _gaunt => Creep,
         not "glutton" when Upright => Walking() with { Cycle = 1.8f, Stand = 0.66f, Step = 0.62f, Lift = 0.16f, Crouch = 0.20f, Bob = 0.01f, Lean = 0.40f, Arms = 0.12f, Bend = 0.4f, Nod = 0.01f },
         // Subtle, in its own opinion.
         "glutton" => new() { Cycle = 1.9f, Stand = 0.66f, Step = 0.58f, Lift = 0.24f, Heel = 0.35f, Toe = -0.25f, Width = 0.7f, Crouch = 0.13f, Bob = 0.03f, Sway = 0.12f, Drop = 0.06f, Twist = 0.10f, Counter = 0.05f, Lean = 0.22f, Arms = 0.12f, Late = 0.5f, Bend = 0.5f, Out = 0.04f, Nod = 0.02f },

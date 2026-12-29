@@ -23,19 +23,24 @@ internal sealed partial class BruteMoves
         public float Lean = 0.05f, Arms = 0.35f, Late = 0.35f, Bend = 0.25f, Out = 0.03f;
         /// <summary>For running on knuckles: when the hands land, how long they stand and how far ahead of the feet. None if 0.</summary>
         public float HandStand, HandLands = 0.5f, HandOther = 0.1f, HandAhead = 0.5f, Buck;
+        /// <summary>How far the arms trail behind.</summary>
+        public float Trail;
         /// <summary>Which way it goes, in degrees to its left.</summary>
         public float Heading;
     }
 
     private readonly BruteRig _rig;
     private readonly string _take;
+    private readonly bool _gaunt;
     private readonly float _scale, _slow;
     private readonly Pulls _ready;
 
     public BruteMoves(Recipe recipe, Sculpture body, Level skin)
     {
         _rig = new(body, skin);
-        (_take, _scale) = (recipe.Take, body.Scale);
+        _gaunt = recipe.Take == "wailer";
+        // The wailer has the temper of the stalker, wherever it has none of its own.
+        (_take, _scale) = (_gaunt ? "stalker" : recipe.Take, body.Scale);
         _slow = MathF.Sqrt(recipe[Body.Height] / recipe.Design.Height);
         _ready = Ready();
     }
@@ -43,13 +48,13 @@ internal sealed partial class BruteMoves
 
     // ---------------------------------------------------------------- from pulls to clips
 
-    private Clip Make(string name, bool loop, float seconds, float speed, float? contact, Func<float, Pulls> at, Func<float, IEnumerable<int>> planted, bool grounded = false)
+    private Clip Make(string name, bool loop, float seconds, float speed, float? contact, Func<float, Pulls> at, Func<float, IEnumerable<int>> planted, bool grounded = false, float heading = 0)
     {
         seconds *= _slow;
         int count = Math.Max(2, (int)MathF.Round(seconds * 30) + (loop ? 0 : 1));
         float Time(int i) => i / (float)(loop ? count : count - 1);
         var pulls = Enumerable.Range(0, count).Select(i => at(Time(i))).ToArray();
-        var frames = _rig.Solve(pulls, loop, grounded).Select(f => f with { Shift = f.Shift * _scale }).ToArray();
+        var frames = _rig.Solve(pulls, loop, grounded, new Vector3(MathF.Sin(heading * MathF.PI / 180), 0, MathF.Cos(heading * MathF.PI / 180)) * speed).Select(f => f with { Shift = f.Shift * _scale }).ToArray();
         return new(name, loop, seconds, speed * _scale / _slow, contact * _slow, _rig.Mover, frames, [.. Enumerable.Range(0, count).Select(i => planted(Time(i)).ToArray())]);
     }
 
@@ -124,7 +129,7 @@ internal sealed partial class BruteMoves
                 }
                 // The arm goes with the other leg, the forearm later still.
                 float swing = -Wave(phase - 0.02f - g.Late * 0.15f) * ahead;
-                p[Swing, s] += swing * g.Arms;
+                p[Swing, s] += swing * g.Arms - g.Trail;
                 p[Elbow, s] += g.Bend * (0.5f - 0.5f * Wave(phase - 0.02f - g.Late * 0.4f));
                 p[Wrist, s] -= Wave(phase - g.Late * 0.6f) * g.Arms * 0.25f;
                 p[Forward, s] += swing * g.Arms * 0.25f;
@@ -134,11 +139,12 @@ internal sealed partial class BruteMoves
                     float beat = Part(t - lands[s]);
                     var (reach, v) = Path(beat, g.HandStand, hand);
                     p[Hold, s] = 1;
-                    p[HandX, s] = _rig.Knuckles.X * 0.92f;
+                    p[HandX, s] = _rig.Knuckles.X * (_gaunt ? 1.05f : 0.92f);
                     p[HandZ, s] = reach + g.HandAhead * leg;
-                    p[HandY, s] = HandFloor + (v > 0 ? MathF.Pow(MathF.Sin(MathF.Pow(v, 0.8f) * MathF.PI), 1.3f) * g.Lift * 1.5f * leg : 0);
+                    p[HandY, s] = Floor + (v > 0 ? MathF.Pow(MathF.Sin(MathF.Pow(v, 0.8f) * MathF.PI), 1.3f) * g.Lift * 1.5f * leg : 0);
                     p[HandPitch, s] = v < 0 ? Geo.Lerp(-0.25f, 0.45f, beat / g.HandStand) : Geo.Lerp(0.45f, -0.25f, Geo.Smooth(0.1f, 0.9f, v)) + MathF.Sin(v * MathF.PI) * 0.5f;
                     p[Curl, s] = 1.15f;
+                    if (_gaunt) (p[HandPitch, s], p[Curl, s]) = (p[HandPitch, s] * 0.7f + OpenHand, v > 0 ? MathF.Sin(v * MathF.PI) * 0.35f : -0.12f);
                 }
             }
             return p;
@@ -151,7 +157,7 @@ internal sealed partial class BruteMoves
                 if (g.HandStand > 0 && Part(t - lands[s]) < g.HandStand) down.Add(_rig.Knuckle(s));
             }
             return down;
-        }) with { Heading = g.Heading };
+        }, heading: g.Heading) with { Heading = g.Heading };
     }
 
     /// <summary>Turns on the spot in small steps. The planted foot stays on the ground while the body turns over it.</summary>
@@ -193,6 +199,7 @@ internal sealed partial class BruteMoves
 
     /// <summary>How high the root of the fingers is when a fist stands on the ground.</summary>
     public const float HandFloor = 0.10f;
+    private float Floor => _gaunt ? 0.045f : HandFloor;
 
     /// <summary>A movement that happens once, written as keys on top of the ready pose.</summary>
     private sealed class Score(BruteMoves moves)

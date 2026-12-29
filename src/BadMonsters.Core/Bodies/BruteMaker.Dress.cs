@@ -115,6 +115,8 @@ internal sealed partial class BruteMaker
     {
         var m = _m;
         float k = m.HeadSize;
+        if (m.Gaunt) foreach (var p in GauntPieces()) yield return p;
+        if (m.Gaunt) yield break;
         foreach (var h in _halves)
         {
             float s = h.S;
@@ -163,9 +165,11 @@ internal sealed partial class BruteMaker
         Vector3 way = Geo.Unit(d.Tip - d.Joint);
         var root = d.Tip + d.Top * d.Radius * 0.32f - way * d.Radius * 0.35f;
         float l = d.Radius * (1.1f + 1.9f * length), r = d.Radius * 0.62f;
+        // Thin fingers lose their tips when triangles are taken away, so their claws start deeper and are thicker.
+        if (_m.Gaunt) { root -= way * d.Radius * 1.0f; l += d.Radius * 1.0f; r = d.Radius * 0.78f; }
         // Toe claws rest on the ground, not in it.
         Vector3 Above(Vector3 p, float height) => p with { Y = MathF.Max(p.Y, height) };
-        return Spike(name, Slot.Claws, bone, Above(root, r), Above(root + way * l * 0.75f + d.Top * d.Radius * 0.22f, r * 0.8f), Above(root + way * l - d.Top * d.Radius * (0.25f + 0.65f * length), 0.008f), r, 2, 4, [14, 8, 0, 0], Growing(Tint(Nail), NailTip, 0, 0.42f), 1.3f);
+        return Spike(name, Slot.Claws, bone, Above(root, r), Above(root + way * l * 0.75f + d.Top * d.Radius * 0.22f, r * 0.8f), Above(root + way * l - d.Top * d.Radius * (0.25f + 0.65f * length), 0.008f), r, 2, 4, [14, 8, 0, 0], Growing(Tint(_m.Gaunt ? Geo.Rgb(0x5A3A30) : Nail), _m.Gaunt ? Geo.Rgb(0x9A8468) : NailTip, 0, 0.42f), 1.3f);
     }
 
     private Part EyeBall(Half h)
@@ -183,8 +187,8 @@ internal sealed partial class BruteMaker
         c.Join(a, b, _ => (chart, zone));
         int m = c.Add(at + look * r);
         for (int i = 0; i < 8; i += 2) c.Face(b[(i + 7) % 8], b[i], b[i + 1], m, chart, zone);
-        var iris = _recipe.Take switch { "glutton" => new Vector3(0.50f, 0.42f, 0.16f), "stalker" => new Vector3(0.95f, 0.50f, 0.08f), _ => new Vector3(0.62f, 0.34f, 0.10f) };
-        return new() { Name = "eye " + h.Mark, Slot = Slot.Eyes, Skin = ball, Cage = c, Finish = new Eye { Middle = at, Look = look, Radius = r, Iris = iris, Slit = _recipe.Take == "stalker", Seed = _seed }, Budget = [24, 10, 0, 0], Finer = 1, Rounds = 2, Relax = 0.2f, SoftWeights = 0 };
+        var iris = _recipe.Take switch { "glutton" => new Vector3(0.50f, 0.42f, 0.16f), "stalker" => new Vector3(0.95f, 0.50f, 0.08f), "wailer" => new Vector3(0.075f, 0.055f, 0.05f), _ => new Vector3(0.62f, 0.34f, 0.10f) };
+        return new() { Name = "eye " + h.Mark, Slot = Slot.Eyes, Skin = ball, Cage = c, Finish = new Eye { Middle = at, Look = look, Radius = r, Iris = iris, White = _m.Gaunt ? 0.16f : 1, Slit = _recipe.Take == "stalker", Seed = _seed }, Budget = [24, 10, 0, 0], Finer = 1, Rounds = 2, Relax = 0.2f, SoftWeights = 0 };
     }
 
     private Part Ear(Half h)

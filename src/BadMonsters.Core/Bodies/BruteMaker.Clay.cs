@@ -8,7 +8,7 @@ internal sealed partial class BruteMaker
     private static Vector2 V(float a, float b) => new(a, b);
     private static readonly Vector3 X = Vector3.UnitX, Y = Vector3.UnitY, Z = Vector3.UnitZ;
     /// <summary>How softly muscles melt into each other: slack bodies have no creases.</summary>
-    private float Soft => Geo.Lerp(0.14f, 0.045f, Geo.Clamp01(_m.Cut));
+    private float Soft => Geo.Lerp(0.14f, 0.045f, Geo.Clamp01(_m.Cut)) * _m.Fine;
     /// <summary>How far they stand out.</summary>
     private float Swell => Geo.Lerp(0.82f, 1.08f, _m.Cut);
 
@@ -101,12 +101,12 @@ internal sealed partial class BruteMaker
     {
         var m = _m;
         float s = h.S, soft = Soft * 0.75f, big = Swell, u = m.UpperR, f = m.ForeR;
-        var a = _clay.Limb("arm" + h.Mark, h.Shoulder, u * 1.15f, u * 2.3f, 0.13f, 0.012f);
+        var a = _clay.Limb("arm" + h.Mark, h.Shoulder, u * 1.15f, u * 2.3f, 0.13f * m.Fine, 0.012f * m.Fine);
         Vector3 up = Geo.Unit(h.Elbow - h.Shoulder), down = Geo.Unit(h.Wrist - h.Elbow);
         var (front, side) = h.Frame(up);
         Vector3 On(float t) => Vector3.Lerp(h.Shoulder, h.Elbow, t);
         Vector3 Low(float t) => Vector3.Lerp(h.Elbow, h.Wrist, t);
-        a.Tube(h.Shoulder, h.Elbow, V(u * 0.8f, u * 0.8f), V(u * 0.72f, u * 0.66f), V(m.ElbowR * 0.86f, m.ElbowR * 0.86f), front, 0.05f);
+        a.Tube(h.Shoulder, h.Elbow, V(u * 0.8f, u * 0.8f), V(u * 0.72f, u * 0.66f), V(m.ElbowR * 0.86f, m.ElbowR * 0.86f), front, 0.05f * m.Fine);
         // Shoulder cap in three parts, then the two heads in front and the three behind.
         a.Tube(On(-0.12f) + side * u * 0.12f, On(0.52f) + side * u * 0.42f, V(u * 0.66f, u * 0.62f), V(u * 0.68f, u * 0.62f) * big, V(u * 0.22f, u * 0.2f), front, soft);
         a.Tube(On(-0.08f) + front * u * 0.42f, On(0.44f) + side * u * 0.3f + front * u * 0.3f, u * 0.5f, u * 0.52f * big, u * 0.2f, soft * 0.8f);
@@ -115,26 +115,26 @@ internal sealed partial class BruteMaker
         a.Tube(On(0.16f) - front * u * 0.36f, On(0.96f) - front * m.ElbowR * 0.42f, V(u * 0.45f, u * 0.4f), V(u * 0.62f, u * 0.54f) * big, V(u * 0.3f, u * 0.26f), side, soft, -front * u * 0.14f);
         if (m.Fat > 0.6f) a.Oval(On(0.55f) - front * u * 0.35f - side * u * 0.2f, new Vector3(u * 0.85f, 0.2f, u * 0.85f), 0.08f);
         // Elbow.
-        a.Ball(h.Elbow, m.ElbowR * 0.92f, 0.05f);
-        a.Ball(h.Elbow - Geo.Across(Z, down) * m.ElbowR * 0.62f + up * 0.02f, m.ElbowR * 0.48f, 0.04f);
+        a.Ball(h.Elbow, m.ElbowR * 0.92f, 0.05f * m.Fine);
+        a.Ball(h.Elbow - Geo.Across(Z, down) * m.ElbowR * 0.62f + up * 0.02f, m.ElbowR * 0.48f, 0.04f * m.Fine);
         var (ahead, outer) = h.Frame(down);
-        a.Tube(h.Elbow, h.Wrist, V(m.ElbowR * 0.85f, m.ElbowR * 0.85f), V(f * 0.72f, f * 0.66f), V(m.WristR * 0.98f, m.WristR * 0.74f), ahead, 0.05f);
+        a.Tube(h.Elbow, h.Wrist, V(m.ElbowR * 0.85f, m.ElbowR * 0.85f), V(f * 0.72f, f * 0.66f), V(m.WristR * 0.98f, m.WristR * 0.74f), ahead, 0.05f * m.Fine);
         // Forearm: a heavy strand on the thumb side that starts above the elbow, one outside, one inside.
         a.Tube(On(0.80f) + side * m.ElbowR * 0.55f + front * m.ElbowR * 0.25f, Low(0.72f) + ahead * m.WristR * 0.5f + outer * m.WristR * 0.2f, f * 0.26f, f * 0.56f * big, f * 0.24f, soft * 0.8f, (ahead + outer) * f * 0.22f);
         a.Tube(Low(0.0f) + outer * f * 0.28f - ahead * f * 0.2f, Low(0.78f) + outer * m.WristR * 0.35f - ahead * m.WristR * 0.3f, f * 0.3f, f * 0.56f * big, f * 0.22f, soft * 0.8f, (outer - ahead * 0.6f) * f * 0.2f);
         a.Tube(Low(0.02f) - outer * f * 0.28f, Low(0.74f) - outer * m.WristR * 0.35f, f * 0.3f, f * 0.58f * big, f * 0.22f, soft * 0.8f, -outer * f * 0.16f);
-        a.Tube(Low(0.9f), h.Wrist + down * 0.03f, V(m.WristR * 1.0f, m.WristR * 0.76f), V(m.WristR * 1.06f, m.WristR * 0.82f), V(m.WristR, m.WristR * 0.76f), ahead, 0.04f);
+        a.Tube(Low(0.9f), h.Wrist + down * 0.03f, V(m.WristR * 1.0f, m.WristR * 0.76f), V(m.WristR * 1.06f, m.WristR * 0.82f), V(m.WristR, m.WristR * 0.76f), ahead, 0.04f * m.Fine);
 
         // Hand: a thick mitten, a pad under the thumb, knuckles.
         Vector3 hand = Geo.Unit(h.Palm - h.Wrist);
         var (thumbward, back) = h.Frame(hand);
         float p = m.PalmR, thick = p * 0.46f;
-        a.Tube(h.Wrist + hand * m.Hand * 0.12f, h.Palm - hand * thick * 0.35f, V(m.WristR * 0.95f, m.WristR * 0.72f), V(p * 0.92f, thick * 1.06f), V(p * 0.98f, thick * 0.92f), thumbward, 0.05f);
-        a.Tube(h.Wrist + hand * m.Hand * 0.25f + thumbward * p * 0.4f - back * thick * 0.3f, h.Thumb.Root, V(p * 0.3f, thick * 0.6f), V(p * 0.4f, thick * 0.75f), V(m.FingerR * 1.15f, m.FingerR * 1.15f), thumbward, 0.05f);
-        a.Tube(h.Wrist + hand * m.Hand * 0.3f - thumbward * p * 0.5f - back * thick * 0.4f, h.Palm - thumbward * p * 0.6f - back * thick * 0.35f, p * 0.2f, p * 0.27f, p * 0.2f, 0.04f);
-        foreach (var d in h.Fingers) a.Ball(d.Root + back * thick * 0.34f, m.FingerR * 1.12f, 0.04f);
-        for (int i = 0; i < Fingers; i++) SculptDigit($"finger{i + 1}{h.Mark}", h.Fingers[i], 0.035f);
-        SculptDigit("thumb" + h.Mark, h.Thumb, 0.05f);
+        a.Tube(h.Wrist + hand * m.Hand * 0.12f, h.Palm - hand * thick * 0.35f, V(m.WristR * 0.95f, m.WristR * 0.72f), V(p * 0.92f, thick * 1.06f), V(p * 0.98f, thick * 0.92f), thumbward, 0.05f * m.Fine);
+        a.Tube(h.Wrist + hand * m.Hand * 0.25f + thumbward * p * 0.4f - back * thick * 0.3f, h.Thumb.Root, V(p * 0.3f, thick * 0.6f), V(p * 0.4f, thick * 0.75f), V(m.FingerR * 1.15f, m.FingerR * 1.15f), thumbward, 0.05f * m.Fine);
+        a.Tube(h.Wrist + hand * m.Hand * 0.3f - thumbward * p * 0.5f - back * thick * 0.4f, h.Palm - thumbward * p * 0.6f - back * thick * 0.35f, p * 0.2f, p * 0.27f, p * 0.2f, 0.04f * m.Fine);
+        foreach (var d in h.Fingers) a.Ball(d.Root + back * thick * 0.34f, m.FingerR * 1.12f, 0.04f * m.Fine);
+        for (int i = 0; i < h.Fingers.Length; i++) SculptDigit($"finger{i + 1}{h.Mark}", h.Fingers[i], 0.035f * m.Fine);
+        SculptDigit("thumb" + h.Mark, h.Thumb, 0.05f * m.Fine);
     }
 
     private void SculptDigit(string name, Digit d, float root)
@@ -153,13 +153,13 @@ internal sealed partial class BruteMaker
     {
         var m = _m;
         float s = h.S, soft = Soft * 0.8f, big = Swell, r = m.ThighR, c = m.CalfR;
-        var l = _clay.Limb("leg" + h.Mark, h.Hip, r * 1.05f, r * 2.3f, 0.2f, 0.012f);
+        var l = _clay.Limb("leg" + h.Mark, h.Hip, r * 1.05f, r * 2.3f, 0.2f * m.Fine, 0.012f * m.Fine);
         Vector3 up = Geo.Unit(h.Knee - h.Hip), down = Geo.Unit(h.Ankle - h.Knee);
         var (front, side) = h.Frame(up);
         var (ahead, outer) = h.Frame(down);
         Vector3 On(float t) => Vector3.Lerp(h.Hip, h.Knee, t);
         Vector3 Low(float t) => Vector3.Lerp(h.Knee, h.Ankle, t);
-        l.Tube(h.Hip, h.Knee, V(r * 0.92f, r * 0.92f), V(r * 0.86f, r * 0.82f), V(m.KneeR * 0.9f, m.KneeR * 0.9f), side, 0.05f);
+        l.Tube(h.Hip, h.Knee, V(r * 0.92f, r * 0.92f), V(r * 0.86f, r * 0.82f), V(m.KneeR * 0.9f, m.KneeR * 0.9f), side, 0.05f * m.Fine);
         // Thigh: outer and inner front, the one between them, two behind, one inside.
         l.Tube(On(0.02f) + side * r * 0.42f + front * r * 0.2f, On(0.95f) + side * m.KneeR * 0.42f + front * m.KneeR * 0.3f, r * 0.4f, r * 0.56f * big, r * 0.26f, soft, side * r * 0.1f);
         l.Tube(On(0.0f) + front * r * 0.42f, On(0.94f) + front * m.KneeR * 0.5f, r * 0.4f, r * 0.5f * big, r * 0.22f, soft, front * r * 0.14f);
@@ -168,10 +168,10 @@ internal sealed partial class BruteMaker
         l.Tube(On(0.0f) - front * r * 0.4f - side * r * 0.25f, On(1.0f) - front * m.KneeR * 0.45f - side * m.KneeR * 0.5f, r * 0.45f, r * 0.5f * big, r * 0.2f, soft, -front * r * 0.1f);
         l.Tube(On(-0.05f) - side * r * 0.35f, On(0.6f) - side * r * 0.35f, r * 0.42f, r * 0.45f, r * 0.2f, soft);
         // Knee cap and the fat below it.
-        l.Ball(h.Knee, m.KneeR * 0.92f, 0.05f);
-        l.Oval(h.Knee + ahead * m.KneeR * 0.62f + Y * 0.01f, new Vector3(m.KneeR * 0.52f, m.KneeR * 0.62f, m.KneeR * 0.42f), 0.04f);
+        l.Ball(h.Knee, m.KneeR * 0.92f, 0.05f * m.Fine);
+        l.Oval(h.Knee + ahead * m.KneeR * 0.62f + Y * 0.01f, new Vector3(m.KneeR * 0.52f, m.KneeR * 0.62f, m.KneeR * 0.42f), 0.04f * m.Fine);
         // Shin and calves.
-        l.Tube(h.Knee, h.Ankle, V(m.KneeR * 0.84f, m.KneeR * 0.84f), V(c * 0.76f, c * 0.76f), V(m.AnkleR * 0.92f, m.AnkleR), outer, 0.05f);
+        l.Tube(h.Knee, h.Ankle, V(m.KneeR * 0.84f, m.KneeR * 0.84f), V(c * 0.76f, c * 0.76f), V(m.AnkleR * 0.92f, m.AnkleR), outer, 0.05f * m.Fine);
         l.Tube(Low(0.05f) + ahead * m.KneeR * 0.5f, Low(0.92f) + ahead * m.AnkleR * 0.4f, c * 0.34f, c * 0.42f, m.AnkleR * 0.45f, soft * 0.7f);
         l.Tube(Low(0.02f) - ahead * c * 0.35f + outer * c * 0.32f, Low(0.66f) - ahead * m.AnkleR * 0.55f + outer * m.AnkleR * 0.1f, c * 0.36f, c * 0.62f * big, c * 0.26f, soft * 0.8f, -ahead * c * 0.2f);
         l.Tube(Low(0.04f) - ahead * c * 0.35f - outer * c * 0.32f, Low(0.72f) - ahead * m.AnkleR * 0.55f - outer * m.AnkleR * 0.1f, c * 0.36f, c * 0.66f * big, c * 0.26f, soft * 0.8f, -ahead * c * 0.22f);
@@ -187,28 +187,29 @@ internal sealed partial class BruteMaker
         if (m.OnToes)
         {
             // A heel in the air: the long bone of the foot stands almost upright.
-            foot.Ball(h.Ankle - Z * m.AnkleR * 0.3f, m.AnkleR * 1.22f, 0.04f);
-            foot.Tube(h.Ankle, h.Ball + Y * 0.05f, V(m.AnkleR * 1.0f, m.AnkleR * 1.15f), V(m.AnkleR * 0.9f, m.AnkleR * 0.95f), V(w * 0.8f, w * 0.52f), X, 0.05f);
-            foot.Tube(h.Ankle + new Vector3(0, 0.02f, -m.AnkleR * 0.9f), h.Sole + new Vector3(0, 0.03f, -0.045f), m.AnkleR * 0.45f, m.AnkleR * 0.36f, m.AnkleR * 0.5f, 0.03f);
-            foot.Oval(h.Sole + new Vector3(0, -0.06f, 0.02f), new(w * 0.72f, 0.07f, 0.10f), 0.05f);
+            foot.Ball(h.Ankle - Z * m.AnkleR * 0.3f, m.AnkleR * 1.22f, 0.04f * m.Fine);
+            foot.Tube(h.Ankle, h.Ball + Y * 0.05f, V(m.AnkleR * 1.0f, m.AnkleR * 1.15f), V(m.AnkleR * 0.9f, m.AnkleR * 0.95f), V(w * 0.8f, w * 0.52f), X, 0.05f * m.Fine);
+            foot.Tube(h.Ankle + new Vector3(0, 0.02f, -m.AnkleR * 0.9f), h.Sole + new Vector3(0, 0.03f, -0.045f), m.AnkleR * 0.45f, m.AnkleR * 0.36f, m.AnkleR * 0.5f, 0.03f * m.Fine);
+            foot.Oval(h.Sole + new Vector3(0, -0.06f, 0.02f), new(w * 0.72f, 0.07f, 0.10f), 0.05f * m.Fine);
         }
         else
         {
-            foot.Tube(h.Ankle, h.Ball + Y * 0.02f, V(m.AnkleR * 0.98f, m.AnkleR * 0.95f), V(w * 0.82f, 0.10f), V(w * 0.95f, 0.072f), X, 0.07f);
-            foot.Oval(new(h.Ankle.X, 0.075f, h.Ankle.Z - 0.045f), new(m.AnkleR * 1.02f, 0.10f, m.AnkleR * 1.12f), 0.07f);
-            foreach (float e in (float[])[1, -1]) foot.Ball(h.Ankle + new Vector3(e * m.AnkleR * 0.72f, 0.02f, 0.01f), m.AnkleR * 0.42f, 0.04f);
+            foot.Tube(h.Ankle, h.Ball + Y * 0.02f, V(m.AnkleR * 0.98f, m.AnkleR * 0.95f), V(w * 0.82f, 0.10f * m.Fine), V(w * 0.95f, 0.072f * m.Fine), X, 0.07f * m.Fine);
+            foot.Oval(new(h.Ankle.X, 0.075f * m.Fine, h.Ankle.Z - 0.045f), new(m.AnkleR * 1.02f, 0.10f * m.Fine, m.AnkleR * 1.12f), 0.07f * m.Fine);
+            foreach (float e in (float[])[1, -1]) foot.Ball(h.Ankle + new Vector3(e * m.AnkleR * 0.72f, 0.02f, 0.01f), m.AnkleR * 0.42f, 0.04f * m.Fine);
         }
-        foot.Oval(h.Ball - Y * 0.01f, new(w * 0.98f, 0.075f, 0.10f), 0.05f);
-        for (int i = 0; i < Toes; i++) SculptDigit($"toe{i + 1}{h.Mark}", h.Toes[i], 0.045f);
+        foot.Oval(h.Ball - Y * 0.01f, new(w * 0.98f, 0.075f * m.Fine, 0.10f * m.Fine), 0.05f * m.Fine);
+        for (int i = 0; i < h.Toes.Length; i++) SculptDigit($"toe{i + 1}{h.Mark}", h.Toes[i], 0.045f * m.Fine);
     }
 
     // ---------------------------------------------------------------- head
 
-    private Vector3 EyeAt(float s) => H(s * 0.36f, 0.10f, 0.66f);
+    private Vector3 EyeAt(float s) => _m.Gaunt ? H(s * 0.31f, 0.12f, 0.62f) : H(s * 0.36f, 0.10f, 0.66f);
     private float EyeR => _m.EyeSize * _m.HeadSize * 1.25f;
     /// <summary>The line between the lips, from corner to corner: f goes from -1 to 1.</summary>
     private Vector3 Lips(float f, float up = 0, float outward = 0)
     {
+        if (_m.Gaunt) return OpenLips(f, up, outward);
         float w = _m.SnoutWidth, turn = f * 1.02f;
         return H(MathF.Sin(turn) * (w * 0.98f + outward), -0.46f + up + 0.10f * f * f, 0.38f + MathF.Cos(turn) * (0.52f + _m.Snout + outward));
     }
@@ -268,5 +269,5 @@ internal sealed partial class BruteMaker
         _clay.Carve(_mouth = new(Lips(0, 0, -0.50f - snout * 0.35f), Lips(0, 0, 0.12f), R(wide * 0.74f, 0.085f), R(wide * 0.86f, 0.08f), R(wide * 0.70f, 0.045f), X, 0.03f * k, default, 0.2f * k));
     }
 
-    private Vector3 EyeLook(float s) => Geo.Unit(Vector3.Transform(new Vector3(s * 0.42f, 0.02f, 1), _tilt));
+    private Vector3 EyeLook(float s) => Geo.Unit(Vector3.Transform(new Vector3(s * (_m.Gaunt ? 0.22f : 0.42f), 0.02f, 1), _tilt));
 }

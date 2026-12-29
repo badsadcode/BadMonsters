@@ -16,6 +16,8 @@ public sealed record Clip(string Name, bool Loop, float Duration, float Speed, f
     public float Heading { get; init; }
     /// <summary>Degrees per second, to its left, at which the game has to turn it so that no foot slides.</summary>
     public float Turn { get; init; }
+    /// <summary>Metres per second that the game has to lift it, for a monster on a wall.</summary>
+    public float Climb { get; init; }
 
     /// <summary>How far it has got: metres in X and Z, and in Y the angle it has turned.</summary>
     public Vector3 Travel(float seconds)

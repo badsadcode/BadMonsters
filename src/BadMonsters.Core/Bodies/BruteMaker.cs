@@ -75,6 +75,14 @@ internal sealed partial class BruteMaker
             var joint = root + first * m.Finger * 0.42f;
             h.Thumb = new(root, joint, joint + second * m.Finger * 0.42f, Geo.Across(outward + front, second), m.FingerR * 1.12f);
         }
+        if (m.Gaunt)
+        {
+            // The little finger grows out of the edge of the hand, as the thumb does on the other side.
+            var root = h.Wrist + hand * m.Hand * 0.80f - front * m.PalmR * 1.18f;
+            Vector3 first = Geo.Unit(hand - front * 0.26f - outward * 0.24f), second = Geo.Unit(hand * 0.8f - outward * 0.75f - front * 0.08f);
+            var joint = root + first * m.Finger * 0.40f;
+            h.Fingers = [.. h.Fingers, new(root, joint, joint + second * m.Finger * 0.36f, Geo.Across(outward, second), m.FingerR * 0.86f)];
+        }
         h.Hip = At(m.Hips with { X = m.Hips.X - 0.05f }, s * m.HipOut);
         h.Knee = At(m.Knee, s * m.KneeOut);
         h.Ankle = At(m.Ankle, s * m.FootOut);
@@ -89,15 +97,16 @@ internal sealed partial class BruteMaker
             var joint = root + way * length * 0.5f + Vector3.UnitY * r * 0.35f;
             return new Digit(root, joint, joint + way * length * 0.5f - Vector3.UnitY * r * 0.55f, Vector3.UnitY, r);
         })];
+        if (m.Gaunt) h.Toes = HumanToes(h);
         return h;
     }
 
     public Sculpture Make()
     {
         MakeBones();
-        SculptTrunk();
+        if (_m.Gaunt) SculptGauntTrunk(); else SculptTrunk();
         foreach (var h in _halves) { SculptArm(h); SculptLeg(h); }
-        SculptHead();
+        if (_m.Gaunt) SculptGauntHead(); else SculptHead();
         var zones = Zones();
         var parts = new List<Part> { Skin() };
         parts.AddRange(Hard());
@@ -110,7 +119,7 @@ internal sealed partial class BruteMaker
     }
 
     /// <summary>How tall the sculpture stands, so that the height slider can be in metres.</summary>
-    private float Stands => MathF.Max(_head.Y + _m.HeadSize, _m.Shoulders.X + 0.36f + 0.2f * _m.Hump);
+    private float Stands => _m.Gaunt ? _head.Y + _m.HeadSize * 0.92f : MathF.Max(_head.Y + _m.HeadSize, _m.Shoulders.X + 0.36f + 0.2f * _m.Hump);
 
     private void MakeBones()
     {
@@ -122,6 +131,7 @@ internal sealed partial class BruteMaker
         _bones.Add("Neck", "Chest", At(Vector2.Lerp(m.Shoulders, m.Neck, 0.6f)), H(0, -0.1f, -0.5f));
         _bones.Add("Head", "Neck", H(0, -0.1f, -0.5f), H(0, 0.3f, 0.7f));
         _bones.Add("Jaw", "Head", H(0, -0.32f, -0.05f), H(0, -0.8f, 0.9f + m.Snout * 0.5f));
+        if (m.Hair > 0) HairBones();
         foreach (var h in _halves)
         {
             string s = h.Mark;
@@ -129,7 +139,7 @@ internal sealed partial class BruteMaker
             _bones.Add("UpperArm" + s, "Shoulder" + s, h.Shoulder, h.Elbow);
             _bones.Add("LowerArm" + s, "UpperArm" + s, h.Elbow, h.Wrist);
             _bones.Add("Hand" + s, "LowerArm" + s, h.Wrist, h.Palm);
-            for (int i = 0; i < Fingers; i++) Two($"Finger{i + 1}", h.Fingers[i]);
+            for (int i = 0; i < h.Fingers.Length; i++) Two($"Finger{i + 1}", h.Fingers[i]);
             Two("Thumb", h.Thumb);
             _bones.Add("UpperLeg" + s, "Hips", h.Hip, h.Knee);
             _bones.Add("LowerLeg" + s, "UpperLeg" + s, h.Knee, h.Ankle);
@@ -139,27 +149,29 @@ internal sealed partial class BruteMaker
         }
     }
 
-    private static Dictionary<string, string[]> Zones()
+    private Dictionary<string, string[]> Zones()
     {
+        int fingers = _halves[0].Fingers.Length;
         var zones = new Dictionary<string, string[]>
         {
-            ["trunk"] = ["Hips", "Spine", "Chest", "ShoulderL", "ShoulderR"], ["neck"] = ["Chest", "Neck", "Head"], ["head"] = ["Head"], ["jaw"] = ["Jaw"],
+            ["trunk"] = ["Hips", "Spine", "Chest", "ShoulderL", "ShoulderR"], ["neck"] = ["Chest", "Neck", "Head"], ["collar"] = ["Chest", "ShoulderL", "ShoulderR", "Neck"], ["throat"] = ["Neck", "Head"], ["head"] = ["Head"], ["jaw"] = ["Jaw"],
         };
         foreach (string s in new[] { "L", "R" })
         {
             zones["arm" + s] = ["Shoulder" + s, "UpperArm" + s, "LowerArm" + s, "Hand" + s];
             zones["hand" + s] = ["Hand" + s];
-            for (int i = 1; i <= Fingers; i++) zones[$"finger{i}{s}"] = [$"Finger{i}A{s}", $"Finger{i}B{s}"];
+            for (int i = 1; i <= fingers; i++) zones[$"finger{i}{s}"] = [$"Finger{i}A{s}", $"Finger{i}B{s}"];
             zones["thumb" + s] = ["ThumbA" + s, "ThumbB" + s];
             zones["leg" + s] = ["UpperLeg" + s, "LowerLeg" + s, "Foot" + s];
             zones["foot" + s] = ["Foot" + s];
             zones["toes" + s] = ["Toes" + s];
         }
+        for (int i = 1; i <= Locks && _m.Hair > 0; i++) zones[$"hair{i}"] = ["Head", $"Hair{i}A", $"Hair{i}B"];
         // Hard pieces hang on one bone each.
         foreach (string b in new[] { "Head", "Jaw" }) zones["bone:" + b] = [b];
         foreach (string s in new[] { "L", "R" })
         {
-            for (int i = 1; i <= Fingers; i++) zones[$"bone:Finger{i}B{s}"] = [$"Finger{i}B{s}"];
+            for (int i = 1; i <= fingers; i++) zones[$"bone:Finger{i}B{s}"] = [$"Finger{i}B{s}"];
             zones["bone:ThumbB" + s] = ["ThumbB" + s];
             zones["bone:Toes" + s] = ["Toes" + s];
         }

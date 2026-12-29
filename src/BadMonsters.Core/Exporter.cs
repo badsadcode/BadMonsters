@@ -66,6 +66,7 @@ public static class Exporter
             var extras = new JsonObject { ["loop"] = c.Loop, ["speed"] = MathF.Round(c.Speed, 4) };
             if (c.Contact is { } hit) extras["contact"] = MathF.Round(hit, 3);
             if (c.Speed > 0) extras["heading"] = MathF.Round(c.Heading);
+            if (c.Climb > 0) extras["climb"] = MathF.Round(c.Climb, 3);
             if (c.Turn != 0) extras["turn"] = MathF.Round(c.Turn, 2);
             glb.Animation(c.FileName, [.. frames.Select((_, i) => c.Time(i))], turns.Select((t, b) => (nodes[b], t)), [(nodes[c.Mover], [.. frames.Select(f => rest + f.Shift)])], extras);
         }

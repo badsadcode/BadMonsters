@@ -32,7 +32,21 @@ Tom asked for Lovecraftian monsters. The family `old` (dreamer, brood, thicket) 
 - New pieces that others can use: `Tentacle` with two rows of suckers, `Maw` (a round mouth anywhere on a body), `Writhe` and `Bow` for tentacles.
 - Ideas for later: fish people for a harbour town, something that is mostly angles.
 
-## 4. Czerw
+### The wailer (done)
+
+The first of the family `ghoul`, after concept art that Tom brought: pale, starved, screaming. It shares limbs, rig and most fights with the brutes and has its own trunk, skull, open mouth, sinew, hair and gaits.
+
+- New pieces that others can use: `Sinew` and `Raw` marks for skin, blotches, open hands on the ground, `HairSwing`, climbing.
+- Not done from the art: hanging head first over a ledge. `Climb-loop` goes up a wall instead.
+- Known: hair tips sink a few centimetres into the ground under its dead head; with the longest legs `Sprint` scrapes its knees through the ground by about 8 cm.
+
+### Next, in Tom's order
+
+1. A slim alien with a hard shell, a long tail and a head of our own design, not a copy of anybody's.
+2. A bear: mutated, undead, or like the beast of an old game.
+3. Biomechanical parts as a layer that other monsters can wear, first on the bear: a piston leg, a saw or claw for an arm, plates bolted into flesh, cables, a glowing eye.
+
+## 4. Czerw (waits)
 
 The giant sand worm, early on purpose: no legs, no neck, no left arm. If the design survives it, it survives everything. Our own animal, not Dune's.
 

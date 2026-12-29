@@ -3,7 +3,7 @@ using System.Numerics;
 namespace BadMonsters.Core;
 
 /// <summary>What a surface is made of. Each can become a material of its own on export.</summary>
-public enum Slot { Skin, Eyes, Teeth, Claws, Horn, Chitin }
+public enum Slot { Skin, Eyes, Teeth, Claws, Horn, Chitin, Hair }
 
 /// <summary>The look of one point of a surface. The colour is as in a picture file (sRGB).</summary>
 /// <param name="Glow">How much of its colour it sends out by itself, from 0 to 1.</param>
