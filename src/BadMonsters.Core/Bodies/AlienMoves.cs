@@ -40,6 +40,8 @@ internal sealed partial class AlienMoves
                 [new("tail", Row("Tail", 2), 2.0f, 0.4f)], [("Mouth", ["JawL", "JawR"])]),
             "lasher" => new(body, skin, "Hips", [.. sides.Select(s => ("arm" + s, new[] { "UpperArm" + s, "LowerArm" + s, "Hand" + s })), .. sides.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
                 [new("tail", Row("Tail", 8), 4.5f, 0.6f, 24, Calm: 1.25f)], [("Mouth", ["MandibleL", "MandibleR"]), ("Fork", Row("Prong", 3)), .. sides.Select(s => ("Claws" + s, (string[])["Finger1A" + s, "Finger2A" + s, "Finger3A" + s, "ThumbA" + s]))]),
+            "mauler" => new(body, skin, "Hips", [.. sides.Select(s => ("arm" + s, new[] { "UpperArm" + s, "LowerArm" + s, "Hand" + s })), .. sides.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
+                [new("vestige", Row("Vestige", 3), 2.4f, 0.5f)], [("Split", ["JawL", "JawR"])]),
             "drifter" => new(body, skin, "Body", [],
                 [.. sides.SelectMany(s => new AlienRig.Chain[] { new("fin" + s, Row("Fin", 3, s), 3.2f, 0.8f), new("arm" + s, Row("Arm", 4, s), 3.0f, 0.5f), new("near" + s, Row("Feeler1", 5, s), 0.95f, 1.3f), new("far" + s, Row("Feeler2", 5, s), 0.80f, 1.3f) })],
                 [.. sides.Select(s => ("Claws" + s, Row("Claw", 3, s)))]),
@@ -59,11 +61,12 @@ internal sealed partial class AlienMoves
             (_ready["armL.Free"], _ready["armR.Free"]) = (1, 1);
             _stride = MathF.Min(1, _rig.Reach("legL") / LasherLeg);
         }
+        if (_take == "mauler") _stride = MathF.Min(1, _rig.Reach("legL") / MaulerLeg);
         if (_take == "gaper") _ready["Y"] = -0.10f;
         if (_take == "dreamer") _ready["Y"] = -0.04f;
     }
 
-    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "drifter" => DrifterMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
+    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => MaulerMoves(), "drifter" => DrifterMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
 
     // ---------------------------------------------------------------- from stances to clips
 
@@ -73,6 +76,7 @@ internal sealed partial class AlienMoves
         float Time(int i) => i / (float)(loop ? count : count - 1);
         var stances = Enumerable.Range(0, count).Select(i => at(Time(i))).ToArray();
         if (_take == "lasher") foreach (var s in stances) FitLasher(s);
+        if (_take == "mauler") foreach (var s in stances) FitMauler(s);
         int[][] down = [.. stances.Select((s, i) => planted(Time(i), s).ToArray())];
         var frames = _rig.Solve(stances, loop, grounded, travel + wind, seconds / (loop ? count : count - 1)).Select(f => f with { Shift = f.Shift * _scale }).ToArray();
         return new(name, loop, seconds * _slow, travel.Length() * _scale / _slow, contact * _slow, _rig.Mover, frames, down) { Heading = travel == default ? 0 : MathF.Round(MathF.Atan2(travel.X, travel.Z) * 180 / MathF.PI) is var way && way <= -180 ? 180 : way };

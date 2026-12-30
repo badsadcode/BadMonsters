@@ -25,7 +25,7 @@ internal sealed partial class AlienMaker
     private readonly List<Suckers> _suckers = [];
     private readonly Dictionary<string, Vector3> _landmarks = [];
     private readonly uint _seed;
-    private readonly float _thick, _body, _long, _mouthSize, _eyes, _spikes, _feelers = 1;
+    private readonly float _thick, _body, _long, _mouthSize, _eyes, _spikes, _feelers = 1, _growing = 1, _shag = 1;
     /// <summary>Inside the mouth: 0 on the skin, 1 behind the lips.</summary>
     private Func<Vector3, float> _inside = _ => 0;
     /// <summary>How brightly the throat glows.</summary>
@@ -49,17 +49,18 @@ internal sealed partial class AlienMaker
         (_thick, _body, _long) = (Way("bulk", 0.22f, 0.07f) * MathF.Pow(1.06f, size), Way("body", 0.14f, 0.05f), Way("limbs", 0.18f, 0.05f));
         (_mouthSize, _eyes, _spikes) = (Way("mouth", 0.25f, 0.08f), Way("eyes", 0.35f, 0.12f), Way("spikes", 0.5f, 0.15f));
         if (recipe.Body == "old") _feelers = Way("feelers", 0.3f, 0.08f);
+        if (recipe.Body == "beast") (_growing, _shag) = (Way("growth", 0.25f, 0.10f), Way("shag", 0.5f, 0.12f));
     }
 
     public Sculpture Make()
     {
         _bones.Add("Root", null, default, new(0, 0.1f, 0));
-        switch (_recipe.Take) { case "gaper": Gaper(); break; case "lasher": Lasher(); break; case "drifter": Drifter(); break; case "dreamer": Dreamer(); break; case "brood": Brood(); break; case "thicket": Thicket(); break; default: Tripod(); break; }
+        switch (_recipe.Take) { case "gaper": Gaper(); break; case "lasher": Lasher(); break; case "mauler": Mauler(); break; case "drifter": Drifter(); break; case "dreamer": Dreamer(); break; case "brood": Brood(); break; case "thicket": Thicket(); break; default: Tripod(); break; }
         _cage.Tidy();
         foreach (var b in _bones.Bones) _zones["bone:" + b.Name] = [b.Name];
         var parts = new List<Part>
         {
-            new() { Name = "body", Slot = Slot.Skin, Skin = _clay.Distance, Cage = _cage, Finish = Skin(), Budget = _budget, Rounds = 12, Relax = 0.45f, SoftWeights = 7, Care = _care },
+            new() { Name = "body", Slot = Slot.Skin, Skin = _clay.Distance, Cage = _cage, Finish = _finish ?? Skin(), Budget = _budget, Rounds = 12, Relax = 0.45f, SoftWeights = 7, Care = _care },
         };
         parts.AddRange(_hard);
         float top = _top;
