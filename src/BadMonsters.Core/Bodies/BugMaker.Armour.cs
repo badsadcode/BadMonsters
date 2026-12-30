@@ -111,6 +111,24 @@ internal sealed partial class BugMaker
             }
         }
     }
+
+    /// <summary>Two rows on each dome, set like bricks. The rear row of the second dome leaves room for the lanterns.</summary>
+    private void BruteArmour(Func<Vector3, float>[] plates, Func<Vector3, float> skull, (float Z, float Half, float Top, float Rim, float Deep, float Tilt)[] domes, Func<float, float, float, Vector3> at)
+    {
+        float b = _body;
+        Scale("scale skull", "Head", skull, at(0, 1.00f, 1.36f), Y, -Z, 0.46f * b, 0.60f * b, 0.060f * b);
+        for (int i = 0; i < 4; i++)
+        {
+            var (z, half, top, rim, deep, tilt) = domes[i];
+            int count = 0;
+            foreach (var (side, along) in new[] { (0f, 0.22f), (0.56f, 0.22f), (-0.56f, 0.22f), (0.27f, -0.40f), (-0.27f, -0.40f), (0.78f, -0.40f), (-0.78f, -0.40f) })
+            {
+                float a = MathF.Asin(side * MathF.Sin(1.42f)), y = rim + (top - rim) * MathF.Pow(MathF.Cos(a), 0.80f) - tilt * along * deep;
+                var up = Geo.Unit(new Vector3(MathF.Sin(a) * 0.75f, MathF.Cos(a), 0));
+                Scale($"plate {i + 1} scale {++count}", "Plate" + (i + 1), plates[i], at(side * half, y, z + along * deep) - up * 0.04f * b, up, new Vector3(side * 0.12f, 0, -1), (along > 0 ? 0.54f : i == 1 ? 0.43f : 0.46f) * half / 1.44f * b, deep * 1.34f * b, 0.066f * b, along > 0 ? 0.024f * b : 0);
+            }
+        }
+    }
 }
 
 /// <summary>The shape of one scale: a pointed tile with a low roof, a bevel all around, and a bend. All its faces are flat cuts.</summary>

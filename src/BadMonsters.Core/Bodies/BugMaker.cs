@@ -21,6 +21,9 @@ internal sealed partial class BugMaker
     /// <summary>Charcoal and rust, with fire in the cracks.</summary>
     private static readonly Look Ember = new(Geo.Rgb(0x211A1A), Geo.Rgb(0x6B2412), Geo.Rgb(0x332133), Geo.Rgb(0xFF520D), Geo.Rgb(0xFFB347), Geo.Rgb(0x94785A));
 
+    /// <summary>The colours of the hive, weathered: greyer and greener.</summary>
+    private static readonly Look Moor = new(Geo.Rgb(0x1C4243), Geo.Rgb(0x557C6B), Geo.Rgb(0x332133), Geo.Rgb(0xFF9424), Geo.Rgb(0xFFC466), Geo.Rgb(0x8F7D58));
+
     private readonly Recipe _recipe;
     private readonly Skeleton _bones = new();
     private readonly List<Part> _parts = [];
@@ -46,7 +49,7 @@ internal sealed partial class BugMaker
         var colour = Rng.For(recipe.Seed, "colour");
         if (recipe.Seed != 1) { dark += colour.Signed() * 0.40f; hue += colour.Signed() * 9; _wear = colour.Signed() * 0.25f; _mud = colour.Signed() * 0.3f; }
         Vector3 Tint(Vector3 c) => AlienMaker.Tinted(c, hue, vivid, dark);
-        var own = Bug.Kind(recipe.Take) switch { "slinger" => Violet, "scorcher" => Ember, _ => Hive };
+        var own = Bug.Kind(recipe.Take) switch { "slinger" => Violet, "scorcher" => Ember, "brute" => Moor, _ => Hive };
         _look = new(Tint(own.Shell), Tint(own.Plate), Tint(own.Joint), AlienMaker.Hue(own.Light, light), AlienMaker.Hue(own.Hot, light), Tint(own.Armour));
     }
 
@@ -58,6 +61,7 @@ internal sealed partial class BugMaker
         {
             case "slinger": Slinger(); distances = [18, 45, 110, 500]; break;
             case "scorcher": Scorcher(); distances = [16, 40, 95, 450]; break;
+            case "brute": Brute(); distances = [22, 55, 130, 600]; break;
             default: Skitter(); distances = [12, 30, 75, 400]; break;
         }
         foreach (var b in _bones.Bones) _zones["bone:" + b.Name] = [b.Name];

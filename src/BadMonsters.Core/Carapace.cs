@@ -41,6 +41,10 @@ public sealed class Carapace : IFinish
     public uint Seed { get; init; }
 
     /// <summary>The same shell with other features.</summary>
+    /// <summary>Off for a shell that brings its own, larger damage.</summary>
+    private bool _scratched = true;
+    public Carapace Unscratched() { _scratched = false; return this; }
+
     public Carapace With(float ridges = 0, float belts = 0, float size = 1, Vector2 soft = default, Func<Vector3, float>? tender = null, Func<Vector3, float>? lit = null, Func<Vector3, float>? bleached = null) => new()
     {
         A = A, B = B, Wide = Wide, Half = Half, Shell = Shell, Plate = Plate, Joint = Joint, Light = Light, Hot = Hot, Glow = Glow, Worn = Worn, Dirt = Dirt, Mud = Mud, Seed = Seed,
@@ -69,6 +73,7 @@ public sealed class Carapace : IFinish
     /// <summary>Thin scratches, 1 in the middle of one.</summary>
     private float Scratch(Vector3 p)
     {
+        if (!_scratched) return 0;
         var way = Geo.Unit(B - A + Wide * (B - A).Length() * 0.35f);
         var q = p - way * (Vector3.Dot(p, way) * 0.93f) + Noise.Vector(p * 4, Seed + 20) * 0.015f;
         return Geo.Smooth(0.05f, 0, MathF.Abs(Noise.Value(q * 42, Seed + 21))) * Geo.Smooth(0.25f, 0.55f, Noise.Value(p * 6, Seed + 22));
