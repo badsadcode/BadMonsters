@@ -68,19 +68,19 @@ public sealed unsafe class MonsterRenderer : IDisposable
     public FrameStats Render(View v)
     {
         // Everything a frame needs is uploaded first, because that changes the bindings.
-        var draws = new List<(Gpu Mesh, Matrix4x4 Model, Pictures? Pictures, Matrix4x4[]? Bones, bool Fur)>();
+        var draws = new List<(Gpu Mesh, Matrix4x4 Model, Pictures? Pictures, Matrix4x4[]? Bones, Thing? Fur)>();
         Vector3 min = new(float.MaxValue), max = new(float.MinValue);
         int triangles = 0;
         foreach (var thing in _scene)
         {
             (min, max) = (Vector3.Min(min, thing.Min), Vector3.Max(max, thing.Max));
             if (!_meshes.TryGetValue(thing.Level, out var mesh)) _meshes[thing.Level] = mesh = Create(thing.Level.Vertices, thing.Level.Indices);
-            draws.Add((mesh, thing.Place, thing.Textures is { } t ? Load(t) : null, thing.Bones, false));
+            draws.Add((mesh, thing.Place, thing.Textures is { } t ? Load(t) : null, thing.Bones, null));
             triangles += mesh.Count / 3;
             if (thing.Fur is not { Indices.Length: > 0 } fur || v.Mode == ViewMode.Checker) continue;
             if (_hair == 0) _hair = Texture(Fur.Picture, true);
             if (!_meshes.TryGetValue(fur, out var hair)) _meshes[fur] = hair = Create(fur.Vertices, fur.Indices);
-            draws.Add((hair, thing.Place, thing.Textures is null ? null : draws[^1].Pictures, thing.Bones, true));
+            draws.Add((hair, thing.Place, thing.Textures is null ? null : draws[^1].Pictures, thing.Bones, thing));
             triangles += hair.Count / 3;
         }
         if (_scene.Count == 0) (min, max) = (default, default);
@@ -99,7 +99,7 @@ public sealed unsafe class MonsterRenderer : IDisposable
         _gl.Enable(EnableCap.PolygonOffsetFill);
         _gl.PolygonOffset(1.5f, 3);
         Bind(0, _hair); Set(_depth, "uColor", 0);
-        foreach (var (mesh, model, _, bones, fur) in draws) { Set(_depth, "uFur", fur ? 1 : 0); Set(_depth, "uModel", model); Pose(_depth, bones); Draw(mesh.Vao, PrimitiveType.Triangles, mesh.Count); }
+        foreach (var (mesh, model, _, bones, fur) in draws) { Set(_depth, "uFur", fur is null ? 0 : 1); Swing(_depth, fur); Set(_depth, "uModel", model); Pose(_depth, bones); Draw(mesh.Vao, PrimitiveType.Triangles, mesh.Count); }
         _gl.Disable(EnableCap.PolygonOffsetFill);
         _gl.Enable(EnableCap.CullFace);
 
@@ -124,16 +124,17 @@ public sealed unsafe class MonsterRenderer : IDisposable
         {
             if (pictures is not null) { Bind(0, pictures.Color); Bind(1, pictures.Normal); Bind(2, pictures.Surface); if (pictures.Glow != 0) Bind(3, pictures.Glow); }
             // Cut out as softly as the smoothing of the edges allows.
-            if (fur) { Bind(0, _hair); _gl.Disable(EnableCap.CullFace); _gl.Enable(EnableCap.SampleAlphaToCoverage); }
-            Set(_things, "uFur", !fur ? 0 : v.Mode == ViewMode.Textured && pictures is not null ? 1 : 2);
-            Set(_things, "uGlows", pictures is { Glow: not 0 } && !fur ? 1 : 0);
+            if (fur is not null) { Bind(0, _hair); _gl.Disable(EnableCap.CullFace); _gl.Enable(EnableCap.SampleAlphaToCoverage); }
+            Set(_things, "uFur", fur is null ? 0 : v.Mode == ViewMode.Textured && pictures is not null ? 1 : 2);
+            Set(_things, "uGlows", pictures is { Glow: not 0 } && fur is null ? 1 : 0);
             // 0 textured, 1 one flat colour, 2 shape without textures, 3 checker, 4 textured in grey
-            Set(_things, "uMode", v.Mode switch { ViewMode.Wireframe => 1, ViewMode.Checker when mesh.Count > 0 => pictures is null && draws.Count > 1 ? 2 : 3, ViewMode.Clay => pictures is null ? 2 : 4, _ => pictures is null || fur ? 2 : 0 });
+            Set(_things, "uMode", v.Mode switch { ViewMode.Wireframe => 1, ViewMode.Checker when mesh.Count > 0 => pictures is null && draws.Count > 1 ? 2 : 3, ViewMode.Clay => pictures is null ? 2 : 4, _ => pictures is null || fur is not null ? 2 : 0 });
             Set(_things, "uTint", v.Mode == ViewMode.Wireframe ? new Vector3(0.93f, 0.72f, 0.36f) : new Vector3(0.20f, 0.19f, 0.18f));
             Set(_things, "uModel", model);
             Pose(_things, bones);
+            Swing(_things, fur);
             if (v.Mode == ViewMode.Wireframe) Draw(mesh.Lines, PrimitiveType.Lines, mesh.Count * 2); else Draw(mesh.Vao, PrimitiveType.Triangles, mesh.Count);
-            if (fur) { _gl.Enable(EnableCap.CullFace); _gl.Disable(EnableCap.SampleAlphaToCoverage); }
+            if (fur is not null) { _gl.Enable(EnableCap.CullFace); _gl.Disable(EnableCap.SampleAlphaToCoverage); }
         }
 
         _gl.BindFramebuffer(FramebufferTarget.ReadFramebuffer, _msaa);
@@ -180,7 +181,7 @@ public sealed unsafe class MonsterRenderer : IDisposable
         uint vao = _gl.GenVertexArray();
         _gl.BindVertexArray(vao);
         _gl.BindBuffer(BufferTargetARB.ArrayBuffer, vertices);
-        for (uint i = 0; i < 7; i++) _gl.EnableVertexAttribArray(i);
+        for (uint i = 0; i < 8; i++) _gl.EnableVertexAttribArray(i);
         uint stride = (uint)sizeof(Vertex);
         _gl.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, stride, (void*)0);
         _gl.VertexAttribPointer(1, 3, VertexAttribPointerType.Float, false, stride, (void*)12);
@@ -189,6 +190,7 @@ public sealed unsafe class MonsterRenderer : IDisposable
         _gl.VertexAttribPointer(4, 4, VertexAttribPointerType.Float, false, stride, (void*)48);
         _gl.VertexAttribIPointer(5, 4, VertexAttribIType.UnsignedShort, stride, (void*)64);
         _gl.VertexAttribPointer(6, 3, VertexAttribPointerType.Float, false, stride, (void*)72);
+        _gl.VertexAttribPointer(7, 2, VertexAttribPointerType.Float, false, stride, (void*)84);
         _gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, indices);
         _gl.BindVertexArray(0);
         return vao;
@@ -284,6 +286,12 @@ public sealed unsafe class MonsterRenderer : IDisposable
         if (bones is null) return;
         if (bones.Length > 64) throw new InvalidOperationException("The viewport draws at most 64 bones.");
         fixed (Matrix4x4* p = bones) _gl.UniformMatrix4(At(program, "uBones"), (uint)bones.Length, false, (float*)p);
+    }
+    private void Swing(uint program, Thing? fur)
+    {
+        if (fur is null) return;
+        Set(program, "uWind", fur.Wind); Set(program, "uTime", fur.Time); Set(program, "uFollows", fur.Follow is null ? 0 : 1);
+        if (fur.Follow is { } follow) fixed (Matrix4x4* p = follow) _gl.UniformMatrix4(At(program, "uFollow"), (uint)follow.Length, false, (float*)p);
     }
     private void Set(uint program, string name, Vector3 value) => _gl.Uniform3(At(program, name), value.X, value.Y, value.Z);
     private void Set(uint program, string name, float value) => _gl.Uniform1(At(program, name), value);

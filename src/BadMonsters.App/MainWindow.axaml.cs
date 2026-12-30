@@ -73,7 +73,7 @@ public sealed partial class MainWindow : Window
     private void ShowMovement()
     {
         PlayButton.Content = View.Playing ? "Pause" : "Play";
-        PlayButton.IsEnabled = View.Movement is not null;
+        PlayButton.IsEnabled = View.Movement is not null || _session.Monster?.Fur.Count > 0;
         MoveText.Text = _session.Monster?.Moves.Find(View.Movement) is not { } c ? "The pose it is modelled in."
             : $"{c.Duration:F2} s" + (c.Contact is { } moment ? $", the moment that counts at {moment:F2} s" : "") + (c.Turn != 0 ? $", turns {MathF.Abs(c.Turn):F0} degrees a second" : "") + (c.Speed > 0 ? $", {c.Speed:F2} m/s. One square of the ground is a metre." : "");
         TroubleText.Text = _session.Trouble?.FirstOrDefault(t => t.Name == View.Movement).Why is { } why ? $"With these sizes {why}." : "";

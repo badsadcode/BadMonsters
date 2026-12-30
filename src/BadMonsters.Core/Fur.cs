@@ -25,14 +25,17 @@ public static class Fur
         new("tail", "Tail", "Tail[0-9]?", 1, 0.9f), new("arms", "Arms", "Arm[0-9][LR]|Arm[A-E]_[0-9]", 0.8f, 0.7f), new("branches", "Branches", "Branch.+", 0.8f, 0.7f),
     ];
 
-    private const string On = "fur", Parts = "Fur on parts", Lengths = "Fur length on parts";
+    private const string On = "fur", Parts = "Fur density on parts", Lengths = "Fur length on parts";
     private static readonly Slider[] Common =
     [
-        new(On, "Fur", "Fur", 0, 1, 0, "Strips of hair on the skin. 0 is none, 1 is thick and costs up to 3600 triangles", false),
+        new(On, "Fur", "Fur", 0, 1, 0, "Strips of hair on the skin. 0 is none, 1 costs up to 3600 triangles", false),
+        new("fur-dense", "Density", "Fur", -1, 1, 0, "Each step has three times as many strips, a little finer. 1 costs up to 11000 triangles", false),
         new("fur-long", "Length", "Fur", -1, 1, 0, "", false),
         new("fur-wide", "Width", "Fur", -1, 1, 0, "Width of the strips", false),
         new("fur-stand", "Standing up", "Fur", -1, 1, 0, "From sleek to a hedgehog", false),
         new("fur-wild", "Tangled", "Fur", 0, 1, 0.3f, "How much each strip goes its own way", false),
+        new("fur-soft", "Softness", "Fur", 0, 1, 0.5f, "How far it is swung about by movements and wind. 0 is stiff", false),
+        new("fur-wind", "Wind", "Fur", 0, 1, 0.25f, "How strongly the air moves it", false),
         new("fur-dark", "Fur darkness", "Fur", -1, 1, 0, "Otherwise it has the colour of the skin below it", false),
         new("fur-hue", "Fur colour", "Fur", -180, 180, 0, "Turns its colour around the colour wheel, in degrees", false),
         new("fur-vivid", "Fur strength", "Fur", -1, 1, 0, "Strength of its colour", false),
@@ -48,6 +51,9 @@ public static class Fur
     /// <summary>Whether a slider is one of those for a single part.</summary>
     public static bool IsPart(Slider s) => s.Group is Parts or Lengths;
     public static bool Wanted(Recipe r) => r.Values.TryGetValue(On, out float v) && v > 0;
+
+    /// <summary>How strong the wind in its fur is.</summary>
+    public static float Wind(Recipe r) => Math.Clamp(r.Values.TryGetValue("fur-wind", out float v) ? v : 0.25f, 0, 4);
 
     /// <summary>More strips than this help nobody, however far somebody pushes the slider.</summary>
     private const int Most = 30_000;
@@ -84,9 +90,10 @@ public static class Fur
         }
         if (ground.Count == 0) return [];
         // Hairs are as long as suits the size of the body.
-        float unit = MathF.Sqrt(area), longest = 0.092f * unit * MathF.Pow(1.7f, Value("fur-long")), wide = 0.056f * unit * MathF.Pow(1.6f, Value("fur-wide"));
+        float unit = MathF.Sqrt(area), longest = 0.092f * unit * MathF.Pow(1.7f, Value("fur-long")), dense = MathF.Pow(3, Value("fur-dense")), soft = Math.Clamp(Value("fur-soft", 0.5f), 0, 2);
+        float wide = 0.056f * unit * MathF.Pow(1.6f, Value("fur-wide")) / MathF.Pow(dense, 0.25f);
         float stand = Geo.Lerp(0.05f, 0.95f, 1 / (1 + MathF.Exp(1.1f - 1.6f * Value("fur-stand")))), wild = Value("fur-wild", 0.3f);
-        int count = (int)Math.Clamp(900 * Value(On) * sum / area, 1, Most);
+        int count = (int)Math.Clamp(900 * Value(On) * dense * sum / area, 1, Most);
         var beside = parts.Where(p => p.Budget[0] > 0 && p.Slot is Slot.Skin or Slot.Chitin).ToArray();
         Vector3[] eyes = [.. parts.Where(p => p.Slot == Slot.Eyes && p.Budget[0] > 0).Select(p => p.Cage.Points.Aggregate(Vector3.Add) / p.Cage.Points.Count)];
         float[] eye = [.. parts.Where(p => p.Slot == Slot.Eyes && p.Budget[0] > 0).Zip(eyes, (p, at) => p.Cage.Points.Max(q => Vector3.Distance(q, at)))];
@@ -156,10 +163,10 @@ public static class Fur
                     foreach (int k in (int[])[-1, 1])
                     {
                         // Lit like the skin it grows on, and a little by its own bend, or every strip would show by itself.
-                        vertices[v++] = new() { Position = (middle + s.Side * half * k) * sculpture.Scale, Normal = Geo.Unit(s.Normal + s.Way * 0.25f * u), Tangent = new(Geo.Across(s.Side, Geo.Unit(s.Normal + s.Way * 0.25f * u)), 1), Uv = new((s.Look + 0.5f + k * 0.48f) / 4, 1 - u), Weights = s.Grip.Weights, Bone0 = (ushort)s.Grip.A, Bone1 = (ushort)s.Grip.B, Bone2 = (ushort)s.Grip.C, Bone3 = (ushort)s.Grip.D, Color = Linear(shade) };
+                        vertices[v++] = new() { Position = (middle + s.Side * half * k) * sculpture.Scale, Normal = Geo.Unit(s.Normal + s.Way * 0.25f * u), Tangent = new(Geo.Across(s.Side, Geo.Unit(s.Normal + s.Way * 0.25f * u)), 1), Uv = new((s.Look + 0.5f + k * 0.48f) / 4, 1 - u), Weights = s.Grip.Weights, Bone0 = (ushort)s.Grip.A, Bone1 = (ushort)s.Grip.B, Bone2 = (ushort)s.Grip.C, Bone3 = (ushort)s.Grip.D, Color = Linear(shade), Sway = new(s.Long * larger * sculpture.Scale * soft * u * u, s.Order) };
                     }
                 }
-                for (int row = 0; row < rows; row++) { int p = first + row * 2; foreach (int o in (int[])[0, 1, 2, 1, 3, 2]) indices[t++] = p + o; }
+                for (int row = 0; row < rows; row++) { int p = first + row * 2; foreach (int o in (int[])[0, 2, 1, 1, 2, 3]) indices[t++] = p + o; }
             }
             return new(vertices, indices, [(Slot.Hair, 0, indices.Length)], until);
         }

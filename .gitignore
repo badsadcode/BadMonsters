@@ -1,6 +1,7 @@
 bin/
 obj/
 out/
+exe/
 .vs/
 .idea/
 *.user

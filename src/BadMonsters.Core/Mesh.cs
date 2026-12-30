@@ -53,4 +53,6 @@ public struct Vertex
     public ushort Bone0, Bone1, Bone2, Bone3;
     /// <summary>Only for fur, and linear: the colour that its picture of pale hair is multiplied with.</summary>
     public Vector3 Color;
+    /// <summary>Only for fur: how many metres it can be blown aside here, 0 at the root, and a number from 0 to 1 that tells the strips apart.</summary>
+    public Vector2 Sway;
 }

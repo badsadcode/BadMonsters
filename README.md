@@ -61,10 +61,14 @@ Each family has sliders that sculpt it: height, bulk, trunk, jaws, light, skin, 
 
 Any monster can wear fur, but none does until its *Fur* slider is raised above 0. It is made of strips of hair (cards) that grow on the finished skin, take their colour from it and move with its bones. They keep off eyes, mouths, wings, lamps and bare or raw skin.
 
-- For all of it: amount, length, width, how far it stands up, how tangled it is, and its colour.
+- For all of it: amount, density, length, width, how far it stands up, how tangled it is, its softness, the wind, and its colour.
 - For each part (head, neck, chest, trunk, upper arms, forearms, thighs, tail...): how much, where -1 is none, and how long.
 
-At 1 it costs 1900 to 3600 triangles more on the closest level, about 450 to 800 and 140 to 250 on the next two, none on the farthest, and one draw call. In the file it is a second part of the same meshes `LOD0` to `LOD2`, with a material `Fur`: cut out (`MASK`), seen from both sides, one small picture of pale hair that is multiplied with the colour of the vertices (`COLOR_0`). A game has to respect vertex colours, or all fur turns out pale. The strips are stiff: they follow their bone, but do not swing. A colour picture of your own does not change the fur.
+With *Fur* at 1 it costs 1900 to 3600 triangles more on the closest level, about 450 to 800 and 140 to 250 on the next two, none on the farthest, and one draw call. *Density* multiplies that: by three at 1, by a third at -1. In the file it is a second part of the same meshes `LOD0` to `LOD2`, with a material `Fur`: cut out (`MASK`), seen from both sides, one small picture of pale hair that is multiplied with the colour of the vertices (`COLOR_0`). A game has to respect vertex colours, or all fur turns out pale. 
+
+It moves: the tips come late after every movement, swing past, and stir in the wind. *Softness* and *Wind* set how much. That is not in the bones, so a game has to do it. The second UV of the fur says how: U is how many metres a point can be blown aside, V a number that tells the strips apart. [docs/godot](docs/godot) has a shader and a script that do this in Godot 4: copy both files into a project and put `fur.gd` on the root of the imported monster. There the fur trails behind the monster as a whole; that it also trails behind each arm and leg is only in the app. Without them the fur is stiff, but otherwise the same.
+
+A colour picture of your own does not change the fur.
 
 ## What a file holds
 

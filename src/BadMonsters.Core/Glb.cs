@@ -38,9 +38,9 @@ internal sealed class Glb
     }
 
     /// <summary>Hair that is cut out of its picture, seen from both sides, in the colours of its vertices.</summary>
-    public int Fur(int picture)
+    public int Fur(int picture, float wind)
     {
-        _materials.Add(new JsonObject { ["name"] = "Fur", ["pbrMetallicRoughness"] = new JsonObject { ["baseColorTexture"] = new JsonObject { ["index"] = picture }, ["metallicFactor"] = 0, ["roughnessFactor"] = 0.75 }, ["alphaMode"] = "MASK", ["alphaCutoff"] = 0.4, ["doubleSided"] = true });
+        _materials.Add(new JsonObject { ["name"] = "Fur", ["pbrMetallicRoughness"] = new JsonObject { ["baseColorTexture"] = new JsonObject { ["index"] = picture }, ["metallicFactor"] = 0, ["roughnessFactor"] = 0.75 }, ["alphaMode"] = "MASK", ["alphaCutoff"] = 0.4, ["doubleSided"] = true, ["extras"] = new JsonObject { ["wind"] = wind } });
         return _materials.Count - 1;
     }
 
@@ -63,11 +63,13 @@ internal sealed class Glb
         int joints = Accessor<uint>([.. vertices.Select(v => (uint)(v.Bone0 | v.Bone1 << 8 | v.Bone2 << 16 | v.Bone3 << 24))], Byte, n, "VEC4", VertexData);
         int weights = Accessor<Vector4>([.. vertices.Select(v => v.Weights)], Float, n, "VEC4", VertexData);
         int? color = colored ? Accessor<Vector3>([.. vertices.Select(v => v.Color)], Float, n, "VEC3", VertexData) : null;
+        int? sway = colored ? Accessor<Vector2>([.. vertices.Select(v => v.Sway)], Float, n, "VEC2", VertexData) : null;
         foreach (var (indices, material) in primitives)
         {
             int index = n <= ushort.MaxValue ? Accessor<ushort>([.. indices.Select(i => (ushort)i)], Short, indices.Length, "SCALAR", IndexData) : Accessor<int>(indices, Int, indices.Length, "SCALAR", IndexData);
             var attributes = new JsonObject { ["POSITION"] = position, ["NORMAL"] = normal, ["TANGENT"] = tangent, ["TEXCOORD_0"] = uv, ["JOINTS_0"] = joints, ["WEIGHTS_0"] = weights };
             if (color is { } c) attributes["COLOR_0"] = c;
+            if (sway is { } s) attributes["TEXCOORD_1"] = s;
             list.Add(new JsonObject { ["attributes"] = attributes, ["indices"] = index, ["material"] = material });
         }
         }

@@ -10,6 +10,37 @@ public sealed record Thing(Level Level, Textures? Textures, Matrix4x4 Place, Vec
     public Matrix4x4[]? Bones { get; init; }
     /// <summary>Its strips of hair, if it has any this close.</summary>
     public Level? Fur { get; init; }
+    /// <summary>What each bone does as felt by the tips of the fur, which come after it and swing past it.</summary>
+    public Matrix4x4[]? Follow { get; init; }
+    public float Wind { get; init; }
+    /// <summary>Seconds, for the wind.</summary>
+    public float Time { get; init; }
+
+    /// <summary>
+    /// Where a soft spring that is tied to each bone would be at this moment. Worked out from the poses of the last half second alone,
+    /// so that any moment of a movement looks the same however one gets there. The ground that passes below counts too.
+    /// </summary>
+    private static Matrix4x4[] Trailing(Monster m, Clip clip, float seconds)
+    {
+        const int steps = 22;
+        const float step = 0.025f, pace = 15, swing = 14, calm = 5.4f;
+        var sum = new Matrix4x4[m.Sculpture.Skeleton.Bones.Count];
+        var now = clip.Travel(seconds);
+        float total = 0;
+        for (int i = 1; i <= steps; i++) total += Share(i);
+        for (int i = 1; i <= steps; i++)
+        {
+            float then = seconds - i * step;
+            if (!clip.Loop) then = MathF.Max(0, then);
+            var way = clip.Travel(then);
+            var place = Matrix4x4.CreateRotationY(way.Y) * Matrix4x4.CreateTranslation(way.X - now.X, 0, way.Z - now.Z) * Matrix4x4.CreateRotationY(-now.Y);
+            var bones = new Posed(m.Sculpture.Skeleton, clip.At(then), clip.Mover, m.Sculpture.Scale).Matrices();
+            for (int b = 0; b < sum.Length; b++) sum[b] += bones[b] * place * (Share(i) / total);
+        }
+        return sum;
+
+        static float Share(int i) => pace * pace / swing * MathF.Exp(-calm * i * step) * MathF.Sin(swing * i * step) * step;
+    }
 
     /// <summary>A monster in the middle of a movement.</summary>
     public static Thing Of(Monster m, int level, Clip clip, float seconds, Vector3 at = default)
@@ -18,9 +49,9 @@ public sealed record Thing(Level Level, Textures? Textures, Matrix4x4 Place, Vec
         Vector3 min = new(float.MaxValue), max = new(float.MinValue);
         // The farthest level is enough to know how much room it takes.
         foreach (var v in m.Levels[^1].Vertices) { var p = Posed.Skin(v, bones); (min, max) = (Vector3.Min(min, p), Vector3.Max(max, p)); }
-        return Of(m, level, at) with { Bones = bones, Min = min + at, Max = max + at };
+        return Of(m, level, at) with { Bones = bones, Min = min + at, Max = max + at, Time = seconds, Follow = level < m.Fur.Count ? Trailing(m, clip, seconds) : null };
     }
-    public static Thing Of(Monster m, int level, Vector3 at = default) => new(m.Levels[Math.Min(level, m.Levels.Count - 1)], m.Textures, Matrix4x4.CreateTranslation(at), m.Bounds.Min + at, m.Bounds.Max + at) { Fur = level < m.Fur.Count ? m.Fur[level] : null };
+    public static Thing Of(Monster m, int level, Vector3 at = default) => new(m.Levels[Math.Min(level, m.Levels.Count - 1)], m.Textures, Matrix4x4.CreateTranslation(at), m.Bounds.Min + at, m.Bounds.Max + at) { Fur = level < m.Fur.Count ? m.Fur[level] : null, Wind = Core.Fur.Wind(m.Recipe) };
 }
 
 public enum ViewMode { Textured, Clay, Wireframe, Checker }

@@ -246,6 +246,14 @@ public class MonsterTests
             Assert.InRange(v.Normal.Length(), 0.999f, 1.001f);
             Assert.True(v.Bone0 < bones && v.Color.X is >= 0 and <= 1 && v.Uv.X is >= 0 and <= 1 && float.IsFinite(v.Position.LengthSquared()));
         });
+        // The front of a strip looks away from the skin, or games light it from the wrong side.
+        var (at, corners) = (m.Fur[0].Vertices, m.Fur[0].Indices);
+        int outward = Enumerable.Range(0, m.Fur[0].Triangles).Count(t => Vector3.Dot(Vector3.Cross(at[corners[t * 3 + 1]].Position - at[corners[t * 3]].Position, at[corners[t * 3 + 2]].Position - at[corners[t * 3]].Position), at[corners[t * 3]].Normal) > 0);
+        Assert.True(outward > m.Fur[0].Triangles * 0.95f);
+        // Roots stay where they are, tips can sway.
+        Assert.All(m.Fur[0].Vertices, v => Assert.Equal(v.Uv.Y > 0.99f, v.Sway.X == 0));
+        Assert.All(Monster.Make(m.Recipe.With("fur-soft", 0), 0).Fur[0].Vertices, v => Assert.Equal(0, v.Sway.X));
+        Assert.InRange(Monster.Make(m.Recipe.With("fur-dense", 1), 0).Fur[0].Triangles, m.Fur[0].Triangles * 2.5f, m.Fur[0].Triangles * 3.5f);
         Assert.Equal(m.Fur[0].Vertices, Monster.Make(m.Recipe, 0).Fur[0].Vertices);
     }
 
@@ -271,6 +279,7 @@ public class MonsterTests
         Assert.Equal("MASK", (string)fur["alphaMode"]!);
         Assert.Equal([2, 2, 2, 1], root["meshes"]!.AsArray().Select(m => m!["primitives"]!.AsArray().Count));
         Assert.NotNull(root["meshes"]![0]!["primitives"]![1]!["attributes"]!["COLOR_0"]);
+        Assert.NotNull(root["meshes"]![0]!["primitives"]![1]!["attributes"]!["TEXCOORD_1"]);
         Assert.Null(root["extensionsRequired"]);
         Assert.DoesNotContain("Fur", Json(Of("mauler"))["materials"]!.AsArray().Select(m => (string)m!["name"]!));
     }

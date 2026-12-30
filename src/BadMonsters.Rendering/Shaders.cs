@@ -4,14 +4,27 @@ internal static class Shaders
 {
     public const string Vertex = """
         layout(location=0) in vec3 aPosition; layout(location=1) in vec3 aNormal; layout(location=2) in vec4 aTangent; layout(location=3) in vec2 aUv;
-        layout(location=4) in vec4 aWeights; layout(location=5) in uvec4 aBones; layout(location=6) in vec3 aColor;
+        layout(location=4) in vec4 aWeights; layout(location=5) in uvec4 aBones; layout(location=6) in vec3 aColor; layout(location=7) in vec2 aSway;
         uniform mat4 uBones[64]; uniform int uPosed;
+        uniform mat4 uFollow[64]; uniform int uFollows; uniform int uFur; uniform float uWind; uniform float uTime;
         uniform mat4 uViewProjection; uniform mat4 uModel;
         out vec3 vWorld; out vec3 vNormal; out vec4 vTangent; out vec2 vUv; out vec3 vColor;
         void main() {
             mat4 model = uModel;
             if (uPosed == 1) model = uModel * (uBones[aBones.x] * aWeights.x + uBones[aBones.y] * aWeights.y + uBones[aBones.z] * aWeights.z + uBones[aBones.w] * aWeights.w);
             vec4 world = model * vec4(aPosition, 1.0);
+            if (uFur > 0 && aSway.x > 0.0) {
+                // What the bone does reaches the tip late. It never goes farther than its length allows, nor into the skin.
+                vec3 aside = vec3(0.0), up = normalize(mat3(model) * aNormal);
+                if (uFollows == 1) {
+                    mat4 late = uModel * (uFollow[aBones.x] * aWeights.x + uFollow[aBones.y] * aWeights.y + uFollow[aBones.z] * aWeights.z + uFollow[aBones.w] * aWeights.w);
+                    aside = (late * vec4(aPosition, 1.0)).xyz - world.xyz;
+                    aside *= aSway.x / (aSway.x + length(aside));
+                }
+                float gust = 0.45 + 0.35 * sin(uTime * 1.3 - dot(world.xz, vec2(1.1, 0.5))) + 0.20 * sin(uTime * 3.1 + world.y * 2.0 + aSway.y * 2.0);
+                aside += (vec3(0.90, 0.10, 0.42) * gust + vec3(-0.42, 0.25, 0.90) * 0.22 * sin(uTime * (4.0 + aSway.y * 3.0) + aSway.y * 40.0)) * aSway.x * uWind;
+                world.xyz += aside - up * min(dot(aside, up), 0.0) * 0.85;
+            }
             vWorld = world.xyz; vNormal = mat3(model) * aNormal; vTangent = vec4(mat3(model) * aTangent.xyz, aTangent.w); vUv = aUv; vColor = aColor;
             gl_Position = uViewProjection * world;
         }

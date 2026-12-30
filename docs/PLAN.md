@@ -60,7 +60,7 @@ The first of the family `beast`: a mutated bear, our own answer to "like the bea
 1. Bugs for Lantern War, see below. All five are done: skitter, slinger, scorcher, brute and lantern moth, all also armored, the moth also with the wings of a bat. Not yet tried in the game: scorcher, brute, moth.
 2. More sliders, at Tom's wish. Done (`Proportions.cs`): thickness, length and size of single parts for all monsters, next to the ones there were, and no slider has an end any more. They are put on the finished body, so texture layout and triangles never change. While parts are resized the rigs give way more (`_resized` in both rigs): feet that are too near push the body up, and the body stays above the ground in every movement. `Motion.Trouble` says what no longer holds.
    Known: a hauler or mauler whose arms are not of one length sinks when it runs; a brute (bug) with tiny feet or very thick legs sinks up to 35 cm when it dies; a moth with longer front wings sleeps up to 44 cm above the ground, lying on their tips.
-   Also done: fur for any monster (`Fur.cs`), off unless asked for. It grows on the sculpted body after the levels are made and is stretched with it, so nothing else knows about it. Not yet tried in a game.
+   Also done: fur for any monster (`Fur.cs`), off unless asked for. It grows on the sculpted body after the levels are made and is stretched with it, so nothing else knows about it. It sways by itself in the app; games need a shader for it, and `docs/godot` has one (tried in Godot 4.0).
 3. Biomechanical parts as a layer that other monsters can wear, first on the bear: a piston leg, a saw or claw for an arm, plates bolted into flesh, cables, a glowing eye.
 4. An undead variant of the bear.
 
