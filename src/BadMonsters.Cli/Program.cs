@@ -81,6 +81,10 @@ namespace BadMonsters.Cli
                 Console.WriteLine($"{body.Id}: {body.Label}");
                 foreach (var t in body.Takes) Console.WriteLine($"  {t.Id,-10} {t.About}");
                 foreach (var g in body.Sliders.GroupBy(s => s.Group)) { Console.WriteLine($"  {g.Key}"); foreach (var s in g) Console.WriteLine($"    --{s.Key,-10} {s.Min} to {s.Max}, usually {s.Usual}  {s.Help}"); }
+                Console.WriteLine("  Parts, -1 to 1, usually 0");
+                foreach (var t in body.Takes) Console.WriteLine($"    {t.Id}: {string.Join(" ", Proportions.Of(body, t.Id).Select(s => "--" + s.Key))}");
+                Console.WriteLine("  Fur, for example --fur 0.6 --fur-head -1 --fur-neck-long 1");
+                foreach (var t in body.Takes) Console.WriteLine($"    {t.Id}: {string.Join(" ", Fur.Of(body, t.Id).Select(s => "--" + s.Key))}");
             }
         }
 
@@ -90,7 +94,7 @@ namespace BadMonsters.Cli
                 : throw new ArgumentException($"There is no take or file '{what}'. Run 'badmonsters list'.");
             if (options.TryGetValue("seed", out var seed)) r = r with { Seed = ulong.TryParse(seed, out ulong n) ? n : throw new FormatException("--seed needs a whole number.") };
             if (options.TryGetValue("name", out var name)) r = r with { Name = name };
-            foreach (var s in r.Family.Sliders) if (options.TryGetValue(s.Key, out var v)) r = r.With(s.Key, Recipe.Parse(v, "--" + s.Key));
+            foreach (var s in r.Family.SlidersOf(r.Take)) if (options.TryGetValue(s.Key, out var v)) r = r.With(s.Key, Recipe.Parse(v, "--" + s.Key));
             return r;
         }
 
@@ -98,7 +102,7 @@ namespace BadMonsters.Cli
         {
             if (words.Count == 0) throw new ArgumentException("This command needs a take or a recipe file.");
             var list = words.Select(w => Read(w, options)).ToList();
-            foreach (var key in list[0].Family.Sliders.Select(s => s.Key).Append("seed").Append("name")) options.Remove(key);
+            foreach (var key in list.SelectMany(r => r.Family.SlidersOf(r.Take)).Select(s => s.Key).Append("seed").Append("name")) options.Remove(key);
             return list;
         }
 
@@ -108,7 +112,7 @@ namespace BadMonsters.Cli
             var m = Monster.Make(r, 0);
             var shape = watch.Elapsed;
             if (texture > 0) m = m.Painted(texture);
-            Console.WriteLine($"{r.FileName}: {string.Join(" / ", m.Levels.Select(l => l.Triangles))} triangles, {m.Levels[0].Vertices.Length} vertices, {m.Sculpture.Skeleton.Bones.Count} bones, size {m.Bounds.Max.X - m.Bounds.Min.X:0.00} x {m.Bounds.Max.Y:0.00} x {m.Bounds.Max.Z - m.Bounds.Min.Z:0.00} m, layout {m.Layout.Used:P0} used, {m.TexelsPerMetre(Math.Max(texture, 1024)):0} texels/m, {shape.TotalSeconds:0.0} + {(watch.Elapsed - shape).TotalSeconds:0.0} s");
+            Console.WriteLine($"{r.FileName}: {string.Join(" / ", m.Levels.Select(l => l.Triangles))} triangles{(m.Fur.Count > 0 ? $" + fur {string.Join(" / ", m.Fur.Select(l => l.Triangles))}" : "")}, {m.Levels[0].Vertices.Length} vertices, {m.Sculpture.Skeleton.Bones.Count} bones, size {m.Bounds.Max.X - m.Bounds.Min.X:0.00} x {m.Bounds.Max.Y:0.00} x {m.Bounds.Max.Z - m.Bounds.Min.Z:0.00} m, layout {m.Layout.Used:P0} used, {m.TexelsPerMetre(Math.Max(texture, 1024)):0} texels/m, {shape.TotalSeconds:0.0} + {(watch.Elapsed - shape).TotalSeconds:0.0} s");
             return m;
         }
 

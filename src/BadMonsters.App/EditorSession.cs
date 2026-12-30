@@ -8,13 +8,17 @@ public sealed class EditorSession
     private readonly Stack<Recipe> _undo = new(), _redo = new();
     private string? _lastEdit;
     private DateTime _lastEditTime;
-    private bool _busy, _dirty;
+    private bool _busy;
+    private volatile bool _dirty;
 
     public Recipe Recipe { get; private set; } = Recipe.For("brute");
     public Monster? Monster { get; private set; }
     /// <summary>The newest textures of this take. While a slider moves they are a little older than the body.</summary>
     public Textures? Textures { get; private set; }
     private string _textured = "";
+    /// <summary>The movements that no longer hold with these proportions, and why. Nothing while they are still being looked at.</summary>
+    public IReadOnlyList<(string Name, string Why)>? Trouble { get; private set; }
+    public event Action? TroubleChanged;
     public bool CanUndo => _undo.Count > 0;
     public bool CanRedo => _redo.Count > 0;
 
@@ -46,13 +50,15 @@ public sealed class EditorSession
 
     public void Shuffle() => Edit("", r => r with { Seed = NewSeed() });
 
-    /// <summary>Another seed and other proportions, mostly near the middle.</summary>
+    /// <summary>Another seed and other proportions, mostly near the middle, and a few single parts that stand out.</summary>
     public void Surprise() => Edit("", r =>
     {
         var random = Random.Shared;
         r = r with { Seed = NewSeed(), Values = r.Values.Clear() };
         foreach (var s in r.Family.Sliders.Where(s => s.Key != Body.Height))
             r = r.With(s.Key, Math.Clamp(s.Usual + (s.Max - s.Min) * 0.5f * (random.NextSingle() + random.NextSingle() - 1), s.Min, s.Max));
+        foreach (var s in Proportions.Of(r.Family, r.Take).OrderBy(_ => random.Next()).Take(random.Next(5)))
+            r = r.With(s.Key, random.NextSingle() * 2 - 1);
         return r;
     });
 
@@ -97,6 +103,7 @@ public sealed class EditorSession
                 var shape = await Task.Run(() => Monster.Make(recipe, 0));
                 if (_textured != take) Textures = null;
                 Monster = shape;
+                Trouble = null;
                 MonsterChanged?.Invoke();
                 foreach (int size in (int[])[512, 1024])
                 {
@@ -106,7 +113,13 @@ public sealed class EditorSession
                     _textured = take;
                     MonsterChanged?.Invoke();
                 }
-                if (!_dirty) Working?.Invoke("");
+                if (_dirty) continue;
+                Working?.Invoke("Watching it move...");
+                var trouble = await Task.Run(() => Motion.Trouble(shape, () => _dirty));
+                if (_dirty) continue;
+                Trouble = trouble;
+                TroubleChanged?.Invoke();
+                Working?.Invoke("");
             }
             catch (Exception e) { Failed?.Invoke(e.Message); }
         }

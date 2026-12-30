@@ -181,4 +181,97 @@ public class MonsterTests
         Assert.True((double)attack["extras"]!["contact"]! > 0);
         Assert.Null(root["extensionsRequired"]);
     }
+
+    [Theory, InlineData("stalker"), InlineData("gaper"), InlineData("mauler"), InlineData("brood"), InlineData("skitter"), InlineData("moth")]
+    public void Sizes_of_parts_keep_texture_triangles_and_ground(string take)
+    {
+        var (usual, r) = (Usual(take), Of(take));
+        var parts = Proportions.Of(r.Family, take);
+        Assert.NotEmpty(parts);
+        for (int i = 0; i < parts.Count; i++) r = r.With(parts[i].Key, i % 3 - 1);
+        var other = Monster.Make(r, 0);
+        for (int l = 0; l < 4; l++)
+        {
+            Assert.Equal(usual.Levels[l].Indices, other.Levels[l].Indices);
+            Assert.Equal(usual.Levels[l].Vertices.Select(v => v.Uv), other.Levels[l].Vertices.Select(v => v.Uv));
+        }
+        Assert.NotEqual(usual.Bounds.Max, other.Bounds.Max);
+        if (take == "moth") Assert.True(other.Bounds.Min.Y > 0.1f); else Assert.InRange(other.Bounds.Min.Y, -0.02f, 0.02f);
+        Assert.All(other.Levels[0].Vertices, v => { Assert.InRange(v.Normal.Length(), 0.999f, 1.001f); Assert.InRange(new Vector3(v.Tangent.X, v.Tangent.Y, v.Tangent.Z).Length(), 0.999f, 1.001f); });
+        foreach (string clip in (string[])["walk", "run"]) Assert.True(Motion.Check(other, other.Clip(clip)).Slide < 0.02f, clip);
+    }
+
+    [Fact]
+    public void One_part_changes_and_the_rest_does_not()
+    {
+        float Of(Monster m, string bone) => Vector3.Distance(m.Sculpture.Skeleton.Bones[m.Sculpture.Skeleton[bone]].Joint, m.Sculpture.Skeleton.Bones[m.Sculpture.Skeleton[bone]].End);
+        var (usual, longer) = (Usual("stalker"), Monster.Make(MonsterTests.Of("stalker").With("forearm-long", 1), 0));
+        Assert.Equal(1.4f, Of(longer, "LowerArmL") / Of(usual, "LowerArmL"), 0.01f);
+        Assert.Equal(1, Of(longer, "HandL") / Of(usual, "HandL"), 0.01f);
+        Assert.Equal(1, Of(longer, "LowerLegL") / Of(usual, "LowerLegL"), 0.01f);
+    }
+
+    [Fact]
+    public void No_slider_has_an_end()
+    {
+        var r = Of("hauler").With("jaw", 4).With("arms", -5).With("forearm-thick", 6).With("neck-long", -4).With("height", 40);
+        Assert.Equal(["Forearms", "Height", "Jaw", "Arm length", "Neck"], r.Beyond.Select(s => s.Label).OrderBy(l => Array.IndexOf(["Forearms", "Height", "Jaw", "Arm length", "Neck"], l)));
+        Assert.Equal(r.ToJson(), Recipe.FromJson(r.ToJson()).ToJson());
+        Assert.All(Monster.Make(r, 0).Levels[0].Vertices, v => Assert.True(float.IsFinite(v.Position.LengthSquared() + v.Normal.LengthSquared())));
+        Assert.Throws<FormatException>(() => r.With("jaw", float.NaN));
+        Assert.Throws<FormatException>(() => r.With("height", 0));
+    }
+
+    [Fact]
+    public void Says_when_movements_no_longer_hold()
+    {
+        Assert.Empty(Motion.Trouble(Usual("skitter")));
+        Assert.NotEmpty(Motion.Trouble(Monster.Make(Of("skitter").With("shears-size", 6), 0)));
+    }
+
+    [Theory, InlineData("mauler"), InlineData("hauler"), InlineData("skitter")]
+    public void Fur_is_optional_and_leaves_the_body_alone(string take)
+    {
+        var bald = Usual(take);
+        Assert.Empty(bald.Fur);
+        var m = Monster.Make(Of(take).With("fur", 1).With("fur-wild", 1), 0);
+        Assert.Equal(3, m.Fur.Count);
+        Assert.InRange(m.Fur[0].Triangles, 800, 3600);
+        for (int i = 1; i < 3; i++) Assert.True(m.Fur[i].Triangles < m.Fur[i - 1].Triangles * 0.55f);
+        Assert.Equal(bald.Levels[0].Vertices.Select(v => v.Position), m.Levels[0].Vertices.Select(v => v.Position));
+        int bones = m.Sculpture.Skeleton.Bones.Count;
+        Assert.All(m.Fur.SelectMany(l => l.Vertices), v =>
+        {
+            Assert.InRange(v.Weights.X + v.Weights.Y + v.Weights.Z + v.Weights.W, 0.999f, 1.001f);
+            Assert.InRange(v.Normal.Length(), 0.999f, 1.001f);
+            Assert.True(v.Bone0 < bones && v.Color.X is >= 0 and <= 1 && v.Uv.X is >= 0 and <= 1 && float.IsFinite(v.Position.LengthSquared()));
+        });
+        Assert.Equal(m.Fur[0].Vertices, Monster.Make(m.Recipe, 0).Fur[0].Vertices);
+    }
+
+    [Fact]
+    public void Fur_can_be_shaved_off_one_part_and_pushed_past_its_ends()
+    {
+        int On(Monster m, string bone) => m.Fur[0].Vertices.Count(v => v.Bone0 == m.Sculpture.Skeleton[bone]);
+        Assert.True(On(Monster.Make(Of("hauler").With("fur", 1), 0), "Chest") > 40);
+        Assert.Equal(0, On(Monster.Make(Of("hauler").With("fur", 1).With("fur-chest", -1), 0), "Chest"));
+        var wild = Of("hauler");
+        foreach (var s in Fur.Of(wild.Family, "hauler")) wild = wild.With(s.Key, 8);
+        Assert.All(Monster.Make(wild, 0).Fur[0].Vertices, v => Assert.True(float.IsFinite(v.Position.LengthSquared() + v.Normal.LengthSquared())));
+        foreach (var s in Fur.Of(wild.Family, "hauler")) if (s.Key != "fur") wild = wild.With(s.Key, -8);
+        Assert.Empty(Monster.Make(wild, 0).Fur);
+    }
+
+    [Fact]
+    public void Fur_is_a_material_of_its_own_in_the_file()
+    {
+        static JsonNode Json(Recipe r) { var glb = Exporter.ToGlb(Monster.Make(r, 64), false); return JsonNode.Parse(Encoding.UTF8.GetString(glb, 20, BinaryPrimitives.ReadInt32LittleEndian(glb.AsSpan(12))))!; }
+        var root = Json(Of("mauler").With("fur", 0.5f));
+        var fur = root["materials"]!.AsArray().Single(m => (string)m!["name"]! == "Fur")!;
+        Assert.Equal("MASK", (string)fur["alphaMode"]!);
+        Assert.Equal([2, 2, 2, 1], root["meshes"]!.AsArray().Select(m => m!["primitives"]!.AsArray().Count));
+        Assert.NotNull(root["meshes"]![0]!["primitives"]![1]!["attributes"]!["COLOR_0"]);
+        Assert.Null(root["extensionsRequired"]);
+        Assert.DoesNotContain("Fur", Json(Of("mauler"))["materials"]!.AsArray().Select(m => (string)m!["name"]!));
+    }
 }

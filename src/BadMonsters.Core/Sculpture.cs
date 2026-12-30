@@ -61,4 +61,8 @@ public sealed class Sculpture
     public bool Glows { get; init; }
     /// <summary>For something that never stands: how high the middle of its body is, in metres of the sculpture.</summary>
     public float? Middle { get; init; }
+    /// <summary>The body as it was sculpted, if the sizes of its parts were changed afterwards.</summary>
+    public Sculpture? Modelled { get; init; }
+
+    internal Sculpture With(Skeleton skeleton, float? middle) => new() { Skeleton = skeleton, Parts = Parts, Zones = Zones, Scale = Scale, Distances = Distances, Landmarks = Landmarks, Glows = Glows, Middle = middle, Modelled = this };
 }

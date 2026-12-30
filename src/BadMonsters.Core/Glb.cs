@@ -37,9 +37,24 @@ internal sealed class Glb
         return _materials.Count - 1;
     }
 
-    /// <summary>One mesh that a skeleton moves, with a primitive for each material.</summary>
-    public int Mesh(string name, Vertex[] vertices, IEnumerable<(int[] Indices, int Material)> primitives)
+    /// <summary>Hair that is cut out of its picture, seen from both sides, in the colours of its vertices.</summary>
+    public int Fur(int picture)
     {
+        _materials.Add(new JsonObject { ["name"] = "Fur", ["pbrMetallicRoughness"] = new JsonObject { ["baseColorTexture"] = new JsonObject { ["index"] = picture }, ["metallicFactor"] = 0, ["roughnessFactor"] = 0.75 }, ["alphaMode"] = "MASK", ["alphaCutoff"] = 0.4, ["doubleSided"] = true });
+        return _materials.Count - 1;
+    }
+
+    /// <summary>One mesh that a skeleton moves, with a primitive for each material.</summary>
+    public int Mesh(string name, Vertex[] vertices, IEnumerable<(int[] Indices, int Material)> primitives, (Level Level, int Material)? fur = null)
+    {
+        var list = new JsonArray();
+        Add(vertices, primitives, false);
+        if (fur is { } hair) Add(hair.Level.Vertices, [(hair.Level.Indices, hair.Material)], true);
+        _meshes.Add(new JsonObject { ["name"] = name, ["primitives"] = list });
+        return _meshes.Count - 1;
+
+        void Add(Vertex[] vertices, IEnumerable<(int[] Indices, int Material)> primitives, bool colored)
+        {
         int n = vertices.Length, position = Accessor<Vector3>([.. vertices.Select(v => v.Position)], Float, n, "VEC3", VertexData);
         _accessors[position]!["min"] = Numbers(vertices.Select(v => v.Position).Aggregate(Vector3.Min));
         _accessors[position]!["max"] = Numbers(vertices.Select(v => v.Position).Aggregate(Vector3.Max));
@@ -47,15 +62,15 @@ internal sealed class Glb
         int uv = Accessor<Vector2>([.. vertices.Select(v => v.Uv)], Float, n, "VEC2", VertexData);
         int joints = Accessor<uint>([.. vertices.Select(v => (uint)(v.Bone0 | v.Bone1 << 8 | v.Bone2 << 16 | v.Bone3 << 24))], Byte, n, "VEC4", VertexData);
         int weights = Accessor<Vector4>([.. vertices.Select(v => v.Weights)], Float, n, "VEC4", VertexData);
-        var list = new JsonArray();
+        int? color = colored ? Accessor<Vector3>([.. vertices.Select(v => v.Color)], Float, n, "VEC3", VertexData) : null;
         foreach (var (indices, material) in primitives)
         {
             int index = n <= ushort.MaxValue ? Accessor<ushort>([.. indices.Select(i => (ushort)i)], Short, indices.Length, "SCALAR", IndexData) : Accessor<int>(indices, Int, indices.Length, "SCALAR", IndexData);
             var attributes = new JsonObject { ["POSITION"] = position, ["NORMAL"] = normal, ["TANGENT"] = tangent, ["TEXCOORD_0"] = uv, ["JOINTS_0"] = joints, ["WEIGHTS_0"] = weights };
+            if (color is { } c) attributes["COLOR_0"] = c;
             list.Add(new JsonObject { ["attributes"] = attributes, ["indices"] = index, ["material"] = material });
         }
-        _meshes.Add(new JsonObject { ["name"] = name, ["primitives"] = list });
-        return _meshes.Count - 1;
+        }
     }
 
     /// <summary>The skeleton as a skin. No bone is turned at rest, so undoing one is only a step back.</summary>

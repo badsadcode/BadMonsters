@@ -27,13 +27,18 @@ public sealed record Recipe
         return new() { Body = b.Id, Take = b.Take(take ?? b.Takes[0].Id).Id };
     }
 
-    public float Usual(string key) => key == Core.Body.Height ? Design.Height : Family.Slider(key).Usual;
+    /// <summary>The least height in metres. There is no other end to any slider.</summary>
+    public const float Smallest = 0.05f;
+    /// <summary>The sliders that are past the ends between which they are known to look right.</summary>
+    public IEnumerable<Slider> Beyond => Values.Select(v => (Slider: Family.Slider(Take, v.Key), v.Value)).Where(v => v.Value < v.Slider.Min || v.Value > v.Slider.Max).Select(v => v.Slider);
+
+    public float Usual(string key) => key == Core.Body.Height ? Design.Height : Family.Slider(Take, key).Usual;
     public float this[string key] => Values.TryGetValue(key, out float v) ? v : Usual(key);
 
     public Recipe With(string key, float value)
     {
-        var s = Family.Slider(key);
-        if (!float.IsFinite(value) || value < s.Min || value > s.Max) throw new FormatException($"{key} goes from {s.Min} to {s.Max}.");
+        if (!float.IsFinite(value)) throw new FormatException($"{key} needs a number.");
+        if (key == Core.Body.Height && value < Smallest) throw new FormatException($"Nothing can be lower than {Smallest} m.");
         value = MathF.Round(value, 3) + 0f;
         return this with { Values = value == MathF.Round(Usual(key), 3) ? Values.Remove(key) : Values.SetItem(key, value) };
     }

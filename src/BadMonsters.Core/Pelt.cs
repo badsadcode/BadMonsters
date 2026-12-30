@@ -35,6 +35,9 @@ public sealed class Pelt : IFinish
         return most;
     }
 
+    /// <summary>1 in the fur, 0 on bare skin, flesh and bone.</summary>
+    public float Hairy(Vector3 p) => 1 - MathF.Max(Bald(p), MathF.Max(Torn(p).Open, Bones(p)));
+
     /// <summary>1 where there is no hair.</summary>
     private float Bald(Vector3 p)
     {

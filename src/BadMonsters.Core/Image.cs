@@ -30,17 +30,17 @@ public sealed class Image(int width, int height)
             Array.Copy(from.Pixels, row * from.Width * 4, Pixels, ((row + y) * Width + x) * 4, Math.Min(from.Width, Width - x) * 4);
     }
 
-    /// <summary>An RGB file. The same pixels always give the same bytes.</summary>
-    public byte[] ToPng()
+    /// <summary>An RGB file, or RGBA. The same pixels always give the same bytes.</summary>
+    public byte[] ToPng(bool clear = false)
     {
-        int stride = Width * 3;
+        int channels = clear ? 4 : 3, stride = Width * channels;
         var rows = new byte[Height * (stride + 1)];
         for (int y = 0; y < Height; y++)
         {
             int o = y * (stride + 1);
             rows[o++] = 2; // each pixel as the difference to the one above
             for (int x = 0; x < Width; x++)
-                for (int c = 0; c < 3; c++)
+                for (int c = 0; c < channels; c++)
                 {
                     int i = (y * Width + x) * 4 + c;
                     rows[o++] = (byte)(Pixels[i] - (y == 0 ? 0 : Pixels[i - Width * 4]));
@@ -54,7 +54,7 @@ public sealed class Image(int width, int height)
         var head = new byte[13];
         BinaryPrimitives.WriteInt32BigEndian(head, Width);
         BinaryPrimitives.WriteInt32BigEndian(head.AsSpan(4), Height);
-        (head[8], head[9]) = (8, 2);
+        (head[8], head[9]) = (8, (byte)(clear ? 6 : 2));
         Chunk("IHDR"u8, head);
         Chunk("IDAT"u8, packed.ToArray());
         Chunk("IEND"u8, []);

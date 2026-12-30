@@ -22,6 +22,10 @@ public sealed class Monster
     /// <summary>The finely divided version that the textures are made from, in the metres of the sculpture.</summary>
     public required IReadOnlyList<Mesh> Dense { get; init; }
     public Textures? Textures { get; init; }
+    /// <summary>Strips of hair for the closest levels, if it wears any. See <see cref="Core.Fur"/>.</summary>
+    public IReadOnlyList<Level> Fur { get; private init; } = [];
+    /// <summary>The same monster before the sizes of its parts were changed. The textures are made from it, so they fit both.</summary>
+    public Monster? Modelled { get; private init; }
     public required Moves Moves { get; init; }
     public IReadOnlyList<Clip> Clips => Moves.All();
     public Clip Clip(string name) => Moves.Find(name) ?? throw new FormatException($"There is no movement '{name}'. There are: {string.Join(", ", Moves.Names)}.");
@@ -38,7 +42,7 @@ public sealed class Monster
 
     public Monster Painted(int texture) => new()
     {
-        Recipe = Recipe, Sculpture = Sculpture, Layout = Layout, Levels = Levels, Dense = Dense, Bounds = Bounds, Moves = Moves, Textures = Baker.Bake(this, texture),
+        Recipe = Recipe, Sculpture = Sculpture, Layout = Layout, Levels = Levels, Dense = Dense, Bounds = Bounds, Moves = Moves, Modelled = Modelled, Fur = Fur, Textures = Baker.Bake(Modelled ?? this, texture),
     };
 
     /// <summary>The layout belongs to the take: it is made on the body with every slider in the middle and seed 1.</summary>
@@ -56,7 +60,33 @@ public sealed class Monster
         return cage;
     }
 
+    /// <summary>Sizes of parts are put on a body that is already there, so while only they change it does not have to be sculpted again.</summary>
     private static Monster Shape(Recipe recipe)
+    {
+        var plain = Proportions.Without(recipe);
+        bool resized = !ReferenceEquals(plain, recipe);
+        if (plain.Values.Keys.Any(Core.Fur.IsFur)) plain = plain with { Values = plain.Values.RemoveRange(plain.Values.Keys.Where(Core.Fur.IsFur)) };
+        if (ReferenceEquals(plain, recipe)) return Sculpted(recipe);
+        plain = plain with { Name = "" };
+        if (_last is not { } last || last.Recipe.ToJson() != plain.ToJson()) _last = last = Sculpted(plain);
+        // Fur grows on the body as it was sculpted, where the skin still knows its colours, and is stretched with it.
+        var (body, levels) = (last.Sculpture, (Level[])[.. last.Levels, .. Core.Fur.Wanted(recipe) ? Core.Fur.Grow(recipe, last) : []]);
+        if (resized) (body, levels) = Proportions.Apply(recipe, body, levels);
+        var fur = levels[last.Levels.Count..];
+        levels = levels[..last.Levels.Count];
+        return new() { Recipe = recipe, Sculpture = body, Layout = last.Layout, Levels = levels, Dense = last.Dense, Bounds = Around(levels[0]), Moves = recipe.Family.Move(recipe, body, levels[0]), Modelled = last, Fur = fur };
+    }
+
+    private static volatile Monster? _last;
+
+    private static (Vector3, Vector3) Around(Level level)
+    {
+        Vector3 min = new(float.MaxValue), max = new(float.MinValue);
+        foreach (var v in level.Vertices) (min, max) = (Vector3.Min(min, v.Position), Vector3.Max(max, v.Position));
+        return (min, max);
+    }
+
+    private static Monster Sculpted(Recipe recipe)
     {
         var layout = LayoutFor(recipe);
         var sculpture = recipe.Family.Sculpt(recipe);
@@ -90,9 +120,7 @@ public sealed class Monster
         });
         var built = new Level[count];
         for (int l = 0; l < count; l++) built[l] = Build(sculpture, [.. Enumerable.Range(0, dense.Length).Select(c => levels[l, c])], sculpture.Distances[l] * sculpture.Scale);
-        Vector3 min = new(float.MaxValue), max = new(float.MinValue);
-        foreach (var v in built[0].Vertices) (min, max) = (Vector3.Min(min, v.Position), Vector3.Max(max, v.Position));
-        return new() { Recipe = recipe, Sculpture = sculpture, Layout = layout, Levels = built, Dense = dense, Bounds = (min, max), Moves = recipe.Family.Move(recipe, sculpture, built[0]) };
+        return new() { Recipe = recipe, Sculpture = sculpture, Layout = layout, Levels = built, Dense = dense, Bounds = Around(built[0]), Moves = recipe.Family.Move(recipe, sculpture, built[0]) };
     }
 
     private static Level Build(Sculpture sculpture, Mesh?[] meshes, float until)

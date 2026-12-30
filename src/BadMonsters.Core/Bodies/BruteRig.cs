@@ -67,7 +67,11 @@ internal sealed class BruteRig
     public Vector3 Ball => _bones.Bones[_legs[0].Tip].Joint;
     public Vector3 Knuckles => _bones.Bones[_arms[0].Tip].Joint;
     /// <summary>How far down the knuckles of a hanging arm come, as a part of the height of the shoulder.</summary>
-    public float ArmReach => (_arms[0].Reach.Length + _arms[0].ToTip.Length()) / _bones.Bones[_arms[0].Root].Joint.Y;
+    public float ArmReach => _resized ? MathF.Min(Hangs(_arms[0]), Hangs(_arms[1])) : Hangs(_arms[0]);
+    private float Hangs(Limb arm) => (arm.Reach.Length + arm.ToTip.Length()) / _bones.Bones[arm.Root].Joint.Y;
+    /// <summary>Single parts have other sizes than sculpted, so more has to give way than the movements were written for.</summary>
+    private readonly bool _resized;
+    private readonly bool[] _calf;
     /// <summary>The front of the body at rest, at a distance from the middle and a height. Follows every slider.</summary>
     public float Front(float x, float y) => _skin.Where((v, i) => _part[i] == 0 && v.Bone0 != _head && v.Bone0 != _jaw && MathF.Abs(v.Position.X / _scale - x) < 0.12f && MathF.Abs(v.Position.Y / _scale - y) < 0.12f).Select(v => v.Position.Z / _scale).DefaultIfEmpty(_bones.Bones[_chest].Joint.Z).Max();
     public Vector3 Joint(string bone) => _bones.Bones[_bones[bone]].Joint;
@@ -77,6 +81,7 @@ internal sealed class BruteRig
     public BruteRig(Sculpture body, Level skin)
     {
         (_bones, _scale, _skin) = (body.Skeleton, body.Scale, skin.Vertices);
+        _resized = body.Modelled is not null;
         (_hips, _spine, _chest, _neck, _head, _jaw) = (_bones["Hips"], _bones["Spine"], _bones["Chest"], _bones["Neck"], _bones["Head"], _bones["Jaw"]);
         _legs = [.. Marks.Select(s => Make("UpperLeg" + s, "LowerLeg" + s, "Foot" + s, "Toes" + s))];
         _arms = [.. Marks.Select(s => Make("UpperArm" + s, "LowerArm" + s, "Hand" + s, "Finger2A" + s))];
@@ -90,6 +95,7 @@ internal sealed class BruteRig
             return b.Name[..^1] switch { "Foot" or "Toes" => 1 + side, "UpperArm" or "Shoulder" => -1, "LowerArm" or "Hand" or "ThumbA" or "ThumbB" => 3 + side, var n when n.StartsWith("Finger") => 3 + side, _ => 0 };
         }).ToArray();
         _part = [.. _skin.Select(Main)];
+        _calf = [.. _skin.Select(v => _bones.Bones[(int)v.Bone0].Name.StartsWith("LowerLeg"))];
 
         Limb Make(string root, string middle, string end, string tip)
         {
@@ -115,7 +121,10 @@ internal sealed class BruteRig
         // Legs that would be too short bring the hips down, softly and a little ahead of time.
         var drop = Soften([.. pulls.Select(TooFar)], loop);
         for (int i = 0; i < pulls.Length; i++) pulls[i][Pull.HipsY] -= drop[i];
+        if (_resized) { var rise = Soften([.. pulls.Select(TooNear)], loop); for (int i = 0; i < pulls.Length; i++) pulls[i][Pull.HipsY] += rise[i]; }
         foreach (var p in pulls) Lift(p, grounded);
+        // Feet that hold their place matter more than a belly that touches the ground.
+        if (_resized && !grounded) foreach (var p in pulls) p[Pull.HipsY] -= TooFar(p);
         var frames = pulls.Select(Pose).ToArray();
         _hair?.Swing(frames, loop, travel);
         // Neighbours keep to the same half of the sphere, or a plain interpolation would go the long way.
@@ -173,6 +182,17 @@ internal sealed class BruteRig
         return need;
     }
 
+    private float TooNear(Pulls p)
+    {
+        float need = 0;
+        for (int side = 0; side < 2; side++)
+        {
+            var leg = _legs[side];
+            need = MathF.Max(need, leg.Reach.TooNear(HipsAt(p) + Vector3.Transform(_bones.Bones[leg.Root].Joint - _bones.Bones[_hips].Joint, HipsTurn(p)), BallAt(p, side) - Vector3.Transform(leg.ToTip, FootTurn(p, side))));
+        }
+        return need;
+    }
+
     /// <summary>Open hands lie flat on the ground, fists stand on their knuckles.</summary>
     private Quaternion Palm(Pulls p, int side) => _open ? Turn(p[Pull.HandPitch, side], side == 0 ? 0.25f : -0.25f) * Turn(0, side == 0 ? -1.5f : 1.5f) : Turn(p[Pull.HandPitch, side], side == 0 ? -0.9f : 0.9f);
     /// <summary>Where the wrist has to be for knuckles that are held.</summary>
@@ -196,9 +216,11 @@ internal sealed class BruteRig
             for (int i = 0; i < _skin.Length; i++)
             {
                 int part = _part[i];
+                // A thick calf cannot be lifted off the foot it stands on.
+                if (_resized && !grounded && _calf[i]) continue;
                 if (part >= 0) low[part] = MathF.Min(low[part], Posed.Skin(_skin[i], matrices).Y / _scale);
             }
-            for (int part = grounded ? 0 : 1; part < 5; part++)
+            for (int part = grounded || _resized ? 0 : 1; part < 5; part++)
             {
                 float before = lifted[part], change = (lifted[part] = MathF.Max(0, before - low[part] - 0.003f)) - before;
                 moved = MathF.Max(moved, MathF.Abs(change));

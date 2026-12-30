@@ -33,6 +33,7 @@ public sealed partial class MainWindow : Window
         Parameters.Bind(_session);
         _session.RecipeChanged += ShowRecipe;
         _session.MonsterChanged += () => { ShowMonster(); ShowFacts(); };
+        _session.TroubleChanged += () => { ShowMovement(); ShowFacts(); };
         _session.Working += m => StatusText.Text = m;
         _session.Failed += m => StatusText.Text = m;
         View.Failed += m => StatusText.Text = m;
@@ -75,6 +76,8 @@ public sealed partial class MainWindow : Window
         PlayButton.IsEnabled = View.Movement is not null;
         MoveText.Text = _session.Monster?.Moves.Find(View.Movement) is not { } c ? "The pose it is modelled in."
             : $"{c.Duration:F2} s" + (c.Contact is { } moment ? $", the moment that counts at {moment:F2} s" : "") + (c.Turn != 0 ? $", turns {MathF.Abs(c.Turn):F0} degrees a second" : "") + (c.Speed > 0 ? $", {c.Speed:F2} m/s. One square of the ground is a metre." : "");
+        TroubleText.Text = _session.Trouble?.FirstOrDefault(t => t.Name == View.Movement).Why is { } why ? $"With these sizes {why}." : "";
+        TroubleText.IsVisible = TroubleText.Text != "";
     }
 
     private async void OnKey(object? sender, KeyEventArgs e)
@@ -179,10 +182,14 @@ public sealed partial class MainWindow : Window
         Facts.Children.Clear();
         Facts.RowDefinitions.Clear();
         Fact("Triangles", string.Join(" / ", m.Levels.Select(l => l.Triangles)));
+        if (m.Fur.Count > 0) Fact("Fur", $"{string.Join(" / ", m.Fur.Select(l => l.Triangles))} more triangles");
         Fact("Used up to", string.Join(" / ", m.Levels.Select(l => $"{l.Until:F0}")) + " m");
         Fact("Size", $"{size.X:F2} wide, {size.Y:F2} high, {size.Z:F2} m long");
         Fact("Bones", m.Sculpture.Skeleton.Bones.Count.ToString());
         Fact("Texture", $"{m.TexelsPerMetre(2048):F0} texels per metre at 2048");
+        if (_session.Trouble is { Count: > 0 } trouble) Fact("Movements", $"{trouble.Count} of {m.Moves.Names.Count} no longer hold: {string.Join(", ", trouble.Select(t => t.Name))}");
+        if (m.Recipe.Beyond.ToArray() is { Length: > 0 } beyond)
+            Fact("Past the ends", string.Join(", ", beyond.Select(s => s.Label)) + (beyond.Any(s => s.Shape && !Proportions.IsPart(s.Key) && s.Key != Body.Height) ? ". A picture painted for the usual shape may not fit any more." : ""));
 
         void Fact(string name, string value)
         {

@@ -125,13 +125,13 @@ internal sealed partial class BruteMaker
             float t = m.Tusks;
             yield return Spike("tusk " + h.Mark, Slot.Teeth, "Jaw", Lips(s * 0.56f, -0.20f, -0.08f), Lips(s * 0.60f, 0.02f + 0.10f * t, 0.10f + 0.10f * t), Lips(s * 0.58f, 0.18f + 0.34f * t, 0.08f + 0.05f * t),
                 k * (0.085f + 0.05f * t), 4, 6, [40, 20, 8, 0], Growing(Root, Bone, 0, 0.35f), 1.6f);
-            if (m.Horns > 0.02f)
+            if (m.Horns > 0)
             {
                 float l = m.Horns;
                 yield return Spike("horn " + h.Mark, Slot.Horn, "Head", H(s * 0.42f, 0.50f, 0.05f), H(s * (0.75f + 0.55f * l), 0.85f + 0.55f * l, -0.55f - 0.55f * l), H(s * (0.70f + 0.60f * l), 1.15f + 1.15f * l, -0.45f - 1.05f * l), k * 0.24f, 6, 8, [96, 48, 22, 10], Growing(Geo.Rgb(0x2A2420), Geo.Rgb(0x857158), 15, 0.5f), 1);
                 yield return Spike("spur " + h.Mark, Slot.Horn, "Head", H(s * 0.60f, 0.24f, 0.10f), H(s * (0.90f + 0.1f * l), 0.30f, -0.1f), H(s * (0.95f + 0.2f * l), 0.42f, -0.3f - 0.25f * l), k * 0.13f, 3, 6, [30, 16, 0, 0], Growing(Geo.Rgb(0x2A2420), Geo.Rgb(0x857158), 7, 0.5f), 1);
             }
-            if (m.Ears > 0.02f) yield return Ear(h);
+            if (m.Ears > 0) yield return Ear(h);
             // Claws.
             float claw = m.Claw;
             for (int i = 0; i <= Fingers; i++)

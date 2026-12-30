@@ -43,9 +43,32 @@ dotnet run --project src/BadMonsters.Cli -c Release -- make hauler --seed 7 --bu
 
 `badmonsters help` lists the rest: pictures, film strips of a movement (`film`), a check of all movements (`check`), texture templates, and how well a painted texture fits after a slider moved.
 
+## Sliders
+
+Each family has sliders that sculpt it: height, bulk, trunk, jaws, light, skin, colours. Next to them every monster has sliders for its **single parts**, 9 to 26 of them, depending on what it is made of:
+
+- *Thickness of parts*: all limbs together, or upper arms, forearms, thighs, calves, fingers, neck, tail, feelers, wings, tentacles, single pairs of legs...
+- *Length of parts*: the same parts, longer or shorter.
+- *Size of parts*: chest, waist, hips, head, jaw, hands, feet, claws, shears, back plates, tail blades... and the left or the right arm alone.
+
+`badmonsters list` names them all, for example `make stalker --forearm-long 1 --leftarm-size 0.7`. At 1 a part is 1.7 times thicker, 1.4 times longer or 1.5 times larger. The height slider means the monster before its parts were changed, so longer legs make it taller.
+
+**No slider has an end.** From -1 to 1 it is known to look right. Beyond that anything may happen, and is allowed to. In the app, let go of a handle at the end and the slider gets longer, or type any number beside it. Numbers past the usual ends are shown in yellow. *This monster* then lists the movements that no longer hold, and why is written under the movement itself. Only the height has a floor, 0.05 m.
+
+*Surprise me* stays between the usual ends and also changes up to four single parts.
+
+## Fur
+
+Any monster can wear fur, but none does until its *Fur* slider is raised above 0. It is made of strips of hair (cards) that grow on the finished skin, take their colour from it and move with its bones. They keep off eyes, mouths, wings, lamps and bare or raw skin.
+
+- For all of it: amount, length, width, how far it stands up, how tangled it is, and its colour.
+- For each part (head, neck, chest, trunk, upper arms, forearms, thighs, tail...): how much, where -1 is none, and how long.
+
+At 1 it costs 1900 to 3600 triangles more on the closest level, about 450 to 800 and 140 to 250 on the next two, none on the farthest, and one draw call. In the file it is a second part of the same meshes `LOD0` to `LOD2`, with a material `Fur`: cut out (`MASK`), seen from both sides, one small picture of pale hair that is multiplied with the colour of the vertices (`COLOR_0`). A game has to respect vertex colours, or all fur turns out pale. The strips are stiff: they follow their bone, but do not swing. A colour picture of your own does not change the fur.
+
 ## What a file holds
 
-- `name.glb`: metres, right-handed, +Y up, facing +Z, origin on the ground between the feet. One skeleton (39 bones for hauler, glutton and stalker; 24, 19, 43 and 49 for tripod, gaper, drifter and lasher; 54, 44 and 48 for dreamer, brood and thicket; 49 for the wailer, 6 of them for its hair; 25 for the mauler; 33 for the skitter, 44 for the slinger, 30 for the scorcher, 31 for the brute, 29 for the moths; none turned at rest, at most 4 per vertex) and four meshes `LOD0` to `LOD3`, each with `maxDistance` in metres in its `extras`. One material and so one draw call, or one material per slot (`Skin`, `Eyes`, `Teeth`, `Claws`, `Horn`, `Chitin`) with `--separate`. No glTF extensions.
+- `name.glb`: metres, right-handed, +Y up, facing +Z, origin on the ground between the feet. One skeleton (39 bones for hauler, glutton and stalker; 24, 19, 43 and 49 for tripod, gaper, drifter and lasher; 54, 44 and 48 for dreamer, brood and thicket; 49 for the wailer, 6 of them for its hair; 25 for the mauler; 33 for the skitter, 44 for the slinger, 30 for the scorcher, 31 for the brute, 29 for the moths; none turned at rest, at most 4 per vertex) and four meshes `LOD0` to `LOD3`, each with `maxDistance` in metres in its `extras`. One material and so one draw call, or one material per slot (`Skin`, `Eyes`, `Teeth`, `Claws`, `Horn`, `Chitin`) with `--separate`. Fur adds one more. No glTF extensions.
 - The movements, listed below. They stay in place; names of loops end in `-loop`. In the `extras` of each animation:
   - `loop`, and `speed` in metres per second at which the feet do not slide (for the drifter and the moths, whose feet never touch the ground, simply how fast they fly)
   - `heading` where it walks: 0 ahead, 90 to its left, 180 back
@@ -107,12 +130,16 @@ The drifter's origin is on the ground below it; its lowest point hangs about 0.3
 
 At their usual size. Speeds and times follow height: a giant is faster over the ground but swings its legs slower. `badmonsters check` measures sliding, parts under the ground and sudden turns. At the usual shape no foot slides more than 3 mm and nothing goes more than 1.2 cm under the ground, except the claws of the drifter with up to 4 cm and the branches of a dead thicket with 2.4 cm. With the longest legs a dying lasher pushes a knee 12 cm into the ground as it falls. With the shortest legs a leaping or eating mauler goes 6 to 8 cm deep. With several sliders at their ends, parts of a body can sink about 6 cm, and at 9 m tall a dead one about 13 cm. The claws of a 9 m drifter go about 10 cm deep. With very short arms the hauler and the stalker sprint and sneak on two legs.
 
+Single parts from -1 to 1, one at a time (looked at in `Idle`, `Walk`, `Run`, `Attack`, `Sleep` and `Death`): walking holds, but for 4 cm of a mauler's elbow when its right arm is small, and so does most of the rest. What does not is mostly the run of the hauler, the mauler or the thicket when their legs or arms are no longer of one length, a few deaths, and the slinger's feet, which slide 2 to 9 cm while it stands or strikes when its legs are of other lengths. Many parts at once or far past the ends break more.
+
 ## Painting your own
 
 Every take has **one** texture layout. All its levels, seeds and slider positions share it, so a painted texture always lands on the right places. How well it *fits* was measured with `badmonsters fit`, here for the brutes:
 
 - One slider at either end: the skin under the painting is at most 1.18 times longer or shorter than on the design (90 % of the skin), and eyes, knees and navel lie at most 4 cm from where they were painted.
 - All sliders at their ends at once: up to 1.34 times and 6 cm. Skin still looks fine, but a tattoo or a painted eye would show it.
+- Sizes of single parts are put on after the texture, so a painting stretches with them and never moves.
+- Sliders far past their ends can shift eyes and mouths under a painting. The app says so.
 - Height changes only size, except that giants get thicker limbs and smaller heads.
 - Between takes nothing fits: each needs a painting of its own.
 - Aliens with all sliders at their ends: up to 1.34 times and 7 cm (the lasher: 1.23 times and 3 cm). Old ones: up to 1.52 times and 9 cm. The wailer: up to 1.23 times and 2 cm. The mauler: up to 1.27 times and 5 cm. The skitter is made of some eighty small pieces. Each keeps its place in the texture, but `fit` only measures the first one, the underside of its breast: up to 1.24 times. The same goes for the other bugs.
@@ -130,7 +157,8 @@ Limits worth knowing: about 0.2 % of the texture is claimed by two places (in th
    The wailer is built by the brute's maker and rig with parts of its own (`BruteMaker.Gaunt.cs`, `BruteMoves.Gaunt.cs`); its hair swings by itself (`HairSwing.cs`).
    Bugs (`BugMaker.cs`) have no skin that stretches: each plate and each piece of a leg is a closed hull on one bone, and they overlap at the joints. Their last level is a simple body of its own (`Far`), because twenty plates of four triangles each would fall apart. The scales of the armored kinds (`BugMaker.Armour.cs`) are cut from flat faces, and each lies on the shell below it, so they follow every slider.
    Wings are the exception: two thin sheets, one for each side, that bend over two bones. Their shapes are laid out flat: `Fan` in `Membrane.cs` for the moth, `Sail` in `Leather.cs` for the bat.
-6. **Movement** (`Bodies/BruteMoves*.cs`, `Bodies/BruteRig.cs`, `Clip.cs`): a clip is written as where the feet and hands are planted and how the body leans. Legs and arms are solved from that, so it works for every slider position. Aliens, old ones, beasts and bugs have a rig of their own (`Bodies/AlienRig.cs`, `Bodies/AlienMoves*.cs`): any number of legs, and chains (tails, fins, feelers, tentacles) that hang on the body like things with weight, so they come late, swing on and lie down on the ground by themselves.
+6. **Proportions** (`Proportions.cs`): sizes of single parts stretch the finished skin and skeleton along the bones, and set the feet back on the ground. Which sliders a take has follows from the names of its bones, so a new monster gets them for nothing.
+7. **Movement** (`Bodies/BruteMoves*.cs`, `Bodies/BruteRig.cs`, `Clip.cs`): a clip is written as where the feet and hands are planted and how the body leans. Legs and arms are solved from that, so it works for every slider position. Aliens, old ones, beasts and bugs have a rig of their own (`Bodies/AlienRig.cs`, `Bodies/AlienMoves*.cs`): any number of legs, and chains (tails, fins, feelers, tentacles) that hang on the body like things with weight, so they come late, swing on and lie down on the ground by themselves.
 
 A new family is a class that derives from `Body`. It returns a `Sculpture` (parts, skeleton, zones) and its clips. Nothing outside `Bodies/` knows about legs.
 

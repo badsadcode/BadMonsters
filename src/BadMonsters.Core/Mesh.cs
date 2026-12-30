@@ -51,4 +51,6 @@ public struct Vertex
     public Vector2 Uv;
     public Vector4 Weights;
     public ushort Bone0, Bone1, Bone2, Bone3;
+    /// <summary>Only for fur, and linear: the colour that its picture of pale hair is multiplied with.</summary>
+    public Vector3 Color;
 }

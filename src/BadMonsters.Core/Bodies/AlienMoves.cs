@@ -26,6 +26,8 @@ internal sealed partial class AlienMoves
     private readonly float _scale, _slow;
     /// <summary>Short legs take shorter steps.</summary>
     private readonly float _stride = 1;
+    /// <summary>A body on longer legs has farther to go to lie down.</summary>
+    private readonly float _higher = 1;
     private readonly Stance _ready;
 
     public AlienMoves(Recipe recipe, Sculpture body, Level skin)
@@ -65,19 +67,30 @@ internal sealed partial class AlienMoves
                 [.. sides.Select(s => new AlienRig.Chain("feeler" + s, Row("Feeler", 4, s), 2.2f, 0.5f))], [("Mouth", ["HookA", "HookB", "HookC"])]),
         };
         _ready = _rig.Rest;
-        if (_take is "dreamer" or "brood" or "thicket") _stride = MathF.Min(1, _rig.Reach(_rig.Legs[0]) / (_take switch { "dreamer" => 1.14f, "brood" => 1.72f, _ => 1.23f }));
+        // How much longer the legs are than sculpted, and how much higher they carry the body.
+        float longer = body.Modelled is null || _rig.Legs.Count == 0 ? 1 : _rig.Reach(_rig.Legs[^1]) / Modelled(body.Modelled, _rig, _rig.Legs[^1]);
+        if (body.Modelled is { } before && _take != "moth" && _take != "drifter") _higher = body.Skeleton.Bones[_rig.Mover].Joint.Y / MathF.Max(0.01f, before.Skeleton.Bones[_rig.Mover].Joint.Y);
+        if (_take is "dreamer" or "brood" or "thicket") _stride = MathF.Min(1, _rig.Reach(_rig.Legs[0]) / longer / (_take switch { "dreamer" => 1.14f, "brood" => 1.72f, _ => 1.23f }));
         if (_take == "lasher")
         {
             (_ready["armL.Free"], _ready["armR.Free"]) = (1, 1);
-            _stride = MathF.Min(1, _rig.Reach("legL") / LasherLeg);
+            _stride = MathF.Min(1, _rig.Reach("legL") / longer / LasherLeg);
         }
-        if (_take == "mauler") _stride = MathF.Min(1, _rig.Reach("legL") / MaulerLeg);
-        if (_take == "skitter") _stride = MathF.Min(1, _rig.Reach("legML") / 1.345f);
-        if (_take == "slinger") _stride = MathF.Min(1, _rig.Reach("legML") / SlingerLeg);
-        if (_take == "scorcher") _stride = MathF.Min(1, _rig.Reach("legML") / ScorcherLeg);
-        if (_take == "brute") _stride = MathF.Min(1, _rig.Reach("legML") / BruteBugLeg);
+        if (_take == "mauler") _stride = MathF.Min(1, _rig.Reach("legL") / longer / MaulerLeg);
+        if (_take == "skitter") _stride = MathF.Min(1, _rig.Reach("legML") / longer / 1.345f);
+        if (_take == "slinger") _stride = MathF.Min(1, _rig.Reach("legML") / longer / SlingerLeg);
+        if (_take == "scorcher") _stride = MathF.Min(1, _rig.Reach("legML") / longer / ScorcherLeg);
+        if (_take == "brute") _stride = MathF.Min(1, _rig.Reach("legML") / longer / BruteBugLeg);
+        _stride *= longer;
         if (_take == "gaper") _ready["Y"] = -0.10f;
         if (_take == "dreamer") _ready["Y"] = -0.04f;
+    }
+
+    private static float Modelled(Sculpture body, AlienRig rig, string leg)
+    {
+        var bones = body.Skeleton.Bones;
+        int foot = rig.Foot(leg), lower = bones[foot].Parent, upper = bones[lower].Parent;
+        return Vector3.Distance(bones[upper].Joint, bones[lower].Joint) + Vector3.Distance(bones[lower].Joint, bones[foot].Joint);
     }
 
     public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => MaulerMoves(), "skitter" => SkitterMoves(), "slinger" => SlingerMoves(), "scorcher" => ScorcherMoves(), "brute" => BruteBugMoves(), "moth" => MothMoves(), "drifter" => DrifterMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
@@ -89,13 +102,15 @@ internal sealed partial class AlienMoves
         int count = Math.Max(2, (int)MathF.Round(seconds * _slow * 30) + (loop ? 0 : 1));
         float Time(int i) => i / (float)(loop ? count : count - 1);
         var stances = Enumerable.Range(0, count).Select(i => at(Time(i))).ToArray();
+        if (_higher != 1 && _take is not ("lasher" or "mauler") && !(_take == "slinger" && _stride < 1)) foreach (var s in stances) if (s["Y"] < 0) s["Y"] *= _higher;
         if (_take == "lasher") foreach (var s in stances) FitLasher(s);
         if (_take == "mauler") foreach (var s in stances) FitMauler(s);
         if (_take == "slinger" && _stride < 1) foreach (var s in stances) FitSlinger(s);
         // A belly that hangs so low, or a shovel, would go through the ground with short legs.
+        bool lying = grounded;
         if (_take is "scorcher" or "brute") grounded = true;
         int[][] down = [.. stances.Select((s, i) => planted(Time(i), s).ToArray())];
-        var frames = _rig.Solve(stances, loop, grounded, travel + wind, seconds / (loop ? count : count - 1)).Select(f => f with { Shift = f.Shift * _scale }).ToArray();
+        var frames = _rig.Solve(stances, loop, grounded, travel + wind, seconds / (loop ? count : count - 1), lying).Select(f => f with { Shift = f.Shift * _scale }).ToArray();
         return new(name, loop, seconds * _slow, travel.Length() * _scale / _slow, contact * _slow, _rig.Mover, frames, down) { Heading = travel == default ? 0 : MathF.Round(MathF.Atan2(travel.X, travel.Z) * 180 / MathF.PI) is var way && way <= -180 ? 180 : way };
     }
 

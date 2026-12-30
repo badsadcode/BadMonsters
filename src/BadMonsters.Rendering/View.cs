@@ -8,6 +8,8 @@ public sealed record Thing(Level Level, Textures? Textures, Matrix4x4 Place, Vec
 {
     /// <summary>What each bone does, or nothing for a thing at rest.</summary>
     public Matrix4x4[]? Bones { get; init; }
+    /// <summary>Its strips of hair, if it has any this close.</summary>
+    public Level? Fur { get; init; }
 
     /// <summary>A monster in the middle of a movement.</summary>
     public static Thing Of(Monster m, int level, Clip clip, float seconds, Vector3 at = default)
@@ -18,7 +20,7 @@ public sealed record Thing(Level Level, Textures? Textures, Matrix4x4 Place, Vec
         foreach (var v in m.Levels[^1].Vertices) { var p = Posed.Skin(v, bones); (min, max) = (Vector3.Min(min, p), Vector3.Max(max, p)); }
         return Of(m, level, at) with { Bones = bones, Min = min + at, Max = max + at };
     }
-    public static Thing Of(Monster m, int level, Vector3 at = default) => new(m.Levels[Math.Min(level, m.Levels.Count - 1)], m.Textures, Matrix4x4.CreateTranslation(at), m.Bounds.Min + at, m.Bounds.Max + at);
+    public static Thing Of(Monster m, int level, Vector3 at = default) => new(m.Levels[Math.Min(level, m.Levels.Count - 1)], m.Textures, Matrix4x4.CreateTranslation(at), m.Bounds.Min + at, m.Bounds.Max + at) { Fur = level < m.Fur.Count ? m.Fur[level] : null };
 }
 
 public enum ViewMode { Textured, Clay, Wireframe, Checker }

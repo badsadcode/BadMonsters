@@ -1,18 +1,28 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using BadMonsters.Core;
 using Slider = Avalonia.Controls.Slider;
 
 namespace BadMonsters.App;
 
-/// <summary>A row for each slider of the body, made from its description. A click on a label puts it back.</summary>
+/// <summary>
+/// A row for each slider of the take, made from its description. A click on a label puts it back. No slider has a hard end: whoever
+/// lets go of the handle at the end gets a longer slider, and any number can be typed.
+/// </summary>
 public sealed class ParameterPanel : StackPanel
 {
-    private readonly Dictionary<string, (Slider Slider, TextBlock Value, Button Label)> _rows = [];
+    private sealed record Row(Core.Slider About, Slider Slider, TextBox Value, Button Label);
+
+    private readonly Dictionary<string, Row> _rows = [];
+    /// <summary>The groups of single parts are many, so they are folded up until somebody opens them.</summary>
+    private readonly HashSet<string> _open = [];
     private EditorSession _session = null!;
-    private string _body = "";
+    private string _take = "";
     private bool _updating;
 
     public void Bind(EditorSession session) { _session = session; session.RecipeChanged += Update; }
@@ -21,41 +31,98 @@ public sealed class ParameterPanel : StackPanel
     {
         var r = _session.Recipe;
         _updating = true;
-        if (_body != r.Body) Build(r.Family);
-        foreach (var (key, (slider, value, label)) in _rows)
+        if (_take != r.Body + "/" + r.Take) Build(r);
+        foreach (var (key, row) in _rows)
         {
-            slider.Value = r[key];
-            value.Text = key == Body.Height ? $"{r[key]:0.0} m" : $"{r[key]:0.00}";
-            label.Opacity = r.Values.ContainsKey(key) ? 1 : 0.75;
-            label.IsEnabled = r.Values.ContainsKey(key);
+            float v = r[key];
+            var s = row.About;
+            if (v < row.Slider.Minimum) row.Slider.Minimum = v;
+            if (v > row.Slider.Maximum) row.Slider.Maximum = v;
+            row.Slider.Value = v;
+            if (!row.Value.IsFocused) Write(row, v);
+            row.Value.Classes.Set("beyond", v < s.Min || v > s.Max);
+            row.Label.Opacity = r.Values.ContainsKey(key) ? 1 : 0.75;
+            row.Label.IsEnabled = r.Values.ContainsKey(key);
         }
         _updating = false;
     }
 
-    private void Build(Body body)
+    private static void Write(Row row, float v) => row.Value.Text = row.About.Key == Body.Height ? v.ToString(v < 1 ? "0.00" : "0.0", CultureInfo.InvariantCulture) + " m" : v.ToString("0.00", CultureInfo.InvariantCulture);
+
+    private void Build(Recipe recipe)
     {
-        _body = body.Id;
+        _take = recipe.Body + "/" + recipe.Take;
         Children.Clear();
         _rows.Clear();
-        foreach (var group in body.Sliders.GroupBy(s => s.Group))
+        foreach (var group in recipe.Family.SlidersOf(recipe.Take).GroupBy(s => s.Group))
         {
-            Children.Add(new TextBlock { Text = group.Key, Classes = { "group" } });
-            foreach (var s in group)
+            var rows = new StackPanel();
+            if (Proportions.IsPart(group.First().Key) || Fur.IsPart(group.First()))
             {
-                var row = new Grid { ColumnDefinitions = new ColumnDefinitions("96,*,48") };
-                var label = new Button { Content = s.Label, Classes = { "small" }, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Left };
-                ToolTip.SetTip(label, (s.Help == "" ? "" : s.Help + ". ") + "Click to put it back");
-                ToolTip.SetShowOnDisabled(label, true);
-                label.Click += (_, _) => _session.Edit("", r => r.With(s.Key, r.Usual(s.Key)));
-                var slider = new Slider { Minimum = s.Min, Maximum = s.Max, SmallChange = (s.Max - s.Min) / 100, LargeChange = (s.Max - s.Min) / 10 };
-                AutomationProperties.SetName(slider, s.Label);
-                slider.ValueChanged += (_, e) => { if (!_updating) _session.Edit(s.Key, r => r.With(s.Key, (float)e.NewValue)); };
-                var value = new TextBlock { Classes = { "muted" }, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-                Grid.SetColumn(slider, 1); Grid.SetColumn(value, 2);
-                row.Children.Add(label); row.Children.Add(slider); row.Children.Add(value);
-                Children.Add(row);
-                _rows[s.Key] = (slider, value, label);
+                string name = group.Key;
+                if (group.Any(s => recipe.Values.ContainsKey(s.Key))) _open.Add(name);
+                var fold = new Button { Classes = { "fold" } };
+                AutomationProperties.SetName(fold, name);
+                void Show() { rows.IsVisible = _open.Contains(name); fold.Content = $"{(rows.IsVisible ? "−" : "+")}  {name} ({group.Count()})"; }
+                fold.Click += (_, _) => { if (!_open.Remove(name)) _open.Add(name); Show(); };
+                Show();
+                Children.Add(fold);
             }
+            else Children.Add(new TextBlock { Text = group.Key, Classes = { "group" } });
+            Children.Add(rows);
+            foreach (var s in group) rows.Children.Add(Make(s));
         }
+    }
+
+    private Grid Make(Core.Slider s)
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("96,*,56") };
+        var label = new Button { Content = s.Label, Classes = { "small" }, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Left };
+        ToolTip.SetTip(label, (s.Help == "" ? "" : s.Help + ". ") + "Click to put it back");
+        ToolTip.SetShowOnDisabled(label, true);
+        var slider = new Slider { Minimum = s.Min, Maximum = s.Max, SmallChange = (s.Max - s.Min) / 100, LargeChange = (s.Max - s.Min) / 10 };
+        AutomationProperties.SetName(slider, s.Label);
+        label.Click += (_, _) =>
+        {
+            _session.Edit("", r => r.With(s.Key, r.Usual(s.Key)));
+            _updating = true;
+            (slider.Minimum, slider.Maximum) = (s.Min, s.Max);
+            _updating = false;
+        };
+        ToolTip.SetTip(slider, "Let go at the end and it gets longer");
+        slider.ValueChanged += (_, e) => { if (!_updating) Set(s, (float)e.NewValue); };
+        slider.AddHandler(PointerReleasedEvent, (_, _) => Lengthen(s, slider), RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true);
+        var value = new TextBox { Classes = { "value" }, VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetName(value, s.Label + " value");
+        ToolTip.SetTip(value, "Type any number, also past the ends");
+        var row = new Row(s, slider, value, label);
+        value.GotFocus += (_, _) => value.SelectAll();
+        value.LostFocus += (_, _) => Read(row);
+        value.KeyDown += (_, e) => { if (e.Key is Key.Enter or Key.Escape) { if (e.Key == Key.Escape) Write(row, _session.Recipe[s.Key]); Read(row); value.SelectAll(); e.Handled = true; } };
+        Grid.SetColumn(slider, 1); Grid.SetColumn(value, 2);
+        grid.Children.Add(label); grid.Children.Add(slider); grid.Children.Add(value);
+        _rows[s.Key] = row;
+        return grid;
+    }
+
+    private void Set(Core.Slider s, float value) => _session.Edit(s.Key, r => r.With(s.Key, s.Key == Body.Height ? MathF.Max(Recipe.Smallest, value) : value));
+
+    /// <summary>Twice as far on that side. What starts at nothing, like dirt, has no less.</summary>
+    private void Lengthen(Core.Slider s, Slider slider)
+    {
+        _updating = true;
+        double range = slider.Maximum - slider.Minimum;
+        if (slider.Value >= slider.Maximum - range * 0.002) slider.Maximum += s.Max - s.Usual;
+        else if (s.Min < 0 && slider.Value <= slider.Minimum + range * 0.002) slider.Minimum -= s.Usual - s.Min;
+        _updating = false;
+    }
+
+    private void Read(Row row)
+    {
+        string text = (row.Value.Text ?? "").Replace("m", "").Replace(',', '.').Trim();
+        float now = _session.Recipe[row.About.Key];
+        // What is shown is rounded; leaving the box without a change must not change the monster.
+        if (float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) && float.IsFinite(v) && MathF.Abs(v - now) > 0.006f) Set(row.About, v);
+        Write(row, _session.Recipe[row.About.Key]);
     }
 }

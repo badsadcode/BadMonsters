@@ -1,6 +1,9 @@
 namespace BadMonsters.Core;
 
-/// <summary>One thing that can be changed. In the middle, at <paramref name="Usual"/>, a take looks as it was designed.</summary>
+/// <summary>
+/// One thing that can be changed. In the middle, at <paramref name="Usual"/>, a take looks as it was designed. From Min to Max it is
+/// known to look right. Beyond that anything may happen, and is allowed to.
+/// </summary>
 /// <param name="Fits">False for sliders that only change textures, or true if they move the body under them.</param>
 public sealed record Slider(string Key, string Label, string Group, float Min, float Max, float Usual, string Help = "", bool Shape = true);
 
@@ -22,7 +25,9 @@ public abstract class Body
     public abstract Moves Move(Recipe recipe, Sculpture body, Level skin);
 
     public Take Take(string id) => Takes.FirstOrDefault(t => t.Id == id) ?? throw new FormatException($"There is no {Id} '{id}'. There are: {string.Join(", ", Takes.Select(t => t.Id))}.");
-    public Slider Slider(string key) => Sliders.FirstOrDefault(s => s.Key == key) ?? throw new FormatException($"A {Id} has no slider '{key}'. It has: {string.Join(", ", Sliders.Select(s => s.Key))}.");
+    /// <summary>All that can be changed on a take: what its family sculpts, and the sizes of the parts it has.</summary>
+    public IReadOnlyList<Slider> SlidersOf(string take) => [.. Sliders, .. Proportions.Of(this, take), .. Fur.Of(this, take)];
+    public Slider Slider(string take, string key) => Sliders.FirstOrDefault(s => s.Key == key) ?? (Fur.IsFur(key) ? Fur.Of(this, take) : Proportions.Of(this, take)).FirstOrDefault(s => s.Key == key) ?? throw new FormatException($"A {take} has no slider '{key}'. It has: {string.Join(", ", SlidersOf(take).Select(s => s.Key))}.");
 
     public static IReadOnlyList<Body> All { get; } = [new Bodies.Brute(), new Bodies.Alien(), new Bodies.Old(), new Bodies.Ghoul(), new Bodies.Beast(), new Bodies.Bug()];
     public static Body Get(string id) => All.FirstOrDefault(b => b.Id == id) ?? throw new FormatException($"There is no body '{id}'. There are: {string.Join(", ", All.Select(b => b.Id))}.");

@@ -49,6 +49,8 @@ internal sealed class AlienRig
     private readonly Dictionary<int, (string Group, Vector3 Axis)> _openers = [];
     private readonly Dictionary<string, int> _names = [];
     private readonly int[] _swells;
+    /// <summary>Single parts have other sizes than sculpted, so more has to give way than the movements were written for.</summary>
+    private readonly bool _resized;
 
     public int Mover { get; }
     public IReadOnlyList<string> Legs { get; }
@@ -56,6 +58,7 @@ internal sealed class AlienRig
     public AlienRig(Sculpture body, Level skin, string mover, (string Name, string[] Bones)[] legs, Chain[] chains, (string Name, string[] Bones)[] openers, string[]? swells = null)
     {
         (_skeleton, _bones, _scale, _skin) = (body.Skeleton, body.Skeleton.Bones, body.Scale, skin.Vertices);
+        _resized = body.Modelled is not null;
         Mover = _skeleton[mover];
         Legs = [.. legs.Select(l => l.Name)];
         foreach (string n in new[] { "X", "Y", "Z", "Pitch", "Yaw", "Roll", "Limp" }) Name(n);
@@ -122,13 +125,17 @@ internal sealed class AlienRig
 
     /// <summary>Solves a whole movement. The stances are changed where the body has to give way.</summary>
     /// <param name="grounded">Also keeps the body out of the ground.</param>
+    /// <param name="lying">It goes down in this movement, so its legs may leave their places.</param>
     /// <param name="travel">Metres per second the ground passes, as wind for whatever trails.</param>
     /// <param name="step">Seconds between two stances.</param>
-    public Frame[] Solve(Stance[] stances, bool loop, bool grounded, Vector3 travel, float step)
+    public Frame[] Solve(Stance[] stances, bool loop, bool grounded, Vector3 travel, float step, bool lying)
     {
         var drop = BruteRig.Soften([.. stances.Select(TooFar)], loop);
         for (int i = 0; i < stances.Length; i++) stances[i]["Y"] -= drop[i];
-        foreach (var s in stances) Lift(s, grounded);
+        if (_resized) { var rise = BruteRig.Soften([.. stances.Select(TooNear)], loop); for (int i = 0; i < stances.Length; i++) stances[i]["Y"] += rise[i]; }
+        foreach (var s in stances) Lift(s, grounded || _resized, lying);
+        // Feet that hold their place matter more than a belly that touches the ground.
+        if (_resized && !lying) foreach (var s in stances) s["Y"] -= TooFar(s);
         var frames = stances.Select(Pose).ToArray();
         Swing(stances, frames, loop, travel, step);
         for (int i = 1; i < frames.Length; i++) for (int b = 0; b < frames[i].Turns.Length; b++)
@@ -165,8 +172,14 @@ internal sealed class AlienRig
         return need;
     }
 
+    private float TooNear(Stance s)
+    {
+        var posed = new Posed(_skeleton, Pose(s), Mover);
+        return _legs.Where(l => s[l.Name + ".Free"] <= 0.5f).Select(l => l.Reach.TooNear(posed.Joints[l.Root], FootOf(s, l).At)).DefaultIfEmpty(0).Max();
+    }
+
     /// <summary>Pushes feet and a sinking body out of the ground, each for itself.</summary>
-    private void Lift(Stance s, bool grounded)
+    private void Lift(Stance s, bool grounded, bool lying)
     {
         int parts = _legs.Length + 1;
         float[] lifted = new float[parts], low = new float[parts];
@@ -178,7 +191,9 @@ internal sealed class AlienRig
             for (int i = 0; i < _skin.Length; i++)
             {
                 int part = _part[i];
-                if (part <= -2 && s[_legs[-2 - part].Name + ".Free"] > 0.5f) part = 0;
+                if (part <= -2 && s[_legs[-2 - part].Name + ".Free"] > 0.5f || part <= -2 && _resized && _bones[(int)_skin[i].Bone0].Parent != _legs[-2 - part].Root) part = 0;
+                // The lower half of a leg that lies down is lifted by its foot.
+                else if (part <= -2 && _resized && lying) part = -1 - part;
                 if (part >= 0) low[part] = MathF.Min(low[part], Posed.Skin(_skin[i], matrices).Y / _scale);
             }
             float moved = 0;

@@ -117,6 +117,13 @@ public readonly struct Reach
         _normal = Vector3.Cross(along, _pole);
     }
 
+    /// <summary>How much higher the root has to be for a foot that is too near: of two bones of unlike length the shorter cannot fold the longer away.</summary>
+    public float TooNear(Vector3 root, Vector3 end)
+    {
+        float least = MathF.Abs(_upper.Length() - _lower.Length()) + 0.03f, flat = new Vector2(root.X - end.X, root.Z - end.Z).Length();
+        return MathF.Max(0, MathF.Sqrt(MathF.Max(0, least * least - flat * flat)) - (root.Y - end.Y));
+    }
+
     /// <summary>How both bones have to be turned in the world. What is out of reach is reached for with a nearly straight limb.</summary>
     /// <param name="body">Turns the side to which the middle joint bends.</param>
     public (Quaternion Upper, Quaternion Lower) Solve(Vector3 root, Vector3 end, Quaternion body)
@@ -189,6 +196,27 @@ public static class Motion
     /// <param name="Jump">Largest turn of a bone within a thirtieth of a second, in degrees.</param>
     /// <param name="Digger">The bone whose skin goes deepest.</param>
     public readonly record struct Result(float Slide, float Below, float Jump, string Jumper, string Digger = "", string Slider = "");
+
+    /// <summary>The movements that an eye would call broken, and why. Pushed far enough, some proportions leave nothing to stand on.</summary>
+    public static IReadOnlyList<(string Name, string Why)> Trouble(Monster m, Func<bool>? stop = null)
+    {
+        // A giant may be off by more than a dwarf.
+        float size = m.Sculpture.Scale;
+        var found = new List<(string, string)>();
+        foreach (string name in m.Moves.Names)
+        {
+            if (stop?.Invoke() == true) break;
+            var c = m.Moves.Find(name)!;
+            var q = Check(m, c);
+            var why = new List<string>();
+            if (q.Slide > 0.02f * size) why.Add($"its feet slide {q.Slide * 100:0} cm");
+            if (q.Below > 0.05f * size) why.Add($"it sinks {q.Below * 100:0} cm into the ground");
+            if (q.Jump > 100) why.Add("a limb jerks");
+            if (c.Name.StartsWith("Death") && Rest(m, c).First().Height > 0.05f * size) why.Add($"it ends up {Rest(m, c).First().Height * 100:0} cm above the ground");
+            if (why.Count > 0) found.Add((name, string.Join(" and ", why)));
+        }
+        return found;
+    }
 
     /// <summary>How high the lowest point of each part is in the last frame, in metres: tells what a fallen body lies on.</summary>
     public static IEnumerable<(string Bone, float Height)> Rest(Monster m, Clip c)

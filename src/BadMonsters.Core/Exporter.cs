@@ -36,6 +36,8 @@ public static class Exporter
         var materials = separate ? slots.ToDictionary(s => s, s => glb.Material(s.ToString(), textures)) : [];
         int all = separate ? 0 : glb.Material("Monster", textures);
 
+        int fur = monster.Fur.Count > 0 ? glb.Fur(glb.Texture("fur", Fur.Picture.ToPng(true))) : 0;
+
         float scale = monster.Sculpture.Scale;
         var bones = monster.Sculpture.Skeleton.Bones;
         var about = new JsonObject { ["recipe"] = JsonNode.Parse(monster.Recipe.ToJson()), ["slots"] = new JsonArray([.. slots.Select(s => (JsonNode)s.ToString())]) };
@@ -53,7 +55,7 @@ public static class Exporter
         {
             var level = monster.Levels[l];
             var primitives = separate ? level.Runs.Select(r => (level.Indices[r.First..(r.First + r.Count)], materials[r.Slot])) : [(level.Indices, all)];
-            glb.Node($"LOD{l}", root, mesh: glb.Mesh($"{name}_LOD{l}", level.Vertices, primitives), skin: skin, extras: new JsonObject { ["maxDistance"] = MathF.Round(level.Until, 1) });
+            glb.Node($"LOD{l}", root, mesh: glb.Mesh($"{name}_LOD{l}", level.Vertices, primitives, l < monster.Fur.Count ? (monster.Fur[l], fur) : null), skin: skin, extras: new JsonObject { ["maxDistance"] = MathF.Round(level.Until, 1) });
         }
         // Bones that change their size in any clip have it written in all, so none stays small when a game breaks one off.
         int[] swelling = [.. Enumerable.Range(0, nodes.Length).Where(b => monster.Clips.Any(c => c.Frames.Any(f => f.Sizes is { } s && s[b] != 1)))];

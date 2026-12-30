@@ -4,15 +4,15 @@ internal static class Shaders
 {
     public const string Vertex = """
         layout(location=0) in vec3 aPosition; layout(location=1) in vec3 aNormal; layout(location=2) in vec4 aTangent; layout(location=3) in vec2 aUv;
-        layout(location=4) in vec4 aWeights; layout(location=5) in uvec4 aBones;
+        layout(location=4) in vec4 aWeights; layout(location=5) in uvec4 aBones; layout(location=6) in vec3 aColor;
         uniform mat4 uBones[64]; uniform int uPosed;
         uniform mat4 uViewProjection; uniform mat4 uModel;
-        out vec3 vWorld; out vec3 vNormal; out vec4 vTangent; out vec2 vUv;
+        out vec3 vWorld; out vec3 vNormal; out vec4 vTangent; out vec2 vUv; out vec3 vColor;
         void main() {
             mat4 model = uModel;
             if (uPosed == 1) model = uModel * (uBones[aBones.x] * aWeights.x + uBones[aBones.y] * aWeights.y + uBones[aBones.z] * aWeights.z + uBones[aBones.w] * aWeights.w);
             vec4 world = model * vec4(aPosition, 1.0);
-            vWorld = world.xyz; vNormal = mat3(model) * aNormal; vTangent = vec4(mat3(model) * aTangent.xyz, aTangent.w); vUv = aUv;
+            vWorld = world.xyz; vNormal = mat3(model) * aNormal; vTangent = vec4(mat3(model) * aTangent.xyz, aTangent.w); vUv = aUv; vColor = aColor;
             gl_Position = uViewProjection * world;
         }
         """;
@@ -35,7 +35,7 @@ internal static class Shaders
     /// <summary>A plain glTF material, so that the picture promises nothing a game engine does not keep.</summary>
     public const string Fragment = Common + """
 
-        uniform sampler2D uColor; uniform sampler2D uNormal; uniform sampler2D uSurface; uniform sampler2D uGlow; uniform int uGlows; uniform float uDay; uniform int uMode; uniform vec3 uTint;
+        uniform sampler2D uColor; uniform sampler2D uNormal; uniform sampler2D uSurface; uniform sampler2D uGlow; uniform int uGlows; uniform float uDay; uniform int uMode; uniform vec3 uTint; uniform int uFur; in vec3 vColor;
         float ggx(float nh, float a) { float a2 = a * a, q = nh * nh * (a2 - 1.0) + 1.0; return a2 / (3.1416 * q * q); }
         void main() {
             if (uMode == 1) { oColor = vec4(uTint, 1.0); return; }
@@ -52,6 +52,13 @@ internal static class Shaders
                 vec2 big = floor(vUv * 8.0);
                 base = mix(vec3(0.75), 0.25 + 0.6 * fract(vec3(big.x * 0.37 + big.y * 0.11, big.y * 0.29 + big.x * 0.53, big.x * 0.71 + big.y * 0.43)), k);
             }
+            float alpha = 1.0;
+            if (uFur > 0) {
+                vec4 hair = texture(uColor, vUv);
+                alpha = clamp((hair.a - 0.4) / max(fwidth(hair.a), 0.001) + 0.5, 0.0, 1.0);
+                if (alpha < 0.05) discard;
+                rough = 0.75; base = uFur == 1 ? hair.rgb * vColor : uTint * hair.rgb * 1.6;
+            }
             float lit = shadow(vWorld, smoothN), sun = max(dot(n, uSun), 0.0) * lit;
             vec3 back = normalize(vec3(0.75, 0.35, -0.65)); float rim = max(dot(n, back), 0.0);
             vec3 ambient = mix(vec3(0.17, 0.15, 0.135), vec3(0.42, 0.46, 0.52), n.y * 0.5 + 0.5) * open;
@@ -66,11 +73,11 @@ internal static class Shaders
             light += mix(vec3(0.2, 0.18, 0.16), vec3(0.9, 1.0, 1.15), smoothstep(-0.2, 0.8, ray.y)) * grazing * (1.0 - rough * 0.7) * open * horizon * horizon;
             light *= uDay;
             if (uGlows == 1 && (uMode == 0 || uMode == 4)) light += texture(uGlow, vUv).rgb;
-            oColor = vec4(finish(light), 1.0);
+            oColor = vec4(finish(light), alpha);
         }
         """;
 
-    public const string Depth = "void main() {}";
+    public const string Depth = "in vec2 vUv; uniform sampler2D uColor; uniform int uFur; void main() { if (uFur > 0 && texture(uColor, vUv).a < 0.4) discard; }";
 
     public const string Ground = Common + """
 
