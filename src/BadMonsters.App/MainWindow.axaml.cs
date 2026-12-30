@@ -16,6 +16,9 @@ public sealed partial class MainWindow : Window
 {
     private readonly EditorSession _session = new();
     private readonly Dictionary<string, Button> _tiles = [];
+    /// <summary>What the list shows of each type: its heading and its tiles.</summary>
+    private readonly List<(string Body, TextBlock Heading, WrapPanel Tiles)> _types = [];
+    private string _shown = "";
     private Core.Image? _paint;
     private bool _updating;
 
@@ -25,6 +28,8 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         ListTakes();
+        TypeList.SelectionChanged += (_, _) => ShowTypes();
+        LeftSide.SizeChanged += (_, e) => TakeScroll.MaxHeight = e.NewSize.Height * 0.42;
         Parameters.Bind(_session);
         _session.RecipeChanged += ShowRecipe;
         _session.MonsterChanged += () => { ShowMonster(); ShowFacts(); };
@@ -93,16 +98,17 @@ public sealed partial class MainWindow : Window
     {
         foreach (var body in Body.All)
         {
-            TakeList.Children.Add(new TextBlock { Text = body.Label, Classes = { "group" }, Margin = new Thickness(3, 10, 0, 3) });
+            var heading = new TextBlock { Text = body.Label, Classes = { "group" }, Margin = new Thickness(3, 6, 0, 3) };
+            TakeList.Children.Add(heading);
             var tiles = new WrapPanel();
             foreach (var t in body.Takes)
             {
                 var content = new StackPanel();
                 // A take without a picture is still listed.
                 var picture = new Uri($"avares://BadMonsters/Assets/{body.Id}_{t.Id}.png");
-                if (AssetLoader.Exists(picture)) content.Children.Add(new Avalonia.Controls.Image { Source = new Bitmap(AssetLoader.Open(picture)), Width = 88, Height = 110 });
+                if (AssetLoader.Exists(picture)) content.Children.Add(new Avalonia.Controls.Image { Source = new Bitmap(AssetLoader.Open(picture)), Width = 84, Height = 105 });
                 content.Children.Add(new TextBlock { Text = t.Label, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1) });
-                var tile = new Button { Classes = { "tile" }, Content = content, Width = 96 };
+                var tile = new Button { Classes = { "tile" }, Content = content, Width = 92 };
                 AutomationProperties.SetName(tile, t.Label);
                 ToolTip.SetTip(tile, t.About);
                 tile.Click += (_, _) => _session.Choose(body, t);
@@ -110,7 +116,21 @@ public sealed partial class MainWindow : Window
                 tiles.Children.Add(tile);
             }
             TakeList.Children.Add(tiles);
+            _types.Add((body.Id, heading, tiles));
         }
+        TypeList.ItemsSource = new[] { $"All types ({_tiles.Count})" }.Concat(Body.All.Select(b => $"{b.Label} ({b.Takes.Count})")).ToArray();
+        TypeList.SelectedIndex = 0;
+    }
+
+    /// <summary>Shows the tiles of the picked type only, or of all.</summary>
+    private void ShowTypes()
+    {
+        for (int i = 0; i < _types.Count; i++)
+        {
+            _types[i].Tiles.IsVisible = TypeList.SelectedIndex <= 0 || TypeList.SelectedIndex == i + 1;
+            _types[i].Heading.IsVisible = TypeList.SelectedIndex <= 0;
+        }
+        TakeScroll.Offset = default;
     }
 
     private void ShowRecipe()
@@ -122,6 +142,17 @@ public sealed partial class MainWindow : Window
         _updating = false;
         (UndoButton.IsEnabled, RedoButton.IsEnabled) = (_session.CanUndo, _session.CanRedo);
         foreach (var (id, tile) in _tiles) tile.Classes.Set("chosen", id == r.Body + "/" + r.Take);
+        ShowChosen(r.Body, r.Body + "/" + r.Take);
+    }
+
+    /// <summary>A monster that comes from a file or from undo may be of a type that is hidden, or be scrolled out of sight.</summary>
+    private void ShowChosen(string body, string id)
+    {
+        if (id == _shown) return;
+        _shown = id;
+        int type = _types.FindIndex(t => t.Body == body) + 1;
+        if (TypeList.SelectedIndex > 0 && TypeList.SelectedIndex != type) TypeList.SelectedIndex = type;
+        if (_tiles.TryGetValue(id, out var tile)) Avalonia.Threading.Dispatcher.UIThread.Post(() => tile.BringIntoView(), Avalonia.Threading.DispatcherPriority.Loaded);
     }
 
     private void ShowMonster()

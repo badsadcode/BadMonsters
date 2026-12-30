@@ -22,7 +22,7 @@ internal sealed partial class AlienMaker
     };
 
     /// <summary>Turns a colour around the wheel without making it lighter or darker.</summary>
-    private static Vector3 Hue(Vector3 c, float degrees)
+    internal static Vector3 Hue(Vector3 c, float degrees)
     {
         var grey = Vector3.Normalize(Vector3.One);
         var turned = Vector3.Transform(c, Quaternion.CreateFromAxisAngle(grey, degrees * MathF.PI / 180));
@@ -36,6 +36,11 @@ internal sealed partial class AlienMaker
         float dark = _recipe["dark"], hue = _recipe["hue"], vivid = _recipe["vivid"];
         var random = Rng.For(_recipe.Seed, "colour");
         if (_recipe.Seed != 1) { dark += random.Signed() * 0.25f; hue += random.Signed() * 14; }
+        return Tinted(c, hue, vivid, dark);
+    }
+    /// <summary>A colour of the design after the colour sliders.</summary>
+    internal static Vector3 Tinted(Vector3 c, float hue, float vivid, float dark)
+    {
         c = Hue(c, hue);
         c = Vector3.Lerp(new(Vector3.Dot(c, new(0.3f, 0.59f, 0.11f))), c, 1 + vivid * 0.7f) * MathF.Pow(1.45f, -dark);
         return Vector3.Clamp(c, new(0.01f), new(0.97f));

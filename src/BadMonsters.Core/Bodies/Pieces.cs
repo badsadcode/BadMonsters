@@ -9,7 +9,7 @@ internal static class Pieces
     public static Vector2[] Around(int sides) => [.. Enumerable.Range(0, sides).Select(i => Round(i * 360f / sides))];
 
     /// <summary>Anything that grows to a point: from its root over a middle point to the tip.</summary>
-    public static Part Spike(string name, Slot slot, string bone, Vector3 root, Vector3 middle, Vector3 tip, float radius, int rows, int sides, int[] budget, IFinish finish, float density, Vector3? wide = null, float thin = 1)
+    public static Part Spike(string name, Slot slot, string bone, Vector3 root, Vector3 middle, Vector3 tip, float radius, int rows, int sides, int[] budget, IFinish finish, float density, Vector3? wide = null, float thin = 1, Func<Vector3, float>? care = null)
     {
         Vector3 On(float t) => Vector3.Lerp(Vector3.Lerp(root, middle, t), Vector3.Lerp(middle, tip, t), t);
         var clay = new Clay();
@@ -36,7 +36,7 @@ internal static class Pieces
             last = ring;
         }
         Close(c, last!, chart, zone);
-        return new() { Name = name, Slot = slot, Skin = clay.Distance, Cage = c, Finish = finish, Budget = budget, Finer = 1, Rounds = 3, Relax = 0.2f, SoftWeights = 0 };
+        return new() { Name = name, Slot = slot, Skin = clay.Distance, Cage = c, Finish = finish, Budget = budget, Finer = 1, Rounds = 3, Relax = 0.2f, SoftWeights = 0, Care = care };
     }
 
     /// <summary>A stiff piece between two joints, thicker at both than in the middle.</summary>

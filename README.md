@@ -3,7 +3,7 @@
 A generator of game-ready monsters. Heavy, simple masses and strong silhouettes, but with believable anatomy, weight and skin.
 C# and .NET 10, Avalonia and OpenGL. It uses no scanned, bought or downloaded models or textures: everything comes from code, a recipe and a seed.
 
-**Now:** five families, twelve monsters, textured and rigged. Each has 32 to 38 movements. Other families come next, see [docs/PLAN.md](docs/PLAN.md).
+**Now:** six families, thirteen monsters, textured and rigged. Each has 32 to 38 movements. Other families come next, see [docs/PLAN.md](docs/PLAN.md).
 
 | Take | | Triangles, close to far |
 |---|---|---|
@@ -19,6 +19,7 @@ C# and .NET 10, Avalonia and OpenGL. It uses no scanned, bought or downloaded mo
 | Thicket | Old one: a dead tree with hooves, mouths in its bark and thorny tentacles for branches | 5940 / 2850 / 1000 / 310 |
 | Wailer | Ghoul: a starved person stretched to 2.5 m, hands at its knees, a mouth that has torn its own cheeks, a few strands of hair | 5830 / 2400 / 940 / 420 |
 | Mauler | Beast: a bear once. Spine through its hump, ribs through its side, a growth with eyes and an arm of its own on its shoulder, a lower jaw that spreads apart | 5040 / 2320 / 940 / 360 |
+| Skitter | Bug: low and flat, six legs with knees above its back, two shears that close from the sides, a glowing lantern on a stalk. Made for swarms | 2750 / 1120 / 400 / 150 |
 
 ## Use
 
@@ -34,7 +35,7 @@ dotnet run --project src/BadMonsters.Cli -c Release -- make hauler --seed 7 --bu
 
 ## What a file holds
 
-- `name.glb`: metres, right-handed, +Y up, facing +Z, origin on the ground between the feet. One skeleton (39 bones for a brute; 24, 19, 43 and 49 for tripod, gaper, drifter and lasher; 54, 44 and 48 for dreamer, brood and thicket; 49 for the wailer, 6 of them for its hair; 25 for the mauler; none turned at rest, at most 4 per vertex) and four meshes `LOD0` to `LOD3`, each with `maxDistance` in metres in its `extras`. One material and so one draw call, or one material per slot (`Skin`, `Eyes`, `Teeth`, `Claws`, `Horn`, `Chitin`) with `--separate`. No glTF extensions.
+- `name.glb`: metres, right-handed, +Y up, facing +Z, origin on the ground between the feet. One skeleton (39 bones for a brute; 24, 19, 43 and 49 for tripod, gaper, drifter and lasher; 54, 44 and 48 for dreamer, brood and thicket; 49 for the wailer, 6 of them for its hair; 25 for the mauler; 33 for the skitter; none turned at rest, at most 4 per vertex) and four meshes `LOD0` to `LOD3`, each with `maxDistance` in metres in its `extras`. One material and so one draw call, or one material per slot (`Skin`, `Eyes`, `Teeth`, `Claws`, `Horn`, `Chitin`) with `--separate`. No glTF extensions.
 - The movements, listed below. They stay in place; names of loops end in `-loop`. In the `extras` of each animation:
   - `loop`, and `speed` in metres per second at which the feet do not slide (for the drifter, which has none, at which its feelers trail)
   - `heading` where it walks: 0 ahead, 90 to its left, 180 back
@@ -53,12 +54,12 @@ The drifter's origin is on the ground below it; its lowest point hangs about 0.3
 | | |
 |---|---|
 | Waiting | `Idle-loop`, `Idle2-loop` (looks around), `Idle3-loop` (its own habit); the thicket also `Pretend-loop` (stands like a dead tree), the dreamer also `Summon-loop`, the wailer and the lasher also `Crouching-loop` (on all fours), the mauler also `Standing-loop` (on its hind legs) and `Dig-loop` |
-| Moving | `Walk-loop`, `Run-loop`, `Sprint-loop`, `Sneak-loop`, `WalkBack-loop`, `WalkLeft-loop`, `WalkRight-loop`, `TurnLeft-loop`, `TurnRight-loop`; the wailer and the lasher also `Crouch` (down on all fours), `Rise` (up again), `Climb-loop` (up a wall); the mauler also `RearUp` (onto its hind legs) and `Drop` (down again) |
+| Moving | `Walk-loop`, `Run-loop`, `Sprint-loop`, `Sneak-loop`, `WalkBack-loop`, `WalkLeft-loop`, `WalkRight-loop`, `TurnLeft-loop`, `TurnRight-loop`; the wailer and the lasher also `Crouch` (down on all fours), `Rise` (up again), `Climb-loop` (up a wall); the mauler also `RearUp` (onto its hind legs) and `Drop` (down again); the skitter also `Drag-loop` (carries somebody off between its shears) |
 | Meeting somebody | `Notice`, `Roar`, `Threaten` |
-| Fighting | `Attack`, `Attack2`, `Attack3`; the hauler also `Throw`, the stalker, the gaper, the wailer, the lasher and the mauler also `Leap`, the mauler also `StandingAttack`, the lasher also `Sweep` (its tail, all around), the wailer also `Reach` (from all fours, with one hand), the drifter also `Sting`, the dreamer and the thicket also `Grab`, the brood also `Engulf` |
+| Fighting | `Attack`, `Attack2`, `Attack3`; the hauler also `Throw`, the stalker, the gaper, the wailer, the lasher, the mauler and the skitter also `Leap`, the mauler also `StandingAttack`, the lasher also `Sweep` (its tail, all around), the wailer also `Reach` (from all fours, with one hand), the drifter also `Sting`, the dreamer and the thicket also `Grab`, the brood also `Engulf` |
 | Being hit | `Hit` (from the front), `HitBack`, `HitLeft`, `HitRight`, `Stagger` |
 | In the air | `Jump`, `Fall-loop`, `Land` |
-| Resting | `LieDown`, `Sleep-loop`, `WakeUp`; the glutton, the tripod, the gaper, the lasher, the mauler and all old ones also `Eat-loop` |
+| Resting | `LieDown`, `Sleep-loop`, `WakeUp`; the glutton, the tripod, the gaper, the lasher, the mauler, the skitter and all old ones also `Eat-loop` |
 | Dying | `Death`, `Death2` |
 
 - One-shots start and end in the pose of `Idle`, except where they lead into another clip: `Jump` into `Fall`, `Fall` into `Land`, `Crouch` into `Crouching`, `Reach` and `Rise`, `RearUp` into `Standing`, `StandingAttack` and `Drop`, `LieDown` into `Sleep`, `Sleep` into `WakeUp`. `Death` and `Death2` stay down.
@@ -81,6 +82,7 @@ The drifter's origin is on the ground below it; its lowest point hangs about 0.3
 | Brood | 0.4 m/s, hauling itself along | 1.2 m/s | 2.2 m/s, in lunges | Its front mouth, two arms from above, a turn with everything out | Beats the ground and swells |
 | Wailer | 1.0 m/s, a hanging shamble; `Sneak` creeps on all fours | 5.1 m/s, a lunge with its arms trailing | 6.7 m/s, on all fours | Both claws, a quick slash, a bite | Weaves with open claws |
 | Mauler | 0.9 m/s, shoulders rolling, head low | 5.2 m/s, a gallop | 7.9 m/s | A paw across, a bite that shakes, up on its hind legs and down with all its weight | Stands up and spreads its jaw |
+| Skitter | 1.8 m/s, three legs at a time | 10.4 m/s, off the ground between two steps | 13.0 m/s | A quick bite, a bite that holds on and shakes, both front legs as hooks | Snaps at the air, wing cases open |
 | Thicket | 0.9 m/s, one hoof at a time | 3.1 m/s, a trot | 5.7 m/s, a gallop | Two branches down, the whole crown as a whip, both front hooves | Stamps left and right |
 
 At their usual size. Speeds and times follow height: a giant is faster over the ground but swings its legs slower. `badmonsters check` measures sliding, parts under the ground and sudden turns. At the usual shape no foot slides more than 3 mm and nothing goes more than 1.2 cm under the ground, except the claws of the drifter with up to 4 cm and the branches of a dead thicket with 2.4 cm. With the longest legs a dying lasher pushes a knee 12 cm into the ground as it falls. With the shortest legs a leaping or eating mauler goes 6 to 8 cm deep. With several sliders at their ends, parts of a body can sink about 6 cm, and at 9 m tall a dead one about 13 cm. The claws of a 9 m drifter go about 10 cm deep. With very short arms the hauler and the stalker sprint and sneak on two legs.
@@ -93,7 +95,7 @@ Every take has **one** texture layout. All its levels, seeds and slider position
 - All sliders at their ends at once: up to 1.34 times and 6 cm. Skin still looks fine, but a tattoo or a painted eye would show it.
 - Height changes only size, except that giants get thicker limbs and smaller heads.
 - Between takes nothing fits: each needs a painting of its own.
-- Aliens with all sliders at their ends: up to 1.34 times and 7 cm (the lasher: 1.23 times and 3 cm). Old ones: up to 1.52 times and 9 cm. The wailer: up to 1.23 times and 2 cm. The mauler: up to 1.27 times and 5 cm.
+- Aliens with all sliders at their ends: up to 1.34 times and 7 cm (the lasher: 1.23 times and 3 cm). Old ones: up to 1.52 times and 9 cm. The wailer: up to 1.23 times and 2 cm. The mauler: up to 1.27 times and 5 cm. The skitter is made of some eighty small pieces. Each keeps its place in the texture, but `fit` only measures the first one, the underside of its breast: up to 1.24 times.
 
 Limits worth knowing: about 0.2 % of the texture is claimed by two places (in the tight folds of the mouth and between fingers), and left and right do not mirror each other, so both sides can be painted differently.
 
@@ -103,10 +105,11 @@ Limits worth knowing: about 0.2 % of the texture is claimed by two places (in th
 2. **Cage** (`Cage.cs`): a coarse box model with a mouth, eyelids, fingers and toes. It is divided and shrunk onto the clay. Its structure never changes with sliders, which is why textures keep fitting.
 3. **Layout** (`Layout.cs`): the pieces are flattened once, on the design of the take.
 4. **Levels** (`Simplifier.cs`): points are only taken away, never moved, so all levels share texture and skeleton.
-5. **Bake** (`Baker.cs`, `Hide.cs`, `Slick.cs` for aliens and old ones, `Pelt.cs` for fur): colour, normals, roughness and occlusion are read straight from the clay, with cracks, folds, plates, warts and scars that the triangles do not have.
+5. **Bake** (`Baker.cs`, `Hide.cs`, `Slick.cs` for aliens and old ones, `Pelt.cs` for fur, `Carapace.cs` for the shell and the lantern of bugs): colour, normals, roughness and occlusion are read straight from the clay, with cracks, folds, plates, warts and scars that the triangles do not have.
 
    The wailer is built by the brute's maker and rig with parts of its own (`BruteMaker.Gaunt.cs`, `BruteMoves.Gaunt.cs`); its hair swings by itself (`HairSwing.cs`).
-6. **Movement** (`Bodies/BruteMoves*.cs`, `Bodies/BruteRig.cs`, `Clip.cs`): a clip is written as where the feet and hands are planted and how the body leans. Legs and arms are solved from that, so it works for every slider position. Aliens, old ones and beasts have a rig of their own (`Bodies/AlienRig.cs`, `Bodies/AlienMoves*.cs`): any number of legs, and chains (tails, fins, feelers, tentacles) that hang on the body like things with weight, so they come late, swing on and lie down on the ground by themselves.
+   Bugs (`BugMaker.cs`) have no skin that stretches: each plate and each piece of a leg is a closed hull on one bone, and they overlap at the joints. Their last level is a simple body of its own (`Far`), because twenty plates of four triangles each would fall apart.
+6. **Movement** (`Bodies/BruteMoves*.cs`, `Bodies/BruteRig.cs`, `Clip.cs`): a clip is written as where the feet and hands are planted and how the body leans. Legs and arms are solved from that, so it works for every slider position. Aliens, old ones, beasts and bugs have a rig of their own (`Bodies/AlienRig.cs`, `Bodies/AlienMoves*.cs`): any number of legs, and chains (tails, fins, feelers, tentacles) that hang on the body like things with weight, so they come late, swing on and lie down on the ground by themselves.
 
 A new family is a class that derives from `Body`. It returns a `Sculpture` (parts, skeleton, zones) and its clips. Nothing outside `Bodies/` knows about legs.
 

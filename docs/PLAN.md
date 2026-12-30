@@ -57,7 +57,7 @@ The first of the family `beast`: a mutated bear, our own answer to "like the bea
 
 ### Next, in Tom's order
 
-1. Bugs for Lantern War, see below.
+1. Bugs for Lantern War, see below. The skitter is done, next: slinger, scorcher, brute, lantern moth.
 2. Biomechanical parts as a layer that other monsters can wear, first on the bear: a piston leg, a saw or claw for an arm, plates bolted into flesh, cables, a glowing eye.
 3. An undead variant of the bear.
 
@@ -70,13 +70,15 @@ A hive of insects that carry lamps. At 60 m you see the light first, so every ki
 
 | Kind | Long x wide x high, m | Run, m/s | Triangles | What it must keep |
 |---|---|---|---|---|
-| Skitter, first: three of four on the field | 2.3 x 2.0 x 1.3 | 10.5 | 3000 / 1200 / 400 / 120 | Lantern on a stalk above its back, two sideways shears |
+| Skitter (done), three of four on the field | 2.3 x 2.0 x 1.3 | 10.5 | 3000 / 1200 / 400 / 120 | Lantern on a stalk above its back, two sideways shears |
 | Slinger | 2.3 x 2.5 x 3.8 | 6.2 | 4500 / 2000 / 700 / 200 | Stilts, tail over its head with a glob of green acid (#B8FF33) about 3.5 m up |
 | Scorcher | 3.1 x 2.7 x 2.0 | 6.8 | 4500 / 2000 / 700 / 200 | Orange (#FF520D) in the gaps between charred plates, mouth 0.95 m up and 1.75 m ahead |
 | Brute | 4.5 x 4.6 x 2.6 | 5.4 | 6000 / 2700 / 1000 / 300 | Shovel head, four plates that look chippable, three upright lanterns |
 | Lantern moth | 2.0 x 3.2 x 0.9 | 9.5 | 3000 / 1200 / 400 / 120 | Four ragged wings with eye spots, a long lantern with a sting; the file says how high it flies |
 
 - Movements for all: idle, walk, run, attack, hit from four sides, death, dragging somebody home. Stagger for scorcher and brute, a throw for the slinger, a fire breath loop for the scorcher, gliding, a dive with a sting and falling for the moth.
+- The skitter (`Bodies/Bug.cs`, `BugMaker*.cs`, `AlienMoves.Skitter.cs`): 2750 / 1120 / 400 / 150 triangles, runs 10.4 m/s. Its height is measured to the top of the lantern. The others can use `Hull` (a plate or a piece of a leg), `Carapace` (shell with ridges or belts, chalk, mud, light in the gaps), `Lantern` and `Far` (a simple body for the last level). Seeds make more of a difference than with other families.
+- Known: the skitter sleeps with its lamp and eyes lit, because glow is painted; a game can dim it. With the largest lantern a dead one on its back pushes it 3 cm into the ground.
 - After them: fed variants (bigger, swollen lamps, plates pushed apart), a nest and a cocoon.
 
 ## 4. Czerw (waits)

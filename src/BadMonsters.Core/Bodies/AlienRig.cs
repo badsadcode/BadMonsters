@@ -111,6 +111,7 @@ internal sealed class AlienRig
     public int Foot(string leg) => _legs.First(l => l.Name == leg).Foot;
     public Vector3 FootAt(string leg) => _bones[Foot(leg)].Joint;
     public Vector3 Joint(string bone) => _bones[_skeleton[bone]].Joint;
+    public Vector3 End(string bone) => _bones[_skeleton[bone]].End;
     public float Reach(string leg) => _legs.First(l => l.Name == leg).Reach.Length;
 
     private static Quaternion Turn(float pitch, float yaw, float roll) => BruteRig.Turn(pitch, yaw, roll);

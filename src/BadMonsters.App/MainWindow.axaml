@@ -33,15 +33,20 @@
     </Border>
 
     <Border Grid.Row="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
-      <Grid RowDefinitions="Auto,Auto,*">
-        <StackPanel x:Name="TakeList" Margin="10,2,14,8" />
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto" Margin="12,6,16,0">
+      <Grid x:Name="LeftSide" RowDefinitions="Auto,Auto,Auto,*">
+        <Grid ColumnDefinitions="Auto,*" Margin="12,10,16,4">
+          <TextBlock Text="Type" VerticalAlignment="Center" Margin="0,0,10,0" />
+          <ComboBox x:Name="TypeList" Grid.Column="1" HorizontalAlignment="Stretch" AutomationProperties.Name="Type" />
+        </Grid>
+        <!-- Never taller than a part of the window, so that seed and sliders below stay in reach however many monsters there are. -->
+        <ScrollViewer x:Name="TakeScroll" Grid.Row="1" AllowAutoHide="False" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="TakeList" Margin="10,0,4,6" /></ScrollViewer>
+        <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" Margin="12,8,16,0">
           <TextBlock Text="Seed" VerticalAlignment="Center" Margin="0,0,10,0" />
           <NumericUpDown x:Name="SeedBox" Grid.Column="1" Minimum="0" Maximum="2147483647" FormatString="0" ShowButtonSpinner="False" MinWidth="0" VerticalContentAlignment="Center" AutomationProperties.Name="Seed" />
           <Button x:Name="ShuffleButton" Grid.Column="2" Content="Shuffle" Margin="6,0,0,0" ToolTip.Tip="Another seed, everything else stays. Ctrl+R" />
           <Button x:Name="SurpriseButton" Grid.Column="3" Content="Surprise me" Margin="6,0,0,0" ToolTip.Tip="Another seed and other proportions. Ctrl+Shift+R" />
         </Grid>
-        <ScrollViewer Grid.Row="2"><app:ParameterPanel x:Name="Parameters" Margin="12,0,16,14" /></ScrollViewer>
+        <ScrollViewer Grid.Row="3" AllowAutoHide="False"><app:ParameterPanel x:Name="Parameters" Margin="12,0,16,14" /></ScrollViewer>
       </Grid>
     </Border>
 

@@ -42,6 +42,20 @@ public static class Fitting
         return new(twice / (float)Math.Max(used, 1), (float)(flipped / area), uneven);
     }
 
+    /// <summary>The parts with the most stretched skin, with their share of all skin.</summary>
+    private static string Uneven(Monster monster)
+    {
+        double all = 0;
+        var parts = new List<(string Name, double Area)>();
+        for (int c = 0; c < monster.Dense.Count; c++)
+        {
+            double bad = 0;
+            for (int f = 0; f < monster.Dense[c].Triangles; f++) { var (stretch, area, _) = Stretch(monster.Dense[c], f, monster.Layout.PerMetre); all += area; if (stretch > 1.4f) bad += area; }
+            parts.Add((monster.Sculpture.Parts[c].Name, bad));
+        }
+        return string.Join(", ", parts.OrderByDescending(p => p.Area).Take(6).Where(p => p.Area > all * 0.0005).Select(p => $"{p.Name} {p.Area / all:P1}"));
+    }
+
     /// <summary>How many times longer the longest direction is than the shortest, the area of a triangle, and which side is up in the texture.</summary>
     private static (float Stretch, float Area, float Sign) Stretch(Mesh mesh, int f, float perMetre)
     {
@@ -102,6 +116,7 @@ public static class Fitting
         var usual = Monster.Make(Recipe.For(recipe.Body, recipe.Take), 0);
         var q = Check(usual);
         yield return $"{recipe.Take}: {q.Overlap:P2} of the texture overlaps, {q.Flipped:P2} of the skin is upside down, 95 % of it is stretched less than {q.Uneven:0.00} : 1.";
+        if (Uneven(usual) is { Length: > 0 } uneven) yield return $"  most of what is stretched more than 1.4 : 1 is on: {uneven}";
         yield return "Skin stretched: how much longer or shorter 90 % of the skin has become at most. Wandered: how far on the body the painting of the worst landmark (an eye, a knee, the navel) lies from where it belongs.";
         foreach (var s in recipe.Family.Sliders.Where(s => s.Shape && s.Key != Body.Height))
             foreach (float at in new[] { s.Min, s.Min / 2, s.Max / 2, s.Max })

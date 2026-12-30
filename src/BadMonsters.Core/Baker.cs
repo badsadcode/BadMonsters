@@ -17,10 +17,12 @@ public static class Baker
         Image color = new(size, size), normal = new(size, size), surface = new(size, size);
         var glow = monster.Sculpture.Glows ? new Image(size, size) : null;
         var done = new bool[size * size];
-        float world(Vector3 p) { float d = float.MaxValue; foreach (var part in parts) d = MathF.Min(d, part.Skin(p)); return d; }
         for (int c = 0; c < parts.Count; c++)
         {
             var (part, dense) = (parts[c], monster.Dense[c]);
+            // Shapes made for far away only stand in the same place as the detailed ones. Neither may shade the other.
+            Part[] beside = [.. parts.Where(o => o.Budget[0] > 0 == part.Budget[0] > 0)];
+            float world(Vector3 p) { float d = float.MaxValue; foreach (var other in beside) d = MathF.Min(d, other.Skin(p)); return d; }
             var open = new float[dense.Points.Length];
             Parallel.For(0, open.Length, Work.Options, i => open[i] = Openness(world, dense.Points[i], dense.Normals[i]));
             // Where each texel is on the finely divided skin, and how the skin lies there on the simple one.
@@ -157,11 +159,11 @@ public static class Baker
         return hit;
     }
 
-    /// <summary>Normal and tangent of the closest level, spread a little over the borders that it cuts short.</summary>
+    /// <summary>Normal and tangent of the closest level that has the part, spread a little over the borders that it cuts short.</summary>
     private static (Vector3 Normal, Vector4 Tangent)[] Frames(Monster monster, int part, int size)
     {
         var frames = new (Vector3, Vector4)[size * size];
-        var level = monster.Levels[0];
+        var level = monster.Levels[Array.FindIndex(monster.Sculpture.Parts[part].Budget, b => b > 0)];
         for (int f = 0; f < level.Indices.Length; f += 3)
         {
             Vertex a = level.Vertices[level.Indices[f]], b = level.Vertices[level.Indices[f + 1]], c = level.Vertices[level.Indices[f + 2]];
