@@ -67,12 +67,13 @@ internal sealed class Glb
     }
 
     /// <summary>A movement: when, and for each bone how it is turned, and for some where it is.</summary>
-    public void Animation(string name, float[] times, IEnumerable<(int Node, Quaternion[] Turns)> turns, IEnumerable<(int Node, Vector3[] Places)> places, JsonObject extras)
+    public void Animation(string name, float[] times, IEnumerable<(int Node, Quaternion[] Turns)> turns, IEnumerable<(int Node, Vector3[] Places)> places, IEnumerable<(int Node, Vector3[] Sizes)> sizes, JsonObject extras)
     {
         int all = Times(times), first = Times([times[0]]);
         JsonArray samplers = [], channels = [];
         foreach (var (node, v) in places) Track(node, "translation", v, "VEC3");
         foreach (var (node, v) in turns) Track(node, "rotation", v, "VEC4");
+        foreach (var (node, v) in sizes) Track(node, "scale", v, "VEC3");
         _animations.Add(new JsonObject { ["name"] = name, ["channels"] = channels, ["samplers"] = samplers, ["extras"] = extras });
 
         int Times(float[] t)

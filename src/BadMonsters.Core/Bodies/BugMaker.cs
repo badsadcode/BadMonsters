@@ -13,8 +13,10 @@ internal sealed partial class BugMaker
     private static readonly (string Mark, float Side)[] Sides = [("L", 1), ("R", -1)];
 
     /// <summary>What all bugs share: petrol teal, lighter plates, dark plum joints, amber light.</summary>
-    private sealed record Look(Vector3 Shell, Vector3 Plate, Vector3 Joint, Vector3 Light, Vector3 Hot);
-    private static readonly Look Hive = new(Geo.Rgb(0x12454A), Geo.Rgb(0x338075), Geo.Rgb(0x332133), Geo.Rgb(0xFF9424), Geo.Rgb(0xFFC466));
+    private sealed record Look(Vector3 Shell, Vector3 Plate, Vector3 Joint, Vector3 Light, Vector3 Hot, Vector3 Armour);
+    private static readonly Look Hive = new(Geo.Rgb(0x12454A), Geo.Rgb(0x338075), Geo.Rgb(0x332133), Geo.Rgb(0xFF9424), Geo.Rgb(0xFFC466), Geo.Rgb(0x9E8F68));
+    /// <summary>Violet instead, and the only one whose light is green.</summary>
+    private static readonly Look Violet = new(Geo.Rgb(0x453461), Geo.Rgb(0x8F7A9C), Geo.Rgb(0x332133), Geo.Rgb(0xB8FF33), Geo.Rgb(0xE6FF8C), Geo.Rgb(0xA8966C));
 
     private readonly Recipe _recipe;
     private readonly Skeleton _bones = new();
@@ -25,10 +27,12 @@ internal sealed partial class BugMaker
     private readonly Look _look;
     private readonly Dictionary<string, string[]> _zones = [];
     private float _top;
+    private readonly bool _armoured;
 
     public BugMaker(Recipe recipe)
     {
         _recipe = recipe;
+        _armoured = recipe.Take.EndsWith(Bug.Armoured);
         _seed = (uint)Rng.For(recipe.Seed, "skin").Next();
         // Many of them stand side by side, so a seed makes more of a difference than with the others. Seed 1 with nothing changed is the design itself.
         var random = Rng.For(recipe.Seed, "proportions");
@@ -39,17 +43,19 @@ internal sealed partial class BugMaker
         var colour = Rng.For(recipe.Seed, "colour");
         if (recipe.Seed != 1) { dark += colour.Signed() * 0.40f; hue += colour.Signed() * 9; _wear = colour.Signed() * 0.25f; _mud = colour.Signed() * 0.3f; }
         Vector3 Tint(Vector3 c) => AlienMaker.Tinted(c, hue, vivid, dark);
-        _look = new(Tint(Hive.Shell), Tint(Hive.Plate), Tint(Hive.Joint), AlienMaker.Hue(Hive.Light, light), AlienMaker.Hue(Hive.Hot, light));
+        var own = Bug.Kind(recipe.Take) == "slinger" ? Violet : Hive;
+        _look = new(Tint(own.Shell), Tint(own.Plate), Tint(own.Joint), AlienMaker.Hue(own.Light, light), AlienMaker.Hue(own.Hot, light), Tint(own.Armour));
     }
 
     public Sculpture Make()
     {
         _bones.Add("Root", null, default, new(0, 0.1f, 0));
-        Skitter();
+        float[] distances = [12, 30, 75, 400];
+        if (Bug.Kind(_recipe.Take) == "slinger") { Slinger(); distances = [18, 45, 110, 500]; } else Skitter();
         foreach (var b in _bones.Bones) _zones["bone:" + b.Name] = [b.Name];
         return new()
         {
-            Skeleton = _bones, Parts = _parts, Zones = _zones, Distances = [12, 30, 75, 400],
+            Skeleton = _bones, Parts = _parts, Zones = _zones, Distances = distances,
             Scale = _recipe[Body.Height] / _top, Landmarks = _landmarks, Glows = _recipe["glow"] > 0,
         };
     }
@@ -127,7 +133,8 @@ internal sealed partial class BugMaker
     /// A simple shape for the farthest level only. It stands for several pieces at once and bends at its ribs, because the detailed
     /// pieces fall apart when they are left with four triangles each.
     /// </summary>
-    private void Far(string name, string[] bones, Rib[] ribs, Vector3 wide, int sides, int budget, IFinish finish, bool split = false)
+    /// <param name="bent">Whether each part between two ribs gets its own place in the texture, as a leg with a knee needs.</param>
+    private void Far(string name, string[] bones, Rib[] ribs, Vector3 wide, int sides, int budget, IFinish finish, bool split = false, bool bent = false)
     {
         var clay = new Clay();
         var l = clay.Limb("far");
@@ -139,10 +146,14 @@ internal sealed partial class BugMaker
         int[]? last = null;
         for (int i = 0; i < ribs.Length; i++)
         {
-            var way = Geo.Unit((i + 1 < ribs.Length ? ribs[i + 1].At : ribs[i].At) - (i > 0 ? ribs[i - 1].At : ribs[i].At));
+            // Halfway between the piece before and the one after, however long each is.
+            var way = Geo.Unit((i + 1 < ribs.Length ? Geo.Unit(ribs[i + 1].At - ribs[i].At) : default) + (i > 0 ? Geo.Unit(ribs[i].At - ribs[i - 1].At) : default));
             Vector3 side = Geo.Across(wide, way), up = Vector3.Cross(way, side);
             int[] ring = [.. Pieces.Around(sides).Select(w => c.Add(ribs[i].At + up * w.X * ribs[i].High + side * w.Y * ribs[i].Wide))];
-            if (last is not null) { c.Join(last, ring, i => (i * 2 < sides ? chart : other, zone)); if (!split) c.Cut(last[0], ring[0]); }
+            // A sharply bent tube cannot be laid flat, but its two halves can.
+            if (bent && i > 1) chart = other = c.Chart($"{group}, piece {i}", 0.35f);
+            var (near, far) = (chart, other);
+            if (last is not null) { c.Join(last, ring, i => (i * 2 < sides ? near : far, zone)); if (!split) c.Cut(last[0], ring[0]); }
             last = ring;
         }
         _parts.Add(new() { Name = group, Slot = Slot.Skin, Skin = clay.Distance, Cage = c, Finish = finish, Budget = [0, 0, 0, budget], Finer = 0, Rounds = 0, Relax = 0, SoftWeights = 0 });

@@ -3,20 +3,27 @@ namespace BadMonsters.Core.Bodies;
 /// <summary>The hive of Lantern War: six legs with knees above the back, hard plates, and a lamp by which each kind is known from afar.</summary>
 public sealed class Bug : Body
 {
+    /// <summary>How the name of an armoured kind ends. It has the body and the movements of the plain one.</summary>
+    internal const string Armoured = "_armored";
+    internal static string Kind(string take) => take.EndsWith(Armoured) ? take[..^Armoured.Length] : take;
+
     public override string Id => "bug";
     public override string Label => "Bug";
     public override IReadOnlyList<Take> Takes { get; } =
     [
         new("skitter", "Skitter", "The many. Low, flat and fast, with two shears that close from the sides and a lantern on a stalk above its back.", 1.3f),
+        new("slinger", "Slinger", "Thin and patient on six stilts. The tail arches over its head and ends in a cup that cradles a glob of glowing acid, which it throws.", 3.8f),
+        new("skitter" + Armoured, "Skitter Armored", "The same skitter with rows of hard scales on its back, one over the other.", 1.3f),
+        new("slinger" + Armoured, "Slinger Armored", "The same slinger with rows of hard scales on its back and up its tail.", 3.8f),
     ];
     public override IReadOnlyList<Slider> Sliders { get; } =
     [
-        new(Height, "Height", "Size", 0.2f, 8f, 1.3f, "In metres, to the top of its lantern"),
+        new(Height, "Height", "Size", 0.2f, 8f, 1.3f, "In metres, to the top of its light"),
         new("bulk", "Bulk", "Size", -1, 1, 0, "Thickness of the legs"),
         new("body", "Body", "Body", -1, 1, 0, "Size of the trunk"),
         new("limbs", "Leg length", "Body", -1, 1, 0),
-        new("mouth", "Shears", "Body", -1, 1, 0),
-        new("lamp", "Lantern", "Body", -1, 1, 0),
+        new("mouth", "Jaws", "Body", -1, 1, 0),
+        new("lamp", "Light", "Body", -1, 1, 0, "Its lantern, or its glob of acid"),
         new("eyes", "Eyes", "Body", -1, 1, 0),
         new("spikes", "Spikes", "Body", -1, 1, 0, "Thorns on its legs, and feelers"),
         new("worn", "Worn", "Skin", 0, 1, 0.55f, "Chalky ridges, scratches and chips", false),

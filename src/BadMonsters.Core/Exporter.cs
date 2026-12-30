@@ -52,6 +52,8 @@ public static class Exporter
             var primitives = separate ? level.Runs.Select(r => (level.Indices[r.First..(r.First + r.Count)], materials[r.Slot])) : [(level.Indices, all)];
             glb.Node($"LOD{l}", root, mesh: glb.Mesh($"{name}_LOD{l}", level.Vertices, primitives), skin: skin, extras: new JsonObject { ["maxDistance"] = MathF.Round(level.Until, 1) });
         }
+        // Bones that change their size in any clip have it written in all, so none stays small when a game breaks one off.
+        int[] swelling = [.. Enumerable.Range(0, nodes.Length).Where(b => monster.Clips.Any(c => c.Frames.Any(f => f.Sizes is { } s && s[b] != 1)))];
         foreach (var c in monster.Clips)
         {
             // A loop ends with its first frame again, one frame later.
@@ -68,7 +70,8 @@ public static class Exporter
             if (c.Speed > 0) extras["heading"] = MathF.Round(c.Heading);
             if (c.Climb > 0) extras["climb"] = MathF.Round(c.Climb, 3);
             if (c.Turn != 0) extras["turn"] = MathF.Round(c.Turn, 2);
-            glb.Animation(c.FileName, [.. frames.Select((_, i) => c.Time(i))], turns.Select((t, b) => (nodes[b], t)), [(nodes[c.Mover], [.. frames.Select(f => rest + f.Shift)])], extras);
+            glb.Animation(c.FileName, [.. frames.Select((_, i) => c.Time(i))], turns.Select((t, b) => (nodes[b], t)), [(nodes[c.Mover], [.. frames.Select(f => rest + f.Shift)])],
+                swelling.Select(b => (nodes[b], frames.Select(f => new Vector3(f.Sizes?[b] ?? 1)).ToArray())), extras);
         }
         return glb.Build();
     }

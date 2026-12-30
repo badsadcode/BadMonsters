@@ -31,6 +31,8 @@ public sealed class Carapace : IFinish
     public Func<Vector3, float>? Tender { get; init; }
     /// <summary>Where light comes through, from 0 to 1.</summary>
     public Func<Vector3, float>? Lit { get; init; }
+    /// <summary>Where acid has eaten the colour out of it, from 0 to 1.</summary>
+    public Func<Vector3, float>? Bleached { get; init; }
     public float Glow { get; init; } = 1;
     public float Worn { get; init; } = 0.5f;
     public float Dirt { get; init; } = 0.4f;
@@ -39,10 +41,10 @@ public sealed class Carapace : IFinish
     public uint Seed { get; init; }
 
     /// <summary>The same shell with other features.</summary>
-    public Carapace With(float ridges = 0, float belts = 0, float size = 1, Vector2 soft = default, Func<Vector3, float>? tender = null, Func<Vector3, float>? lit = null) => new()
+    public Carapace With(float ridges = 0, float belts = 0, float size = 1, Vector2 soft = default, Func<Vector3, float>? tender = null, Func<Vector3, float>? lit = null, Func<Vector3, float>? bleached = null) => new()
     {
         A = A, B = B, Wide = Wide, Half = Half, Shell = Shell, Plate = Plate, Joint = Joint, Light = Light, Hot = Hot, Glow = Glow, Worn = Worn, Dirt = Dirt, Mud = Mud, Seed = Seed,
-        Ridges = ridges, Belts = belts, Size = size, Soft = soft, Tender = tender, Lit = lit,
+        Ridges = ridges, Belts = belts, Size = size, Soft = soft, Tender = tender, Lit = lit, Bleached = bleached,
     };
 
     private (float Along, float Across) Place(Vector3 p) => (Vector3.Dot(p - A, B - A) / (B - A).LengthSquared(), Vector3.Dot(p - Vector3.Lerp(A, B, Geo.Along(p, A, B)), Wide) / Half);
@@ -102,6 +104,13 @@ public sealed class Carapace : IFinish
         color = Vector3.Lerp(color, Joint * (1 + fine * 0.3f + patch * 0.25f), soft);
         rough = Geo.Lerp(rough, 0.68f, soft);
         color *= Geo.Lerp(0.45f, 1, Geo.Smooth(0.05f, 0.7f, open));
+        if (Bleached is not null)
+        {
+            // Spots with a sharp, burnt edge, bone inside.
+            float eaten = Bleached(p) + Noise.Fractal(p * 16, Seed + 15, 3) * 0.55f, inside = Geo.Smooth(0.46f, 0.60f, eaten), edge = Geo.Smooth(0.36f, 0.47f, eaten) * (1 - inside);
+            color = Vector3.Lerp(color * (1 - edge * 0.55f), new Vector3(0.66f, 0.65f, 0.50f) * (1 + fine * 0.2f + patch * 0.15f), inside * 0.80f);
+            rough = Geo.Lerp(rough, 0.80f, inside);
+        }
         // Mud splashes up from the ground and stays in the hollows.
         float mud = Geo.Clamp01(Dirt * 1.5f * (Geo.Smooth(Mud, Mud * 0.1f, p.Y + patch * 0.22f) + Geo.Smooth(-0.05f, 0.45f, Noise.Fractal(p * 7, Seed + 14, 3)) * 0.55f * (1 - crest * 0.8f)));
         color = Vector3.Lerp(color, new Vector3(0.235f, 0.180f, 0.135f) * (1 + fine * 0.3f + patch * 0.2f), mud * 0.85f);
@@ -144,5 +153,29 @@ public sealed class Lantern : IFinish
         var skin = Vector3.Lerp(Light * new Vector3(0.62f, 0.50f, 0.42f), Vector3.Lerp(Light * new Vector3(0.94f, 0.84f, 0.75f), Hot, Geo.Smooth(0.78f, 1, glow)), Geo.Smooth(0.15f, 0.62f, glow));
         skin = Vector3.Lerp(skin, Light * new Vector3(0.62f, 0.42f, 0.35f), vein * 0.55f);
         return new(Vector3.Lerp(skin, Joint, root), 0.34f + vein * 0.12f, Geo.Clamp01(glow * Glow));
+    }
+}
+
+/// <summary>Glowing acid that has only a skin of its own tension around it: bright, wet, with bubbles that rise in it.</summary>
+public sealed class Acid : IFinish
+{
+    public required Vector3 Middle { get; init; }
+    public required float Radius { get; init; }
+    public required Vector3 Light { get; init; }
+    public required Vector3 Hot { get; init; }
+    public float Glow { get; init; } = 1;
+    public uint Seed { get; init; }
+
+    private float Bubble(Vector3 p) => Noise.Cells(p / (Radius * 0.36f), Seed).Near;
+
+    public float Relief(Vector3 p) => (Geo.Smooth(0.34f, 0.10f, Bubble(p)) * 0.045f + Noise.Value(p / Radius * 2.5f, Seed + 1) * 0.03f) * Radius;
+
+    public Texel Paint(Vector3 p, Vector3 normal, float relief, float open)
+    {
+        float bubble = Bubble(p), rim = Geo.Smooth(0.44f, 0.36f, bubble) * Geo.Smooth(0.26f, 0.34f, bubble), inside = Geo.Smooth(0.28f, 0.10f, bubble);
+        float swirl = Noise.Fractal((p + Noise.Vector(p / Radius * 1.6f, Seed + 2) * Radius * 0.45f) / Radius * 2.2f, Seed + 3, 3);
+        float glow = Geo.Clamp01(0.66f + swirl * 0.55f + inside * 0.28f - rim * 0.32f);
+        var color = Vector3.Lerp(Light * new Vector3(0.42f, 0.62f, 0.50f), Vector3.Lerp(Light, Hot, Geo.Smooth(0.72f, 1, glow)), Geo.Smooth(0.25f, 0.70f, glow));
+        return new(color, 0.10f + rim * 0.08f, Geo.Clamp01(glow * Glow));
     }
 }

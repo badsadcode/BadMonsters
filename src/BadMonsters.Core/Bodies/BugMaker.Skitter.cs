@@ -20,7 +20,8 @@ internal sealed partial class BugMaker
         Vector3[] hips = [.. ((float[])[0.36f, 0.10f, -0.14f]).Select(z => B(0.20f, 0.44f, z))];
         Hull("breast", Slot.Skin, "Body", [R(0, 0.47f, -0.16f, 0.20f, 0.10f), R(0, 0.46f, 0.10f, 0.23f, 0.125f), R(0, 0.47f, 0.44f, 0.15f, 0.085f)], X, 8, 1, [150, 64, 20, 0],
             Plated("breast", B(0, 0.46f, -0.2f), B(0, 0.46f, 0.5f), X, 0.23f * b).With(belts: 3, tender: p => Geo.Smooth(0.07f, 0.17f, MathF.Abs(p.X) / b) * 0.9f), 0.8f, split: true, more: k => { foreach (var h in hips) foreach (var (_, s) in Sides) k.Ball(Geo.Mirror(h, s), 0.075f * t, 0.05f); });
-        Hull("shield", Slot.Chitin, "Body", [R(0, 0.575f, -0.17f, 0.30f, 0.040f), R(0, 0.600f, 0.06f, 0.355f, 0.062f), R(0, 0.575f, 0.32f, 0.315f, 0.055f), R(0, 0.530f, 0.52f, 0.185f, 0.040f)], X, 12, 1, [270, 104, 34, 0],
+        var cases = new Dictionary<string, Func<Vector3, float>>();
+        var shield = Hull("shield", Slot.Chitin, "Body", [R(0, 0.575f, -0.17f, 0.30f, 0.040f), R(0, 0.600f, 0.06f, 0.355f, 0.062f), R(0, 0.575f, 0.32f, 0.315f, 0.055f), R(0, 0.530f, 0.52f, 0.185f, 0.040f)], X, 12, 1, [270, 104, 34, 0],
             Plated("shield", B(0, 0.58f, -0.22f), B(0, 0.54f, 0.57f), X, 0.36f * b).With(ridges: 5), 1.2f, split: true, more: k =>
             {
                 // A keel, and corners drawn back over the wing cases.
@@ -37,8 +38,8 @@ internal sealed partial class BugMaker
             Vector3 root = B(s * 0.12f, 0.62f, -0.10f), tilt = Geo.Unit(new(1, -0.34f * s, 0));
             _bones.Add("Case" + mark, "Abdomen", root, B(s * 0.13f, 0.57f, -0.95f));
             Rib C(float x, float y, float z, float w, float h) => R(s * x, y + over, z, w, h);
-            Hull("wing case " + mark, Slot.Chitin, "Case" + mark, [C(0.140f, 0.595f, -0.09f, 0.150f, 0.030f), C(0.180f, 0.630f, -0.34f, 0.205f, 0.045f), C(0.165f, 0.600f, -0.68f, 0.180f, 0.040f), C(0.100f, 0.535f, -0.98f, 0.085f, 0.022f)], tilt, 12, 1, [180, 70, 28, 0],
-                Plated("wing case " + mark, B(s * 0.15f, 0.61f, -0.06f), B(s * 0.12f, 0.55f, -1.02f), tilt, 0.21f * b).With(ridges: 9), 1.25f, split: true);
+            cases[mark] = Hull("wing case " + mark, Slot.Chitin, "Case" + mark, [C(0.140f, 0.595f, -0.09f, 0.150f, 0.030f), C(0.180f, 0.630f, -0.34f, 0.205f, 0.045f), C(0.165f, 0.600f, -0.68f, 0.180f, 0.040f), C(0.100f, 0.535f, -0.98f, 0.085f, 0.022f)], tilt, 12, 1, [180, 70, 28, 0],
+                Plated("wing case " + mark, B(s * 0.15f, 0.61f, -0.06f), B(s * 0.12f, 0.55f, -1.02f), tilt, 0.21f * b).With(ridges: 9), 1.25f, split: true).Skin;
             _landmarks["wing case " + mark] = B(s * 0.18f, 0.67f, -0.34f);
         }
 
@@ -70,6 +71,8 @@ internal sealed partial class BugMaker
             _bones.Add("Feeler" + mark, "Head", feeler, far);
             Thorn("feeler " + mark, Slot.Horn, "Feeler" + mark, feeler, feeler + new Vector3(s * 0.16f, 0.27f, 0.22f) * b * MathF.Sqrt(_spikes), far, 0.013f * b, 4, 4, [26, 10, 0, 0], 0.8f);
         }
+
+        if (_armoured) SkitterArmour(shield.Skin, cases, head.Skin, B);
 
         // ---------------- the stalk rises from the end of the body and bends forward over the back
         Vector3[] stalk = [B(0, 0.51f, -0.93f), B(0, 0.71f, -1.06f), B(0, 0.95f, -1.05f), B(0, 1.13f, -0.91f), B(0, 1.205f, -0.70f)];
@@ -111,8 +114,9 @@ internal sealed partial class BugMaker
                 _bones.Add("Foot" + leg, "Lower" + leg, ankle, toe);
                 Vector3 across = Geo.Unit(Vector3.Cross(knee - root, ankle - knee)), out_ = Geo.Unit(Vector3.Cross(across, knee - root));
                 if (out_.Y < 0) out_ = -out_;
-                Hull("thigh " + leg, Slot.Chitin, "Upper" + leg, [new(root, 0.036f * t, 0.044f * t), new(Vector3.Lerp(root, knee, 0.45f) + out_ * 0.012f * t, 0.042f * t, 0.070f * t), new(Vector3.Lerp(root, knee, 0.97f), 0.034f * t, 0.044f * t)], across, 6, 1, [62, 26, 10, 0],
+                var thigh = Hull("thigh " + leg, Slot.Chitin, "Upper" + leg, [new(root, 0.036f * t, 0.044f * t), new(Vector3.Lerp(root, knee, 0.45f) + out_ * 0.012f * t, 0.042f * t, 0.070f * t), new(Vector3.Lerp(root, knee, 0.97f), 0.034f * t, 0.044f * t)], across, 6, 1, [62, 26, 10, 0],
                     Plated("thigh " + leg, root, knee, across, 0.045f * t).With(ridges: 2, size: 0.45f, soft: new(0.13f, 0.07f)), 1.1f, stiff: true);
+                if (_armoured) Scale("thigh scale " + leg, "Upper" + leg, thigh.Skin, Vector3.Lerp(root, knee, 0.50f), out_, Geo.Unit(knee - root), 0.047f * t, 0.30f * l, 0.018f * t);
                 Hull("shin " + leg, Slot.Chitin, "Lower" + leg, [new(knee, 0.030f * t, 0.036f * t), new(Vector3.Lerp(knee, ankle, 0.22f), 0.034f * t, 0.046f * t), new(ankle, 0.015f * t, 0.018f * t)], across, 6, 1, [52, 24, 10, 0],
                     Plated("shin " + leg, knee, ankle, across, 0.035f * t).With(ridges: 2, size: 0.40f, soft: new(0.10f, 0.05f)), 1.0f, stiff: true);
                 Thorn("toe " + leg, Slot.Claws, "Foot" + leg, ankle + new Vector3(0, 0.012f, 0), Vector3.Lerp(ankle, toe, 0.55f) + Geo.Unit(new(s * footX, 0, footZ)) * 0.012f, toe, 0.021f * t, 2, 4, [14, 8, 4, 0], 0.9f);
@@ -123,12 +127,12 @@ internal sealed partial class BugMaker
                     var at = Vector3.Lerp(knee, ankle, 0.30f + k * 0.26f);
                     Thorn($"thorn {k + 1} {leg}", Slot.Horn, "Lower" + leg, at + back * 0.020f * t, at + back * 0.055f * t + shin * 0.012f, at + back * (0.030f + 0.055f * _spikes) * t + shin * 0.055f, 0.015f * t, 1, 4, [6, 0, 0, 0], 0.8f);
                 }
-                Far("leg " + leg, ["Upper" + leg, "Lower" + leg], [new(root, 0.052f * t, 0.056f * t), new(knee, 0.052f * t, 0.056f * t), new(toe, 0.008f, 0.008f)], across, 3, 8, Plated("far leg", root, knee, across, 0.04f * t).With(size: 0.4f));
+                Far("leg " + leg, ["Upper" + leg, "Lower" + leg], [new(root, 0.052f * t, 0.056f * t), new(knee, 0.052f * t, 0.056f * t), new(toe, 0.008f, 0.008f)], across, 3, 8, Plated("far leg", root, knee, across, 0.04f * t).With(size: 0.4f), bent: true);
                 if (i == 1) _landmarks["knee " + mark] = knee;
             }
 
         // ---------------- all of it again, for when it is a few pixels high
-        Far("back", ["Body", "Abdomen"], [R(0, 0.500f, 0.52f, 0.17f, 0.050f), R(0, 0.545f, 0.08f, 0.36f, 0.115f), R(0, 0.550f, -0.36f, 0.37f, 0.130f), R(0, 0.510f, -1.00f, 0.10f, 0.060f)], X, 4, 20, Plated("far back", B(0, 0.55f, 0.5f), B(0, 0.55f, -1.0f), X, 0.37f * b).With(ridges: 5), true);
+        Far("back", ["Body", "Abdomen"], [R(0, 0.500f, 0.52f, 0.17f, 0.050f), R(0, 0.545f, 0.08f, 0.36f, 0.115f), R(0, 0.550f, -0.36f, 0.37f, 0.130f), R(0, 0.510f, -1.00f, 0.10f, 0.060f)], X, 4, 20, FarBack(Plated("far back", B(0, 0.55f, 0.5f), B(0, 0.55f, -1.0f), X, 0.37f * b).With(ridges: 5)), true);
         Far("head", ["Head"], [R(0, 0.470f, 0.90f, 0.090f, 0.040f), R(0, 0.485f, 0.70f, 0.170f, 0.075f), R(0, 0.485f, 0.48f, 0.110f, 0.060f)], X, 4, 10, Plated("far head", B(0, 0.48f, 0.9f), B(0, 0.48f, 0.5f), X, 0.17f * b), true);
         foreach (var (mark, s) in Sides)
         {

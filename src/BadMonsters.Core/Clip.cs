@@ -3,7 +3,11 @@ using System.Numerics;
 namespace BadMonsters.Core;
 
 /// <summary>How the bones stand at one moment: each turned against its parent, and one bone moved from its place.</summary>
-public sealed record Frame(Vector3 Shift, Quaternion[] Turns);
+public sealed record Frame(Vector3 Shift, Quaternion[] Turns)
+{
+    /// <summary>How large each bone and all that hangs on it is, 1 for as modelled. Nothing for the many movements in which no bone changes its size.</summary>
+    public float[]? Sizes { get; init; }
+}
 
 /// <summary>One movement in finished metres and seconds, on the spot. A loop does not repeat its first frame at the end.</summary>
 /// <param name="Mover">The bone that <see cref="Frame.Shift"/> moves.</param>
@@ -38,7 +42,7 @@ public sealed record Clip(string Name, bool Loop, float Duration, float Speed, f
         int i = Math.Min((int)at, Frames.Length - 1), next = Loop ? (i + 1) % Frames.Length : Math.Min(i + 1, Frames.Length - 1);
         float t = at - i;
         Frame a = Frames[i], b = Frames[next];
-        return new(Vector3.Lerp(a.Shift, b.Shift, t), [.. a.Turns.Zip(b.Turns, (p, q) => Quaternion.Slerp(p, q, t))]);
+        return new(Vector3.Lerp(a.Shift, b.Shift, t), [.. a.Turns.Zip(b.Turns, (p, q) => Quaternion.Slerp(p, q, t))]) { Sizes = a.Sizes is { } from && b.Sizes is { } to ? [.. from.Zip(to, (p, q) => p + (q - p) * t)] : null };
     }
 }
 
@@ -61,6 +65,7 @@ public sealed class Posed
 {
     private readonly IReadOnlyList<Bone> _bones;
     private readonly float _scale;
+    private readonly float[]? _sizes;
     public Vector3[] Joints { get; }
     public Quaternion[] Turns { get; }
 
@@ -68,6 +73,7 @@ public sealed class Posed
     {
         (_bones, _scale) = (skeleton.Bones, scale);
         (Joints, Turns) = (new Vector3[_bones.Count], new Quaternion[_bones.Count]);
+        _sizes = frame.Sizes is { } own ? [.. own] : null;
         for (int i = 0; i < _bones.Count; i++)
         {
             var b = _bones[i];
@@ -76,13 +82,14 @@ public sealed class Posed
             {
                 Turns[i] = Quaternion.Normalize(Turns[b.Parent] * frame.Turns[i]);
                 var step = (b.Joint - _bones[b.Parent].Joint) * scale + (i == mover ? frame.Shift : default);
+                if (_sizes is not null) { step *= _sizes[b.Parent]; _sizes[i] *= _sizes[b.Parent]; }
                 Joints[i] = Joints[b.Parent] + Vector3.Transform(step, Turns[b.Parent]);
             }
         }
     }
 
     /// <summary>What each bone does to the skin that hangs on it.</summary>
-    public Matrix4x4[] Matrices() => [.. _bones.Select((b, i) => Matrix4x4.CreateTranslation(-b.Joint * _scale) * Matrix4x4.CreateFromQuaternion(Turns[i]) * Matrix4x4.CreateTranslation(Joints[i]))];
+    public Matrix4x4[] Matrices() => [.. _bones.Select((b, i) => Matrix4x4.CreateTranslation(-b.Joint * _scale) * (_sizes is null ? Matrix4x4.Identity : Matrix4x4.CreateScale(_sizes[i])) * Matrix4x4.CreateFromQuaternion(Turns[i]) * Matrix4x4.CreateTranslation(Joints[i]))];
 
     public static Vector3 Skin(in Vertex v, Matrix4x4[] m)
     {

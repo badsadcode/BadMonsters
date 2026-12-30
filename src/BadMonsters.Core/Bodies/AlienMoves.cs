@@ -30,7 +30,7 @@ internal sealed partial class AlienMoves
 
     public AlienMoves(Recipe recipe, Sculpture body, Level skin)
     {
-        (_take, _scale) = (recipe.Take, body.Scale);
+        (_take, _scale) = (Bug.Kind(recipe.Take), body.Scale);
         _slow = MathF.Sqrt(recipe[Core.Body.Height] / recipe.Design.Height);
         string[] Row(string name, int count, string side = "") => [.. Enumerable.Range(1, count).Select(i => $"{name}{i}{side}")];
         string[] sides = ["L", "R"];
@@ -44,6 +44,8 @@ internal sealed partial class AlienMoves
                 [new("vestige", Row("Vestige", 3), 2.4f, 0.5f)], [("Split", ["JawL", "JawR"])]),
             "skitter" => new(body, skin, "Body", [.. Six.Select(l => ("leg" + l, new[] { "Upper" + l, "Lower" + l, "Foot" + l }))],
                 [new("stalk", Row("Stalk", 4), 6.0f, 0.4f, 20, 0.95f, 1.1f)], [("Shears", ["ShearL", "ShearR"])]),
+            "slinger" => new(body, skin, "Body", [.. Six.Select(l => ("leg" + l, new[] { "Upper" + l, "Lower" + l, "Foot" + l }))],
+                [new("tail", Row("Tail", 6), 4.4f, 0.4f, 20, 0.95f, 1.15f)], [("Shears", ["ShearL", "ShearR"]), ("Cup", Row("Petal", 5)), .. Six.Select(l => ("Hooks" + l, new[] { "Hooks" + l }))], ["Glob"]),
             "drifter" => new(body, skin, "Body", [],
                 [.. sides.SelectMany(s => new AlienRig.Chain[] { new("fin" + s, Row("Fin", 3, s), 3.2f, 0.8f), new("arm" + s, Row("Arm", 4, s), 3.0f, 0.5f), new("near" + s, Row("Feeler1", 5, s), 0.95f, 1.3f), new("far" + s, Row("Feeler2", 5, s), 0.80f, 1.3f) })],
                 [.. sides.Select(s => ("Claws" + s, Row("Claw", 3, s)))]),
@@ -65,11 +67,12 @@ internal sealed partial class AlienMoves
         }
         if (_take == "mauler") _stride = MathF.Min(1, _rig.Reach("legL") / MaulerLeg);
         if (_take == "skitter") _stride = MathF.Min(1, _rig.Reach("legML") / 1.345f);
+        if (_take == "slinger") _stride = MathF.Min(1, _rig.Reach("legML") / SlingerLeg);
         if (_take == "gaper") _ready["Y"] = -0.10f;
         if (_take == "dreamer") _ready["Y"] = -0.04f;
     }
 
-    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => MaulerMoves(), "skitter" => SkitterMoves(), "drifter" => DrifterMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
+    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => MaulerMoves(), "skitter" => SkitterMoves(), "slinger" => SlingerMoves(), "drifter" => DrifterMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
 
     // ---------------------------------------------------------------- from stances to clips
 
@@ -80,6 +83,7 @@ internal sealed partial class AlienMoves
         var stances = Enumerable.Range(0, count).Select(i => at(Time(i))).ToArray();
         if (_take == "lasher") foreach (var s in stances) FitLasher(s);
         if (_take == "mauler") foreach (var s in stances) FitMauler(s);
+        if (_take == "slinger" && _stride < 1) foreach (var s in stances) FitSlinger(s);
         int[][] down = [.. stances.Select((s, i) => planted(Time(i), s).ToArray())];
         var frames = _rig.Solve(stances, loop, grounded, travel + wind, seconds / (loop ? count : count - 1)).Select(f => f with { Shift = f.Shift * _scale }).ToArray();
         return new(name, loop, seconds * _slow, travel.Length() * _scale / _slow, contact * _slow, _rig.Mover, frames, down) { Heading = travel == default ? 0 : MathF.Round(MathF.Atan2(travel.X, travel.Z) * 180 / MathF.PI) is var way && way <= -180 ? 180 : way };

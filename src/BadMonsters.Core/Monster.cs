@@ -51,7 +51,8 @@ public sealed class Monster
         cage.Orient(part.Skin);
         cage.Wrap(part.Skin, 3, part.Relax * 0.4f, part.Pull, part.Rim);
         for (int i = 0; i < part.Finer; i++) { cage = cage.Finer(); cage.Wrap(part.Skin, i == part.Finer - 1 ? part.Rounds : 8, part.Relax, part.Pull, part.Rim); }
-        cage.Untangle();
+        // A cage that is not divided is already where its maker wants it, even where it bends sharply like a knee.
+        if (part.Finer > 0) cage.Untangle();
         return cage;
     }
 

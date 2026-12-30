@@ -10,8 +10,8 @@ namespace BadMonsters.Core.Tests;
 /// <summary>Promises that games and texture painters rely on. Few and small on purpose: every monster takes a second or two.</summary>
 public class MonsterTests
 {
-    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "skitter"];
-    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "skitter"];
+    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "skitter", "slinger", "skitter_armored", "slinger_armored"];
+    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "skitter", "slinger", "skitter_armored", "slinger_armored"];
     private static Recipe Of(string take) => Recipe.For(Body.All.Single(b => b.Takes.Any(t => t.Id == take)).Id, take);
     private static readonly Dictionary<string, Monster> Known = [];
     private static Monster Usual(string take)
@@ -98,7 +98,7 @@ public class MonsterTests
         Assert.True(Fitting.Compare(usual, other).Stretched < 1.5f);
     }
 
-    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("skitter")]
+    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored")]
     public void Aliens_keep_the_places_in_the_texture_too(string take)
     {
         var usual = Usual(take);
@@ -114,6 +114,20 @@ public class MonsterTests
         Assert.Contains("emissiveTexture", Json(Of("gaper")));
         Assert.DoesNotContain("emissive", Json(Of("gaper").With("glow", 0)));
         Assert.DoesNotContain("emissive", Json(Of("hauler")));
+    }
+
+    [Fact]
+    public void Slinger_lets_go_of_its_acid_when_the_throw_counts()
+    {
+        var m = Usual("slinger");
+        var throwing = m.Clip("throw");
+        int glob = m.Sculpture.Skeleton["Glob"];
+        float Size(float seconds) => throwing.At(seconds).Sizes![glob];
+        Assert.True(Size(throwing.Contact!.Value - 0.05f) > 1.2f);
+        Assert.True(Size(throwing.Contact.Value + 0.08f) < 0.1f);
+        Assert.Equal(1, Size(throwing.Duration), 0.01f);
+        // Nothing else has bones that change their size, and their files stay free of it.
+        Assert.Null(Usual("skitter").Clip("attack").Frames[0].Sizes);
     }
 
     [Fact]

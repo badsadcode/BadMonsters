@@ -8,6 +8,7 @@ namespace BadMonsters.Core.Bodies;
 /// <para>Name.p, Name.y, Name.r: pitch, yaw and roll of a bone, or of every bone of a chain.</para>
 /// <para>leg.X, leg.Y, leg.Z: a foot, counted from where it stands; leg.p, leg.y, leg.r turn it; leg.Free at 1 carries it with the body.</para>
 /// <para>Opener.Open: spreads jaws, hooks or claws. Limp: 1 lets all chains hang like ropes.</para>
+/// <para>Name.Size: for a bone that can swell, how much larger it is than modelled; -1 is nothing.</para>
 /// A star in a name stands for both sides and mirrors what has to be mirrored.
 /// </summary>
 internal readonly struct Stance(IReadOnlyDictionary<string, int> names, float[] values)
@@ -47,17 +48,20 @@ internal sealed class AlienRig
     private readonly int[] _inChain, _part;
     private readonly Dictionary<int, (string Group, Vector3 Axis)> _openers = [];
     private readonly Dictionary<string, int> _names = [];
+    private readonly int[] _swells;
 
     public int Mover { get; }
     public IReadOnlyList<string> Legs { get; }
 
-    public AlienRig(Sculpture body, Level skin, string mover, (string Name, string[] Bones)[] legs, Chain[] chains, (string Name, string[] Bones)[] openers)
+    public AlienRig(Sculpture body, Level skin, string mover, (string Name, string[] Bones)[] legs, Chain[] chains, (string Name, string[] Bones)[] openers, string[]? swells = null)
     {
         (_skeleton, _bones, _scale, _skin) = (body.Skeleton, body.Skeleton.Bones, body.Scale, skin.Vertices);
         Mover = _skeleton[mover];
         Legs = [.. legs.Select(l => l.Name)];
         foreach (string n in new[] { "X", "Y", "Z", "Pitch", "Yaw", "Roll", "Limp" }) Name(n);
         foreach (var b in _bones) Turning(b.Name);
+        _swells = [.. (swells ?? []).Select(b => _skeleton[b])];
+        foreach (int b in _swells) Name(_bones[b].Name + ".Size");
         _legs = [.. legs.Select(l =>
         {
             foreach (string n in new[] { ".X", ".Y", ".Z", ".Free" }) Name(l.Name + n);
@@ -222,7 +226,15 @@ internal sealed class AlienRig
             }
             world[i] = Quaternion.Normalize(world[parent] * local[i]);
         }
-        return new(BodyAt(s) - _bones[Mover].Joint, local);
+        float[]? sizes = null;
+        if (_swells.Length > 0)
+        {
+            sizes = new float[n];
+            Array.Fill(sizes, 1);
+            // Never quite nothing: normals need a size to point from.
+            foreach (int b in _swells) sizes[b] = MathF.Max(0.02f, 1 + s[_bones[b].Name + ".Size"]);
+        }
+        return new(BodyAt(s) - _bones[Mover].Joint, local) { Sizes = sizes };
     }
 
     /// <summary>The way it wants to point, but no farther round than it can get.</summary>
