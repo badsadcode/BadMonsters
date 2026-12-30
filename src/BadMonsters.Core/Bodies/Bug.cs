@@ -13,8 +13,10 @@ public sealed class Bug : Body
     [
         new("skitter", "Skitter", "The many. Low, flat and fast, with two shears that close from the sides and a lantern on a stalk above its back.", 1.3f),
         new("slinger", "Slinger", "Thin and patient on six stilts. The tail arches over its head and ends in a cup that cradles a glob of glowing acid, which it throws.", 3.8f),
+        new("scorcher", "Scorcher", "A living fuel tank, as wide as a small car. Its charred back has cracked over the fire inside; it breathes that through its muzzle, and bursts when it dies.", 2.0f),
         new("skitter" + Armoured, "Skitter Armored", "The same skitter with rows of hard scales on its back, one over the other.", 1.3f),
         new("slinger" + Armoured, "Slinger Armored", "The same slinger with rows of hard scales on its back and up its tail.", 3.8f),
+        new("scorcher" + Armoured, "Scorcher Armored", "The same scorcher with hard scales on the plates of its back. The fire still shows between them.", 2.0f),
     ];
     public override IReadOnlyList<Slider> Sliders { get; } =
     [
@@ -22,10 +24,10 @@ public sealed class Bug : Body
         new("bulk", "Bulk", "Size", -1, 1, 0, "Thickness of the legs"),
         new("body", "Body", "Body", -1, 1, 0, "Size of the trunk"),
         new("limbs", "Leg length", "Body", -1, 1, 0),
-        new("mouth", "Jaws", "Body", -1, 1, 0),
-        new("lamp", "Light", "Body", -1, 1, 0, "Its lantern, or its glob of acid"),
+        new("mouth", "Jaws", "Body", -1, 1, 0, "Shears, fangs or muzzle"),
+        new("lamp", "Light", "Body", -1, 1, 0, "Its lantern, its glob of acid, or its belly full of fire"),
         new("eyes", "Eyes", "Body", -1, 1, 0),
-        new("spikes", "Spikes", "Body", -1, 1, 0, "Thorns on its legs, and feelers"),
+        new("spikes", "Spikes", "Body", -1, 1, 0, "Thorns on its legs, feelers, chimneys"),
         new("worn", "Worn", "Skin", 0, 1, 0.55f, "Chalky ridges, scratches and chips", false),
         new("dirt", "Mud", "Skin", 0, 1, 0.5f, "", false),
         .. Alien.Common.Skip(11),

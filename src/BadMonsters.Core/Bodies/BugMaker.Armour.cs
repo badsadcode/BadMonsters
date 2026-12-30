@@ -41,6 +41,8 @@ internal sealed partial class BugMaker
     }
 
     /// <summary>What the back looks like from so far away that its scales are not there one by one.</summary>
+    private Cinder FarBack(Cinder plain) => !_armoured ? plain : plain with { Shell = _look.Armour * 0.72f, Rust = _look.Armour * 0.5f, Heat = _ => 0, Worn = plain.Worn * 0.4f };
+
     private Carapace FarBack(Carapace plain) => !_armoured ? plain : new()
     {
         A = plain.A, B = plain.B, Wide = plain.Wide, Half = plain.Half, Shell = _look.Armour * 0.72f, Plate = _look.Armour, Joint = plain.Joint, Light = plain.Light, Hot = plain.Hot,
@@ -86,6 +88,27 @@ internal sealed partial class BugMaker
         {
             Vector3 way = Geo.Unit(tail[i + 1] - tail[i]);
             Scale($"tail scale {i + 1}", "Tail" + (i + 1), beads[i], Vector3.Lerp(tail[i], tail[i + 1], 0.60f), Vector3.Cross(way, X), way, (0.074f - i * 0.004f) * b, 1.02f * Vector3.Distance(tail[i], tail[i + 1]), 0.026f * b);
+        }
+    }
+
+    /// <summary>Two columns of scales on the plates of the back, so that the fire still shows between them, and one down the middle of the shield.</summary>
+    private void ScorcherArmour(Func<Vector3, float> shield, Dictionary<string, Func<Vector3, float>> plates, Func<Vector3, float> head, Func<float, float, float, Vector3> at)
+    {
+        float b = _body;
+        Vector3 back = -Z;
+        Scale("scale head", "Head", head, at(0, 0.97f, 1.16f), Y, back, 0.270f * b, 0.42f * b, 0.042f * b);
+        for (int i = 0; i < 4; i++) Scale($"scale {i + 1}", "Body", shield, at(0, 1.05f, 0.88f - i * 0.225f), Y, back, new[] { 0.330f, 0.300f, 0.235f, 0.300f }[i] * b, 0.44f * b, 0.052f * b, i * 0.006f * b);
+        foreach (var (mark, s) in Sides)
+        {
+            // Past the chimneys on the outside.
+            for (int i = 0; i < 3; i++) Scale($"side scale {i + 1} {mark}", "Body", shield, at(s * (0.55f + i * 0.02f), 1.00f, 0.72f - i * 0.215f), new(s * 0.40f, 1, 0), back + X * s * 0.10f, 0.215f * b, 0.40f * b, 0.044f * b);
+            for (int i = 0; i < 6; i++)
+            {
+                var skin = plates[mark + i / 2];
+                bool rear = i % 2 == 1;
+                float z = -0.10f - i / 2 * 0.425f - (rear ? 0.19f : 0), x = new[] { 0.43f, 0.44f, 0.45f, 0.45f, 0.38f, 0.36f }[i], half = new[] { 0.40f, 0.41f, 0.42f, 0.42f, 0.36f, 0.31f }[i];
+                Scale($"plate scale {i + 1} {mark}", "Shell" + mark, skin, at(s * x, i < 4 ? 1.17f : 1.04f, z), new(s * 0.45f, 1, i < 4 ? 0 : -0.3f), back, half * b, 0.45f * b, 0.050f * b);
+            }
         }
     }
 }

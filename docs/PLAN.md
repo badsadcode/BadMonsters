@@ -57,7 +57,7 @@ The first of the family `beast`: a mutated bear, our own answer to "like the bea
 
 ### Next, in Tom's order
 
-1. Bugs for Lantern War, see below. Skitter and slinger are done, both also armored. Next: scorcher, brute, lantern moth.
+1. Bugs for Lantern War, see below. Skitter, slinger and scorcher are done, all also armored. Next: brute, lantern moth.
 2. More sliders, at Tom's wish, for all monsters and next to the ones there are: thickness of limbs, and the sizes of single parts where a monster has them (upper arms, forearms, hands, thighs, calves, feet, neck, head, jaw, tail, horns, claws). No hard maximum: a slider can be pushed past its ends, for happy accidents. To solve: movements and texture must hold as far as they can, and the app should say when they no longer do.
 3. Biomechanical parts as a layer that other monsters can wear, first on the bear: a piston leg, a saw or claw for an arm, plates bolted into flesh, cables, a glowing eye.
 4. An undead variant of the bear.
@@ -73,7 +73,7 @@ A hive of insects that carry lamps. At 60 m you see the light first, so every ki
 |---|---|---|---|---|
 | Skitter (done), three of four on the field | 2.3 x 2.0 x 1.3 | 10.5 | 3000 / 1200 / 400 / 120 | Lantern on a stalk above its back, two sideways shears |
 | Slinger (done) | 2.3 x 2.5 x 3.8 | 6.2 | 4500 / 2000 / 700 / 200 | Stilts, tail over its head with a glob of green acid (#B8FF33) about 3.5 m up |
-| Scorcher | 3.1 x 2.7 x 2.0 | 6.8 | 4500 / 2000 / 700 / 200 | Orange (#FF520D) in the gaps between charred plates, mouth 0.95 m up and 1.75 m ahead |
+| Scorcher (done) | 3.1 x 2.7 x 2.0 | 6.8 | 4500 / 2000 / 700 / 200 | Orange (#FF520D) in the gaps between charred plates, mouth 0.95 m up and 1.75 m ahead |
 | Brute | 4.5 x 4.6 x 2.6 | 5.4 | 6000 / 2700 / 1000 / 300 | Shovel head, four plates that look chippable, three upright lanterns |
 | Lantern moth | 2.0 x 3.2 x 0.9 | 9.5 | 3000 / 1200 / 400 / 120 | Four ragged wings with eye spots, a long lantern with a sting; the file says how high it flies |
 
@@ -83,6 +83,8 @@ A hive of insects that carry lamps. At 60 m you see the light first, so every ki
 - The slinger (`BugMaker.Slinger.cs`, `AlienMoves.Slinger.cs`): 4440 / 2040 / 910 / 210 triangles, runs 6.1 m/s. New for others: bones that change their size in a clip (`swells` in `AlienRig`, a pull named `Bone.Size`), hooked feet that close on landing, acid that drips and bleaches (`Carapace`).
 - The armored kinds (`BugMaker.Armour.cs`): `Scale` lays one hard-edged tile on any hull. The next bugs can wear it too. Its colour is old bone on both, so that an armored bug is told from a plain one at a glance and from above. From far away only a pale, belted back is left of it.
 - Known: with the shortest legs the slinger crouches less in its throws, because its shins are too long for the room. With sliders at their ends a dead one pushes its tail about 2 cm into the ground.
+- The scorcher (`BugMaker.Scorcher.cs`, `AlienMoves.Scorcher.cs`): 4180 / 1830 / 760 / 180 triangles, runs 6.8 m/s. New for others: `Pipe` (a tube that is open at its end and burns inside) and `Cinder` (burnt shell; its `Heat` says how far it has cracked over the fire). Its body never sinks below the ground, whatever the sliders say, because its belly hangs so low.
+- Known: a dead scorcher still glows, because glow is painted; a game should dim it after the blast.
 - After them: fed variants (bigger, swollen lamps, plates pushed apart), a nest and a cocoon.
 
 ## 4. Czerw (waits)

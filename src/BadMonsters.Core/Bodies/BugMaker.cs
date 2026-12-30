@@ -18,6 +18,9 @@ internal sealed partial class BugMaker
     /// <summary>Violet instead, and the only one whose light is green.</summary>
     private static readonly Look Violet = new(Geo.Rgb(0x453461), Geo.Rgb(0x8F7A9C), Geo.Rgb(0x332133), Geo.Rgb(0xB8FF33), Geo.Rgb(0xE6FF8C), Geo.Rgb(0xA8966C));
 
+    /// <summary>Charcoal and rust, with fire in the cracks.</summary>
+    private static readonly Look Ember = new(Geo.Rgb(0x211A1A), Geo.Rgb(0x6B2412), Geo.Rgb(0x332133), Geo.Rgb(0xFF520D), Geo.Rgb(0xFFB347), Geo.Rgb(0x94785A));
+
     private readonly Recipe _recipe;
     private readonly Skeleton _bones = new();
     private readonly List<Part> _parts = [];
@@ -43,15 +46,20 @@ internal sealed partial class BugMaker
         var colour = Rng.For(recipe.Seed, "colour");
         if (recipe.Seed != 1) { dark += colour.Signed() * 0.40f; hue += colour.Signed() * 9; _wear = colour.Signed() * 0.25f; _mud = colour.Signed() * 0.3f; }
         Vector3 Tint(Vector3 c) => AlienMaker.Tinted(c, hue, vivid, dark);
-        var own = Bug.Kind(recipe.Take) == "slinger" ? Violet : Hive;
+        var own = Bug.Kind(recipe.Take) switch { "slinger" => Violet, "scorcher" => Ember, _ => Hive };
         _look = new(Tint(own.Shell), Tint(own.Plate), Tint(own.Joint), AlienMaker.Hue(own.Light, light), AlienMaker.Hue(own.Hot, light), Tint(own.Armour));
     }
 
     public Sculpture Make()
     {
         _bones.Add("Root", null, default, new(0, 0.1f, 0));
-        float[] distances = [12, 30, 75, 400];
-        if (Bug.Kind(_recipe.Take) == "slinger") { Slinger(); distances = [18, 45, 110, 500]; } else Skitter();
+        float[] distances;
+        switch (Bug.Kind(_recipe.Take))
+        {
+            case "slinger": Slinger(); distances = [18, 45, 110, 500]; break;
+            case "scorcher": Scorcher(); distances = [16, 40, 95, 450]; break;
+            default: Skitter(); distances = [12, 30, 75, 400]; break;
+        }
         foreach (var b in _bones.Bones) _zones["bone:" + b.Name] = [b.Name];
         return new()
         {
