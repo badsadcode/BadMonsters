@@ -49,6 +49,9 @@ internal sealed partial class AlienMoves
             "scorcher" => new(body, skin, "Body", [.. Six.Select(l => ("leg" + l, new[] { "Upper" + l, "Lower" + l, "Foot" + l }))], [], [("Shears", ["ShearL", "ShearR"])], ["Belly"]),
             "brute" => new(body, skin, "Body", [.. Six.Select(l => ("leg" + l, new[] { "Upper" + l, "Lower" + l, "Foot" + l }))],
                 [.. new[] { "", "L", "R" }.Select(s => new AlienRig.Chain("lantern" + s, ["Lamp" + s], 3.6f, 0.2f, 14, 0.9f, 0.35f))], [("Shears", ["ShearL", "ShearR"])]),
+            "moth" => new(body, skin, "Body", [],
+                [.. sides.SelectMany(s => new AlienRig.Chain[] { new("fore" + s, Row("ForeWing", 2, s), 9f, 0.10f, 30, 0.80f, 1), new("hind" + s, Row("HindWing", 2, s), 9f, 0.10f, 30, 0.80f, 1), new("feeler" + s, ["Feeler" + s], 7f, 0.4f, 20, 0.9f, 0.5f) }),
+                    .. sides.SelectMany(s => new[] { "F", "M", "B" }.Select(r => new AlienRig.Chain("leg" + r + s, ["Upper" + r + s, "Lower" + r + s], 3.6f, 0.35f, 20, 0.9f, 0.45f))), new("lamp", Row("Lamp", 3), 5.0f, 0.2f, 20, 0.85f, 0.8f)], []),
             "drifter" => new(body, skin, "Body", [],
                 [.. sides.SelectMany(s => new AlienRig.Chain[] { new("fin" + s, Row("Fin", 3, s), 3.2f, 0.8f), new("arm" + s, Row("Arm", 4, s), 3.0f, 0.5f), new("near" + s, Row("Feeler1", 5, s), 0.95f, 1.3f), new("far" + s, Row("Feeler2", 5, s), 0.80f, 1.3f) })],
                 [.. sides.Select(s => ("Claws" + s, Row("Claw", 3, s)))]),
@@ -77,7 +80,7 @@ internal sealed partial class AlienMoves
         if (_take == "dreamer") _ready["Y"] = -0.04f;
     }
 
-    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => MaulerMoves(), "skitter" => SkitterMoves(), "slinger" => SlingerMoves(), "scorcher" => ScorcherMoves(), "brute" => BruteBugMoves(), "drifter" => DrifterMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
+    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => MaulerMoves(), "skitter" => SkitterMoves(), "slinger" => SlingerMoves(), "scorcher" => ScorcherMoves(), "brute" => BruteBugMoves(), "moth" => MothMoves(), "drifter" => DrifterMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
 
     // ---------------------------------------------------------------- from stances to clips
 

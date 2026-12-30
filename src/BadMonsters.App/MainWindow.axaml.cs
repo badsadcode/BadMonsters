@@ -107,7 +107,7 @@ public sealed partial class MainWindow : Window
                 // A take without a picture is still listed.
                 var picture = new Uri($"avares://BadMonsters/Assets/{body.Id}_{t.Id}.png");
                 if (AssetLoader.Exists(picture)) content.Children.Add(new Avalonia.Controls.Image { Source = new Bitmap(AssetLoader.Open(picture)), Width = 84, Height = 105 });
-                content.Children.Add(new TextBlock { Text = t.Label, FontSize = t.Label.Length > 15 ? 9.5 : 11, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1) });
+                content.Children.Add(new TextBlock { Text = t.Label, FontSize = t.Label.Length > 15 ? 9.5 : 11, TextWrapping = Avalonia.Media.TextWrapping.Wrap, TextAlignment = Avalonia.Media.TextAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 1) });
                 var tile = new Button { Classes = { "tile" }, Content = content, Width = 92 };
                 AutomationProperties.SetName(tile, t.Label);
                 ToolTip.SetTip(tile, t.About);

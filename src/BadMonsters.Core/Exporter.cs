@@ -38,7 +38,10 @@ public static class Exporter
 
         float scale = monster.Sculpture.Scale;
         var bones = monster.Sculpture.Skeleton.Bones;
-        int root = glb.Node(name, null, extras: new JsonObject { ["recipe"] = JsonNode.Parse(monster.Recipe.ToJson()), ["slots"] = new JsonArray([.. slots.Select(s => (JsonNode)s.ToString())]) });
+        var about = new JsonObject { ["recipe"] = JsonNode.Parse(monster.Recipe.ToJson()), ["slots"] = new JsonArray([.. slots.Select(s => (JsonNode)s.ToString())]) };
+        // Whatever flies has its origin on the ground below it: this is how high the middle of its body hangs above that.
+        if (monster.Sculpture.Middle is { } middle) about["middle"] = MathF.Round(middle * scale, 3);
+        int root = glb.Node(name, null, extras: about);
         var nodes = new int[bones.Count];
         for (int i = 0; i < nodes.Length; i++)
         {

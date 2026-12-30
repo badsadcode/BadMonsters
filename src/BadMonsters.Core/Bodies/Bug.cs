@@ -5,7 +5,9 @@ public sealed class Bug : Body
 {
     /// <summary>How the name of an armoured kind ends. It has the body and the movements of the plain one.</summary>
     internal const string Armoured = "_armored";
-    internal static string Kind(string take) => take.EndsWith(Armoured) ? take[..^Armoured.Length] : take;
+    internal static string Kind(string take) => take.EndsWith(Armoured) ? take[..^Armoured.Length] : take.EndsWith(Batwing) ? take[..^Batwing.Length] : take;
+    /// <summary>How the name of the moth with the wings of a bat ends.</summary>
+    internal const string Batwing = "_bat";
 
     public override string Id => "bug";
     public override string Label => "Bug";
@@ -15,10 +17,13 @@ public sealed class Bug : Body
         new("slinger", "Slinger", "Thin and patient on six stilts. The tail arches over its head and ends in a cup that cradles a glob of glowing acid, which it throws.", 3.8f),
         new("scorcher", "Scorcher", "A living fuel tank, as wide as a small car. Its charred back has cracked over the fire inside; it breathes that through its muzzle, and bursts when it dies.", 2.0f),
         new("brute", "Brute", "A living bulldozer, 4.5 m long. Four dome plates full of dents and bullet holes, a shovel for a head, three lanterns upright across its back.", 2.6f),
+        new("moth", "Lantern Moth", "Flies. A small body in dark fluff between four ragged wings with an eye that glows on each, and a hind body that is one long lamp with a sting. It hovers 1.3 m above the ground; its height is that of the moth itself.", 0.9f),
+        new("moth" + Batwing, "Lantern Moth Batwing", "The nasty cousin of the lantern moth. Bare, torn skin between long finger bones instead of dust and eye spots, light in its veins, a hooked claw on each wrist, and longer fangs.", 0.9f),
         new("skitter" + Armoured, "Skitter Armored", "The same skitter with rows of hard scales on its back, one over the other.", 1.3f),
         new("slinger" + Armoured, "Slinger Armored", "The same slinger with rows of hard scales on its back and up its tail.", 3.8f),
         new("scorcher" + Armoured, "Scorcher Armored", "The same scorcher with hard scales on the plates of its back. The fire still shows between them.", 2.0f),
         new("brute" + Armoured, "Brute Armored", "The brute with two rows of bony scales on every plate. Nothing short of a cannon gets through that.", 2.6f),
+        new("moth" + Armoured, "Lantern Moth Armored", "The lantern moth with light scales on its head and shoulders and a narrow row down its lamp. Its wings are as bare as ever.", 0.9f),
     ];
     public override IReadOnlyList<Slider> Sliders { get; } =
     [

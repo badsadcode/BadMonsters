@@ -22,7 +22,7 @@ public static class Baker
             var (part, dense) = (parts[c], monster.Dense[c]);
             // Shapes made for far away only stand in the same place as the detailed ones. Neither may shade the other.
             Part[] beside = [.. parts.Where(o => o.Budget[0] > 0 == part.Budget[0] > 0)];
-            float world(Vector3 p) { float d = float.MaxValue; foreach (var other in beside) d = MathF.Min(d, other.Skin(p)); return d; }
+            float world(Vector3 p) { float d = float.MaxValue; foreach (var other in beside) d = MathF.Min(d, (other.Solid ?? other.Skin)(p)); return d; }
             var open = new float[dense.Points.Length];
             Parallel.For(0, open.Length, Work.Options, i => open[i] = Openness(world, dense.Points[i], dense.Normals[i]));
             // Where each texel is on the finely divided skin, and how the skin lies there on the simple one.

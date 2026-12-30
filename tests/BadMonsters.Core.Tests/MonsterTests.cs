@@ -10,8 +10,8 @@ namespace BadMonsters.Core.Tests;
 /// <summary>Promises that games and texture painters rely on. Few and small on purpose: every monster takes a second or two.</summary>
 public class MonsterTests
 {
-    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored"];
-    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored"];
+    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat"];
+    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat"];
     private static Recipe Of(string take) => Recipe.For(Body.All.Single(b => b.Takes.Any(t => t.Id == take)).Id, take);
     private static readonly Dictionary<string, Monster> Known = [];
     private static Monster Usual(string take)
@@ -33,12 +33,14 @@ public class MonsterTests
     public void Stands_on_the_ground_in_the_middle(string take)
     {
         var m = Usual(take);
-        // The drifter hangs in the air, just above the ground.
-        if (take == "drifter") Assert.InRange(m.Bounds.Min.Y, 0.1f, 0.8f); else Assert.InRange(m.Bounds.Min.Y, -0.005f, 0.01f);
+        // The drifter hangs in the air, just above the ground, and the moths high enough to beat their wings.
+        if (take == "drifter" || take.StartsWith("moth")) Assert.InRange(m.Bounds.Min.Y, 0.1f, 1.0f); else Assert.InRange(m.Bounds.Min.Y, -0.005f, 0.01f);
         // Tentacles go where they like, so where there are such the feet have to do.
         var feet = m.Levels[0].Vertices.Where(v => v.Position.Y < 0.04f * m.Bounds.Max.Y).Select(v => v.Position.X).ToArray();
         float middle = take is "brood" or "thicket" ? (feet.Min() + feet.Max()) / 2 : (m.Bounds.Min.X + m.Bounds.Max.X) / 2;
-        Assert.InRange(middle, -0.03f, 0.03f);
+        // A moth's wings are torn in other places on its left than on its right.
+        float off = take.StartsWith("moth") ? 0.06f : 0.03f;
+        Assert.InRange(middle, -off, off);
     }
 
     [Theory, MemberData(nameof(Takes))]
@@ -70,8 +72,8 @@ public class MonsterTests
         {
             var q = Motion.Check(m, c);
             Assert.True(q.Slide < 0.005f, $"{c.Name}: a foot slides {q.Slide * 100:0.0} cm");
-            // The drifter drags its claws and the thicket falls on its branches: those come a little deeper. So does the hair under a dead wailer's head.
-            Assert.True(q.Below < (take switch { "drifter" => 0.045f, "thicket" => 0.03f, "wailer" when c.Name.StartsWith("Death") => 0.06f, _ => 0.02f }), $"{c.Name}: {q.Below * 100:0.0} cm under the ground");
+            // The drifter drags its claws and the thicket falls on its branches: those come a little deeper. So does the hair under a dead wailer's head, and a moth's wing when it is shot down.
+            Assert.True(q.Below < (take switch { "drifter" => 0.045f, "thicket" => 0.03f, "wailer" when c.Name.StartsWith("Death") => 0.06f, _ when take.StartsWith("moth") && c.Name.StartsWith("Death") => 0.03f, _ => 0.02f }), $"{c.Name}: {q.Below * 100:0.0} cm under the ground");
             Assert.True(q.Jump < 75, $"{c.Name}: {q.Jumper} jumps {q.Jump:0} degrees");
         }
         Assert.True(m.Clip("run").Speed > m.Clip("walk").Speed * 1.5f);
@@ -98,13 +100,21 @@ public class MonsterTests
         Assert.True(Fitting.Compare(usual, other).Stretched < 1.5f);
     }
 
-    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored"), InlineData("scorcher"), InlineData("scorcher_armored"), InlineData("brute"), InlineData("brute_armored")]
+    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored"), InlineData("scorcher"), InlineData("scorcher_armored"), InlineData("brute"), InlineData("brute_armored"), InlineData("moth"), InlineData("moth_armored"), InlineData("moth_bat")]
     public void Aliens_keep_the_places_in_the_texture_too(string take)
     {
         var usual = Usual(take);
         var other = Monster.Make(Of(take).With("bulk", 1).With("limbs", -1).With("body", 1).With("mouth", -1).With("spikes", 1) with { Seed = 9 }, 0);
         for (int c = 0; c < usual.Dense.Count; c++) Assert.Equal(usual.Dense[c].Uvs, other.Dense[c].Uvs);
         Assert.True(Fitting.Check(other).Flipped < 0.002f);
+    }
+
+    [Fact]
+    public void A_flyer_says_how_high_it_flies()
+    {
+        static string Json(string take) { var glb = Exporter.ToGlb(Usual(take), false); return Encoding.UTF8.GetString(glb, 20, BinaryPrimitives.ReadInt32LittleEndian(glb.AsSpan(12))); }
+        Assert.Contains("\"middle\":1.3", Json("moth"));
+        Assert.DoesNotContain("\"middle\"", Json("skitter"));
     }
 
     [Fact]

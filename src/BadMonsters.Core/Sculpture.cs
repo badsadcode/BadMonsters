@@ -25,6 +25,8 @@ public sealed class Part
     public required string Name { get; init; }
     public required Slot Slot { get; init; }
     public required Func<Vector3, float> Skin { get; init; }
+    /// <summary>What it takes light from, if that is another shape: one side of something thin does not know that it is thin.</summary>
+    public Func<Vector3, float>? Solid { get; init; }
     public required Cage Cage { get; init; }
     public required IFinish Finish { get; init; }
     /// <summary>How often the cage is refined before triangles are taken away again.</summary>
@@ -57,4 +59,6 @@ public sealed class Sculpture
     public required Dictionary<string, Vector3> Landmarks { get; init; }
     /// <summary>Whether anything on it sends out light. If not, it needs no texture for that.</summary>
     public bool Glows { get; init; }
+    /// <summary>For something that never stands: how high the middle of its body is, in metres of the sculpture.</summary>
+    public float? Middle { get; init; }
 }

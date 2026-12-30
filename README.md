@@ -3,7 +3,7 @@
 A generator of game-ready monsters. Heavy, simple masses and strong silhouettes, but with believable anatomy, weight and skin.
 C# and .NET 10, Avalonia and OpenGL. It uses no scanned, bought or downloaded models or textures: everything comes from code, a recipe and a seed.
 
-**Now:** six families, twenty monsters, textured and rigged. Each has 32 to 38 movements. Other families come next, see [docs/PLAN.md](docs/PLAN.md).
+**Now:** six families, twenty-three monsters, textured and rigged. Each has 32 to 38 movements. Other families come next, see [docs/PLAN.md](docs/PLAN.md).
 
 | Take | | Triangles, close to far |
 |---|---|---|
@@ -27,6 +27,9 @@ C# and .NET 10, Avalonia and OpenGL. It uses no scanned, bought or downloaded mo
 | Scorcher Armored | The same scorcher with 29 scales on its head, back and thighs. The fire still shows between them | 5100 / 2230 / 930 / 180 |
 | Brute | Bug: a living bulldozer, 4.5 m long. Four dome plates over each other with dents, bullet holes and moss, a wide chipped shovel for a head, three lanterns upright across its back | 4770 / 2180 / 900 / 240 |
 | Brute Armored | The same brute with 35 large scales on its skull, plates and thighs | 5880 / 2670 / 1100 / 240 |
+| Lantern Moth | Bug: flies. A small body in dark wine-red fluff, four broad ragged wings with an eye that glows on both sides, a hind body that is one long lamp with a black sting | 2790 / 1010 / 370 / 110 |
+| Lantern Moth Armored | The same moth with light scales on its head and shoulders and a narrow row down its lamp. The wings stay bare | 3040 / 1110 / 430 / 110 |
+| Lantern Moth Batwing | The nasty one: two wings of torn, bare skin between long finger bones, light in their veins, a hook on each wrist, longer fangs | 2830 / 1020 / 340 / 100 |
 
 ## Use
 
@@ -42,9 +45,9 @@ dotnet run --project src/BadMonsters.Cli -c Release -- make hauler --seed 7 --bu
 
 ## What a file holds
 
-- `name.glb`: metres, right-handed, +Y up, facing +Z, origin on the ground between the feet. One skeleton (39 bones for hauler, glutton and stalker; 24, 19, 43 and 49 for tripod, gaper, drifter and lasher; 54, 44 and 48 for dreamer, brood and thicket; 49 for the wailer, 6 of them for its hair; 25 for the mauler; 33 for the skitter, 44 for the slinger, 30 for the scorcher, 31 for the brute; none turned at rest, at most 4 per vertex) and four meshes `LOD0` to `LOD3`, each with `maxDistance` in metres in its `extras`. One material and so one draw call, or one material per slot (`Skin`, `Eyes`, `Teeth`, `Claws`, `Horn`, `Chitin`) with `--separate`. No glTF extensions.
+- `name.glb`: metres, right-handed, +Y up, facing +Z, origin on the ground between the feet. One skeleton (39 bones for hauler, glutton and stalker; 24, 19, 43 and 49 for tripod, gaper, drifter and lasher; 54, 44 and 48 for dreamer, brood and thicket; 49 for the wailer, 6 of them for its hair; 25 for the mauler; 33 for the skitter, 44 for the slinger, 30 for the scorcher, 31 for the brute, 29 for the moths; none turned at rest, at most 4 per vertex) and four meshes `LOD0` to `LOD3`, each with `maxDistance` in metres in its `extras`. One material and so one draw call, or one material per slot (`Skin`, `Eyes`, `Teeth`, `Claws`, `Horn`, `Chitin`) with `--separate`. No glTF extensions.
 - The movements, listed below. They stay in place; names of loops end in `-loop`. In the `extras` of each animation:
-  - `loop`, and `speed` in metres per second at which the feet do not slide (for the drifter, which has none, at which its feelers trail)
+  - `loop`, and `speed` in metres per second at which the feet do not slide (for the drifter and the moths, whose feet never touch the ground, simply how fast they fly)
   - `heading` where it walks: 0 ahead, 90 to its left, 180 back
   - `turn` for `TurnLeft` and `TurnRight`: degrees per second to its left at which the game has to turn it
   - `climb` for `Climb-loop`: metres per second at which the game has to lift it
@@ -54,16 +57,16 @@ dotnet run --project src/BadMonsters.Cli -c Release -- make hauler --seed 7 --bu
 - `_glow`: the light that a monster sends out itself, only for those that glow. In the GLB it is the emissive texture. `--night` in the CLI and *Night* in the app show it.
 - `_uv.png`: the empty layout, with the triangles drawn in, to paint on.
 
-The drifter's origin is on the ground below it; its lowest point hangs about 0.3 m above.
+The drifter's origin is on the ground below it; its lowest point hangs about 0.3 m above. The moths' origin is on the ground too: the middle of their body hangs 1.3 m above it, so that their wings can beat without touching it. The file says so itself: `middle` in the `extras` of its root node, in metres, after all sliders. Their height slider is that of the moth alone, 0.9 m, without the air below it.
 
 ## What they can do
 
 | | |
 |---|---|
 | Waiting | `Idle-loop`, `Idle2-loop` (looks around), `Idle3-loop` (its own habit); the thicket also `Pretend-loop` (stands like a dead tree), the dreamer also `Summon-loop`, the wailer and the lasher also `Crouching-loop` (on all fours), the mauler also `Standing-loop` (on its hind legs) and `Dig-loop` |
-| Moving | `Walk-loop`, `Run-loop`, `Sprint-loop`, `Sneak-loop`, `WalkBack-loop`, `WalkLeft-loop`, `WalkRight-loop`, `TurnLeft-loop`, `TurnRight-loop`; the wailer and the lasher also `Crouch` (down on all fours), `Rise` (up again), `Climb-loop` (up a wall); the mauler also `RearUp` (onto its hind legs) and `Drop` (down again); the bugs also `Drag-loop` (carries somebody off) |
+| Moving | `Walk-loop`, `Run-loop`, `Sprint-loop`, `Sneak-loop`, `WalkBack-loop`, `WalkLeft-loop`, `WalkRight-loop`, `TurnLeft-loop`, `TurnRight-loop`; the wailer and the lasher also `Crouch` (down on all fours), `Rise` (up again), `Climb-loop` (up a wall); the mauler also `RearUp` (onto its hind legs) and `Drop` (down again); the bugs also `Drag-loop` (carries somebody off), the moths also `Glide-loop` (wings held out, 7.5 m/s) |
 | Meeting somebody | `Notice`, `Roar`, `Threaten` |
-| Fighting | `Attack`, `Attack2`, `Attack3`; the hauler also `Throw`, the slinger also `Throw` and `ThrowHigh` (its acid, straight or in an arc), the scorcher also `FireStart` (draws in), `Fire-loop` (breathes fire from side to side, 1.7 s) and `FireEnd`, the brute also `Attack4` (sweeps its shovel to its left) and `BlockStart`, `Block-loop`, `BlockHit`, `BlockEnd` (ducks behind its shovel), the stalker, the gaper, the wailer, the lasher, the mauler and the skitter also `Leap`, the mauler also `StandingAttack`, the lasher also `Sweep` (its tail, all around), the wailer also `Reach` (from all fours, with one hand), the drifter also `Sting`, the dreamer and the thicket also `Grab`, the brood also `Engulf` |
+| Fighting | `Attack`, `Attack2`, `Attack3`; the hauler also `Throw`, the slinger also `Throw` and `ThrowHigh` (its acid, straight or in an arc), the scorcher also `FireStart` (draws in), `Fire-loop` (breathes fire from side to side, 1.7 s) and `FireEnd`, the brute also `Attack4` (sweeps its shovel to its left) and `BlockStart`, `Block-loop`, `BlockHit`, `BlockEnd` (ducks behind its shovel), the moths also `Dive` (up, wings back, down, sting ahead), the stalker, the gaper, the wailer, the lasher, the mauler and the skitter also `Leap`, the mauler also `StandingAttack`, the lasher also `Sweep` (its tail, all around), the wailer also `Reach` (from all fours, with one hand), the drifter also `Sting`, the dreamer and the thicket also `Grab`, the brood also `Engulf` |
 | Being hit | `Hit` (from the front), `HitBack`, `HitLeft`, `HitRight`, `Stagger` |
 | In the air | `Jump`, `Fall-loop`, `Land` |
 | Resting | `LieDown`, `Sleep-loop`, `WakeUp`; the glutton, the tripod, the gaper, the lasher, the mauler, the bugs and all old ones also `Eat-loop` |
@@ -76,6 +79,8 @@ The drifter's origin is on the ground below it; its lowest point hangs about 0.3
 - The slinger's `Throw` and `ThrowHigh` make its glob vanish at `contact`: there the game starts one that flies, at the bone `Glob`. A new one grows in the cup before the clip ends. This bone changes its size, so the slinger's movements have `scale` keys for it. All of its clips have them, so a throw that is broken off does not leave the cup empty.
 - The scorcher's fire is up to the game: it comes out of the muzzle, 0.46 m ahead of the bone `Snout` (0.95 m up, 1.76 m ahead of its middle when it stands), from `contact` in `FireStart` to the start of `FireEnd`, and once at `contact` in `Attack`. It bursts at `contact` in `Death` and `Death2`: its belly (bone `Belly`, with `scale` keys like the glob) is gone from there on, and the plates of its back fly open. The game puts the explosion there. `HornL` and `HornR` are its chimneys, for smoke.
 - The brute's `Sprint-loop` is its charge, with the shovel just above the ground. In `Attack` it throws up at `contact` whatever stands before it. Its lanterns are the bones `Lamp`, `LampL` and `LampR`, its plates `Plate1` to `Plate4` from front to rear. Plates that chip or fall off are up to the game.
+- The moths never stand: `Walk` is slow flight, `Run` fast flight, `Jump` one great beat upward, `Fall` sinking with the wings trailing, `Land` catching itself in the air. They only touch the ground in `LieDown`, `Sleep`, `WakeUp` and when they die. In `Drag` somebody hangs from their legs, about 0.35 m below the middle of the body. In `Dive` the clip itself moves the body 1.1 m ahead and back; at `contact` the bone `Sting` is where it hurts. For a dive from high up the game lowers the moth between 0.7 s and `contact`.
+- The bat wings hang on the same bones as the moth's four, `ForeWing1`, `ForeWing2`, `HindWing1` and `HindWing2` with `L` or `R`, so all moths share their movements.
 - An armored kind has the bones and movements of the plain one, but a texture layout of its own.
 
 ## How each one moves
@@ -97,6 +102,7 @@ The drifter's origin is on the ground below it; its lowest point hangs about 0.3
 | Slinger | 1.6 m/s, high on its stilts | 6.1 m/s, three legs at a time | 8.2 m/s | A front leg as a spear, both front legs down like hooks, the cup brought down on somebody close; before `Throw` and `ThrowHigh` it hooks its feet into the ground | Stamps with a front leg, tail swaying, shears rattling |
 | Scorcher | 1.6 m/s, rolling, belly slapping its plates | 6.8 m/s, three legs at a time | 8.8 m/s | A short burst of fire, a ram with its head and hooks, both front feet down from high up | Paws the ground like a bull |
 | Brute | 1.4 m/s, plates clapping | 5.5 m/s, three legs at a time | 7.2 m/s, a charge with its shovel down | Digs under and throws up, rams, both front feet down from high up, sweeps its shovel | Slams its shovel on the ground, twice |
+| Lantern Moth, all three | 3.2 m/s, fluttering | 9.5 m/s, leaning into it, legs drawn up | 12.5 m/s | Swings its lamp forward and stings, beats with both wings, grabs with six legs and stings twice, dives | Rears up with its sting ahead and sways |
 | Thicket | 0.9 m/s, one hoof at a time | 3.1 m/s, a trot | 5.7 m/s, a gallop | Two branches down, the whole crown as a whip, both front hooves | Stamps left and right |
 
 At their usual size. Speeds and times follow height: a giant is faster over the ground but swings its legs slower. `badmonsters check` measures sliding, parts under the ground and sudden turns. At the usual shape no foot slides more than 3 mm and nothing goes more than 1.2 cm under the ground, except the claws of the drifter with up to 4 cm and the branches of a dead thicket with 2.4 cm. With the longest legs a dying lasher pushes a knee 12 cm into the ground as it falls. With the shortest legs a leaping or eating mauler goes 6 to 8 cm deep. With several sliders at their ends, parts of a body can sink about 6 cm, and at 9 m tall a dead one about 13 cm. The claws of a 9 m drifter go about 10 cm deep. With very short arms the hauler and the stalker sprint and sneak on two legs.
@@ -123,6 +129,7 @@ Limits worth knowing: about 0.2 % of the texture is claimed by two places (in th
 
    The wailer is built by the brute's maker and rig with parts of its own (`BruteMaker.Gaunt.cs`, `BruteMoves.Gaunt.cs`); its hair swings by itself (`HairSwing.cs`).
    Bugs (`BugMaker.cs`) have no skin that stretches: each plate and each piece of a leg is a closed hull on one bone, and they overlap at the joints. Their last level is a simple body of its own (`Far`), because twenty plates of four triangles each would fall apart. The scales of the armored kinds (`BugMaker.Armour.cs`) are cut from flat faces, and each lies on the shell below it, so they follow every slider.
+   Wings are the exception: two thin sheets, one for each side, that bend over two bones. Their shapes are laid out flat: `Fan` in `Membrane.cs` for the moth, `Sail` in `Leather.cs` for the bat.
 6. **Movement** (`Bodies/BruteMoves*.cs`, `Bodies/BruteRig.cs`, `Clip.cs`): a clip is written as where the feet and hands are planted and how the body leans. Legs and arms are solved from that, so it works for every slider position. Aliens, old ones, beasts and bugs have a rig of their own (`Bodies/AlienRig.cs`, `Bodies/AlienMoves*.cs`): any number of legs, and chains (tails, fins, feelers, tentacles) that hang on the body like things with weight, so they come late, swing on and lie down on the ground by themselves.
 
 A new family is a class that derives from `Body`. It returns a `Sculpture` (parts, skeleton, zones) and its clips. Nothing outside `Bodies/` knows about legs.

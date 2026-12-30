@@ -57,7 +57,7 @@ The first of the family `beast`: a mutated bear, our own answer to "like the bea
 
 ### Next, in Tom's order
 
-1. Bugs for Lantern War, see below. Skitter, slinger, scorcher and brute are done, all also armored. Next: lantern moth.
+1. Bugs for Lantern War, see below. All five are done: skitter, slinger, scorcher, brute and lantern moth, all also armored, the moth also with the wings of a bat. Not yet tried in the game: scorcher, brute, moth.
 2. More sliders, at Tom's wish, for all monsters and next to the ones there are: thickness of limbs, and the sizes of single parts where a monster has them (upper arms, forearms, hands, thighs, calves, feet, neck, head, jaw, tail, horns, claws). No hard maximum: a slider can be pushed past its ends, for happy accidents. To solve: movements and texture must hold as far as they can, and the app should say when they no longer do.
 3. Biomechanical parts as a layer that other monsters can wear, first on the bear: a piston leg, a saw or claw for an arm, plates bolted into flesh, cables, a glowing eye.
 4. An undead variant of the bear.
@@ -75,7 +75,7 @@ A hive of insects that carry lamps. At 60 m you see the light first, so every ki
 | Slinger (done) | 2.3 x 2.5 x 3.8 | 6.2 | 4500 / 2000 / 700 / 200 | Stilts, tail over its head with a glob of green acid (#B8FF33) about 3.5 m up |
 | Scorcher (done) | 3.1 x 2.7 x 2.0 | 6.8 | 4500 / 2000 / 700 / 200 | Orange (#FF520D) in the gaps between charred plates, mouth 0.95 m up and 1.75 m ahead |
 | Brute (done) | 4.5 x 4.6 x 2.6 | 5.4 | 6000 / 2700 / 1000 / 300 | Shovel head, four plates that look chippable, three upright lanterns |
-| Lantern moth | 2.0 x 3.2 x 0.9 | 9.5 | 3000 / 1200 / 400 / 120 | Four ragged wings with eye spots, a long lantern with a sting; the file says how high it flies |
+| Lantern moth (done) | 2.0 x 3.2 x 0.9 | 9.5 | 3000 / 1200 / 400 / 120 | Four ragged wings with eye spots, a long lantern with a sting; the file says how high it flies |
 
 - Movements for all: idle, walk, run, attack, hit from four sides, death, dragging somebody home. Stagger for scorcher and brute, a throw for the slinger, a fire breath loop for the scorcher, gliding, a dive with a sting and falling for the moth.
 - The skitter (`Bodies/Bug.cs`, `BugMaker*.cs`, `AlienMoves.Skitter.cs`): 2750 / 1120 / 400 / 150 triangles, runs 10.4 m/s. Its height is measured to the top of the lantern. The others can use `Hull` (a plate or a piece of a leg), `Carapace` (shell with ridges or belts, chalk, mud, light in the gaps), `Lantern` and `Far` (a simple body for the last level). Seeds make more of a difference than with other families.
@@ -86,6 +86,8 @@ A hive of insects that carry lamps. At 60 m you see the light first, so every ki
 - The scorcher (`BugMaker.Scorcher.cs`, `AlienMoves.Scorcher.cs`): 4180 / 1830 / 760 / 180 triangles, runs 6.8 m/s. New for others: `Pipe` (a tube that is open at its end and burns inside) and `Cinder` (burnt shell; its `Heat` says how far it has cracked over the fire). Its body never sinks below the ground, whatever the sliders say, because its belly hangs so low.
 - Known: a dead scorcher still glows, because glow is painted; a game should dim it after the blast.
 - The brute (`BugMaker.Brute.cs`, `AlienMoves.Brute.cs`): 4770 / 2180 / 900 / 240 triangles, runs 5.5 m/s. New for others: `Battered`, a finish that lies over a `Carapace`: dents, bullet holes with bare rims, gouges, moss on top, caked mud where it digs. The take `brute` is in the family `bug`; the family that is also called `brute` holds hauler, glutton and stalker.
+- The moth (`BugMaker.Moth.cs`, `AlienMoves.Moth.cs`): 2790 / 1010 / 370 / 110 triangles, flies 9.5 m/s. Its origin is on the ground, its middle 1.3 m above (`middle` in the file). New for others: `Fan` with `Membrane` (a ragged wing with veins and an eye spot), `Sail` with `Leather` (a bat's wing), `Ringed` (a lamp in dark rings), `Solid` on a part (what a single side of something thin takes its shade from), and `WingBeat` below the keys of a movement, which stops with the pull `Held`. The bat wing is Tom's idea; it is not in the brief.
+- Known: with a large body or some seeds a wing of a moth that is shot down dips up to 5 cm into the ground for a moment.
 - After them: fed variants (bigger, swollen lamps, plates pushed apart), a nest and a cocoon.
 
 ## 4. Czerw (waits)

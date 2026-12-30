@@ -24,12 +24,15 @@ internal sealed partial class BugMaker
     /// <summary>The colours of the hive, weathered: greyer and greener.</summary>
     private static readonly Look Moor = new(Geo.Rgb(0x1C4243), Geo.Rgb(0x557C6B), Geo.Rgb(0x332133), Geo.Rgb(0xFF9424), Geo.Rgb(0xFFC466), Geo.Rgb(0x8F7D58));
 
+    /// <summary>The head and legs of the hive, almost black. Its fluff and wings have colours of their own.</summary>
+    private static readonly Look Dusk = new(Geo.Rgb(0x16343A), Geo.Rgb(0x3B6E6C), Geo.Rgb(0x332133), Geo.Rgb(0xFF9424), Geo.Rgb(0xFFC466), Geo.Rgb(0xA08C62));
+
     private readonly Recipe _recipe;
     private readonly Skeleton _bones = new();
     private readonly List<Part> _parts = [];
     private readonly Dictionary<string, Vector3> _landmarks = [];
     private readonly uint _seed;
-    private readonly float _thick, _body, _long, _mouth, _lamp, _eyes, _spikes, _wear, _mud;
+    private readonly float _thick, _body, _long, _mouth, _lamp, _eyes, _spikes, _wear, _mud, _dark, _hue;
     private readonly Look _look;
     private readonly Dictionary<string, string[]> _zones = [];
     private float _top;
@@ -48,8 +51,9 @@ internal sealed partial class BugMaker
         float dark = recipe["dark"], hue = recipe["hue"], vivid = recipe["vivid"], light = recipe["light"];
         var colour = Rng.For(recipe.Seed, "colour");
         if (recipe.Seed != 1) { dark += colour.Signed() * 0.40f; hue += colour.Signed() * 9; _wear = colour.Signed() * 0.25f; _mud = colour.Signed() * 0.3f; }
+        (_dark, _hue) = (dark, hue);
         Vector3 Tint(Vector3 c) => AlienMaker.Tinted(c, hue, vivid, dark);
-        var own = Bug.Kind(recipe.Take) switch { "slinger" => Violet, "scorcher" => Ember, "brute" => Moor, _ => Hive };
+        var own = Bug.Kind(recipe.Take) switch { "slinger" => Violet, "scorcher" => Ember, "brute" => Moor, "moth" => Dusk, _ => Hive };
         _look = new(Tint(own.Shell), Tint(own.Plate), Tint(own.Joint), AlienMaker.Hue(own.Light, light), AlienMaker.Hue(own.Hot, light), Tint(own.Armour));
     }
 
@@ -62,13 +66,14 @@ internal sealed partial class BugMaker
             case "slinger": Slinger(); distances = [18, 45, 110, 500]; break;
             case "scorcher": Scorcher(); distances = [16, 40, 95, 450]; break;
             case "brute": Brute(); distances = [22, 55, 130, 600]; break;
+            case "moth": Moth(); distances = [16, 40, 95, 450]; break;
             default: Skitter(); distances = [12, 30, 75, 400]; break;
         }
         foreach (var b in _bones.Bones) _zones["bone:" + b.Name] = [b.Name];
         return new()
         {
             Skeleton = _bones, Parts = _parts, Zones = _zones, Distances = distances,
-            Scale = _recipe[Body.Height] / _top, Landmarks = _landmarks, Glows = _recipe["glow"] > 0,
+            Scale = _recipe[Body.Height] / _top, Landmarks = _landmarks, Glows = _recipe["glow"] > 0, Middle = _middle,
         };
     }
 

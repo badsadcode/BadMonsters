@@ -113,6 +113,26 @@ internal sealed partial class BugMaker
     }
 
     /// <summary>Two rows on each dome, set like bricks. The rear row of the second dome leaves room for the lanterns.</summary>
+    /// <summary>Light plates only where it does not cost a wing beat or hide the light: head, shoulders, and a narrow row down the lamp.</summary>
+    private void MothArmour(Func<Vector3, float> trunk, Func<Vector3, float> head, Rib[][] lamp, Func<float, float, float, Vector3> at)
+    {
+        float b = _body;
+        Scale("scale head", "Head", head, at(0, 0.01f, 0.62f), Y, -Z, 0.088f * b, 0.19f * b, 0.018f * b);
+        for (int i = 0; i < 3; i++)
+        {
+            float z = 0.38f - i * 0.165f;
+            Scale($"scale {i + 1}", "Body", trunk, at(0, 0.05f, z), Y, -Z, (0.128f - i * 0.006f) * b, 0.27f * b, 0.028f * b, 0.022f * b);
+        }
+        for (int i = 0; i < 6; i++)
+        {
+            var piece = lamp[i / 2];
+            Rib p = piece[i % 2], q = piece[i % 2 + 1];
+            var middle = Vector3.Lerp(p.At, q.At, 0.35f);
+            float half = Geo.Lerp(p.Wide, q.Wide, 0.35f);
+            Scale($"lamp scale {i + 1}", "Lamp" + (i / 2 + 1), x => Geo.ToSegment(x, piece[0].At, piece[2].At) - half, middle, Y, -Z, 0.44f * half, 0.205f * b, 0.020f * b, 0.004f * b);
+        }
+    }
+
     private void BruteArmour(Func<Vector3, float>[] plates, Func<Vector3, float> skull, (float Z, float Half, float Top, float Rim, float Deep, float Tilt)[] domes, Func<float, float, float, Vector3> at)
     {
         float b = _body;
