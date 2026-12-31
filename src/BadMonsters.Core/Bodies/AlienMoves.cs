@@ -54,6 +54,8 @@ internal sealed partial class AlienMoves
             "moth" => new(body, skin, "Body", [],
                 [.. sides.SelectMany(s => new AlienRig.Chain[] { new("fore" + s, Row("ForeWing", 2, s), 9f, 0.10f, 30, 0.80f, 1), new("hind" + s, Row("HindWing", 2, s), 9f, 0.10f, 30, 0.80f, 1), new("feeler" + s, ["Feeler" + s], 7f, 0.4f, 20, 0.9f, 0.5f) }),
                     .. sides.SelectMany(s => new[] { "F", "M", "B" }.Select(r => new AlienRig.Chain("leg" + r + s, ["Upper" + r + s, "Lower" + r + s], 3.6f, 0.35f, 20, 0.9f, 0.45f))), new("lamp", Row("Lamp", 3), 5.0f, 0.2f, 20, 0.85f, 0.8f)], []),
+            "nest" => new(body, skin, "Body", [], [], [], ["Body", .. Row("Mouth", BugMaker.Gates.Length), .. Row("Light", BugMaker.Towers.Length)]),
+            "cocoon" => new(body, skin, "Body", [], [], [], ["Body", .. Row("Pod", 3), "Tip", "KneeL", "KneeR", "ElbowL", "ElbowR", "Palm", "Face", .. Row("Sac", 5)]),
             "drifter" => new(body, skin, "Body", [],
                 [.. sides.SelectMany(s => new AlienRig.Chain[] { new("fin" + s, Row("Fin", 3, s), 3.2f, 0.8f), new("arm" + s, Row("Arm", 4, s), 3.0f, 0.5f), new("near" + s, Row("Feeler1", 5, s), 0.95f, 1.3f), new("far" + s, Row("Feeler2", 5, s), 0.80f, 1.3f) })],
                 [.. sides.Select(s => ("Claws" + s, Row("Claw", 3, s)))]),
@@ -69,7 +71,7 @@ internal sealed partial class AlienMoves
         _ready = _rig.Rest;
         // How much longer the legs are than sculpted, and how much higher they carry the body.
         float longer = body.Modelled is null || _rig.Legs.Count == 0 ? 1 : _rig.Reach(_rig.Legs[^1]) / Modelled(body.Modelled, _rig, _rig.Legs[^1]);
-        if (body.Modelled is { } before && _take != "moth" && _take != "drifter") _higher = body.Skeleton.Bones[_rig.Mover].Joint.Y / MathF.Max(0.01f, before.Skeleton.Bones[_rig.Mover].Joint.Y);
+        if (body.Modelled is { } before && _rig.Legs.Count > 0) _higher = body.Skeleton.Bones[_rig.Mover].Joint.Y / MathF.Max(0.01f, before.Skeleton.Bones[_rig.Mover].Joint.Y);
         if (_take is "dreamer" or "brood" or "thicket") _stride = MathF.Min(1, _rig.Reach(_rig.Legs[0]) / longer / (_take switch { "dreamer" => 1.14f, "brood" => 1.72f, _ => 1.23f }));
         if (_take == "lasher")
         {
@@ -93,7 +95,7 @@ internal sealed partial class AlienMoves
         return Vector3.Distance(bones[upper].Joint, bones[lower].Joint) + Vector3.Distance(bones[lower].Joint, bones[foot].Joint);
     }
 
-    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => MaulerMoves(), "skitter" => SkitterMoves(), "slinger" => SlingerMoves(), "scorcher" => ScorcherMoves(), "brute" => BruteBugMoves(), "moth" => MothMoves(), "drifter" => DrifterMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
+    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => MaulerMoves(), "skitter" => SkitterMoves(), "slinger" => SlingerMoves(), "scorcher" => ScorcherMoves(), "brute" => BruteBugMoves(), "moth" => MothMoves(), "drifter" => DrifterMoves(), "nest" => NestMoves(), "cocoon" => CocoonMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
 
     // ---------------------------------------------------------------- from stances to clips
 

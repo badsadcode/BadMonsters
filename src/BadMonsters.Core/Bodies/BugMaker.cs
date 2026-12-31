@@ -32,7 +32,7 @@ internal sealed partial class BugMaker
     private readonly List<Part> _parts = [];
     private readonly Dictionary<string, Vector3> _landmarks = [];
     private readonly uint _seed;
-    private readonly float _thick, _body, _long, _mouth, _lamp, _eyes, _spikes, _wear, _mud, _dark, _hue;
+    private readonly float _thick, _body, _long, _mouth, _lamp, _eyes, _spikes, _wear, _mud, _dark, _hue, _fed;
     private readonly Look _look;
     private readonly Dictionary<string, string[]> _zones = [];
     private float _top;
@@ -41,13 +41,14 @@ internal sealed partial class BugMaker
     public BugMaker(Recipe recipe)
     {
         _recipe = recipe;
+        if (recipe.Body == "hive") _fed = Math.Clamp(recipe["fed"] + (recipe.Take.EndsWith(Bodies.Hive.Fed) ? 1 : 0), 0, 4);
         _armoured = recipe.Take.EndsWith(Bug.Armoured);
         _seed = (uint)Rng.For(recipe.Seed, "skin").Next();
         // Many of them stand side by side, so a seed makes more of a difference than with the others. Seed 1 with nothing changed is the design itself.
         var random = Rng.For(recipe.Seed, "proportions");
         float Way(string key, float by, float vary) { float v = MathF.Pow(1 + by, recipe[key]); return recipe.Seed == 1 ? v : v * (1 + random.Signed() * vary); }
         (_thick, _body, _long) = (Way("bulk", 0.30f, 0.16f), Way("body", 0.16f, 0.09f), Way("limbs", 0.18f, 0.09f));
-        (_mouth, _lamp, _eyes, _spikes) = (Way("mouth", 0.28f, 0.24f), Way("lamp", 0.28f, 0.20f), Way("eyes", 0.35f, 0.20f), Way("spikes", 0.6f, 0.4f));
+        (_mouth, _lamp, _eyes, _spikes) = (Way("mouth", 0.28f, 0.24f), Way("lamp", 0.28f, 0.20f), recipe.Body == "hive" ? 1 : Way("eyes", 0.35f, 0.20f), Way("spikes", 0.6f, 0.4f));
         float dark = recipe["dark"], hue = recipe["hue"], vivid = recipe["vivid"], light = recipe["light"];
         var colour = Rng.For(recipe.Seed, "colour");
         if (recipe.Seed != 1) { dark += colour.Signed() * 0.40f; hue += colour.Signed() * 9; _wear = colour.Signed() * 0.25f; _mud = colour.Signed() * 0.3f; }
@@ -66,6 +67,8 @@ internal sealed partial class BugMaker
             case "slinger": Slinger(); distances = [18, 45, 110, 500]; break;
             case "scorcher": Scorcher(); distances = [16, 40, 95, 450]; break;
             case "brute": Brute(); distances = [22, 55, 130, 600]; break;
+            case "nest": Nest(); distances = [14, 35, 80, 400]; break;
+            case "cocoon": Cocoon(); distances = [16, 38, 90, 400]; break;
             case "moth": Moth(); distances = [16, 40, 95, 450]; break;
             default: Skitter(); distances = [12, 30, 75, 400]; break;
         }

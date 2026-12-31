@@ -10,7 +10,9 @@ namespace BadMonsters.Core.Tests;
 /// <summary>Promises that games and texture painters rely on. Few and small on purpose: every monster takes a second or two.</summary>
 public class MonsterTests
 {
-    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat"];
+    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "cocoon", "cocoon_fed", "nest", "nest_fed"];
+    /// <summary>What stands where it grew.</summary>
+    public static TheoryData<string> Rooted => ["cocoon", "cocoon_fed", "nest", "nest_fed"];
     public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat"];
     private static Recipe Of(string take) => Recipe.For(Body.All.Single(b => b.Takes.Any(t => t.Id == take)).Id, take);
     private static readonly Dictionary<string, Monster> Known = [];
@@ -38,8 +40,8 @@ public class MonsterTests
         // Tentacles go where they like, so where there are such the feet have to do.
         var feet = m.Levels[0].Vertices.Where(v => v.Position.Y < 0.04f * m.Bounds.Max.Y).Select(v => v.Position.X).ToArray();
         float middle = take is "brood" or "thicket" ? (feet.Min() + feet.Max()) / 2 : (m.Bounds.Min.X + m.Bounds.Max.X) / 2;
-        // A moth's wings are torn in other places on its left than on its right.
-        float off = take.StartsWith("moth") ? 0.06f : 0.03f;
+        // A moth's wings are torn in other places on its left than on its right, and a nest is 12 m across.
+        float off = take.StartsWith("moth") ? 0.06f : take.StartsWith("nest") ? 0.1f : 0.03f;
         Assert.InRange(middle, -off, off);
     }
 
@@ -82,6 +84,28 @@ public class MonsterTests
         Assert.True(m.Clip("turnleft").Turn > 20 && m.Clip("turnright").Turn < -20);
     }
 
+    [Theory, MemberData(nameof(Rooted))]
+    public void What_is_rooted_moves_but_stays(string take)
+    {
+        var m = Usual(take);
+        Assert.Empty(new[] { "Idle-loop", "Feed" + (take.StartsWith("nest") ? "" : "-loop"), "Hit", "Grow", "Death" }.Except(m.Clips.Select(c => c.FileName)));
+        Assert.NotNull(m.Clip(take.StartsWith("nest") ? "spawn" : "open").Contact);
+        foreach (var c in m.Clips)
+        {
+            var q = Motion.Check(m, c);
+            Assert.Equal(0, c.Speed);
+            Assert.True(q.Below < 0.02f, $"{c.Name}: {q.Below * 100:0.0} cm under the ground");
+            Assert.True(q.Jump < 75, $"{c.Name}: {q.Jumper} jumps {q.Jump:0} degrees");
+        }
+    }
+
+    [Fact]
+    public void A_fed_nest_grows_instead_of_shrinking_to_its_height()
+    {
+        var (hungry, fed) = (Usual("nest").Bounds, Usual("nest_fed").Bounds);
+        Assert.True(fed.Max.Y > hungry.Max.Y && fed.Max.X - fed.Min.X > hungry.Max.X - hungry.Min.X);
+    }
+
     [Theory, MemberData(nameof(Takes))]
     public void Texture_layout_is_paintable(string take)
     {
@@ -100,7 +124,7 @@ public class MonsterTests
         Assert.True(Fitting.Compare(usual, other).Stretched < 1.5f);
     }
 
-    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored"), InlineData("scorcher"), InlineData("scorcher_armored"), InlineData("brute"), InlineData("brute_armored"), InlineData("moth"), InlineData("moth_armored"), InlineData("moth_bat")]
+    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored"), InlineData("scorcher"), InlineData("scorcher_armored"), InlineData("brute"), InlineData("brute_armored"), InlineData("moth"), InlineData("moth_armored"), InlineData("moth_bat"), InlineData("cocoon"), InlineData("nest"), InlineData("nest_fed")]
     public void Aliens_keep_the_places_in_the_texture_too(string take)
     {
         var usual = Usual(take);

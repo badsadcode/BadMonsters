@@ -43,6 +43,7 @@ public static class Proportions
         .. Both("fingers", "Fingers", "(Finger|Thumb).+"), .. Both("neck", "Neck", "Neck2?"), .. Both("tail", "Tail", "Tail[0-9]?"), .. Both("stalk", "Stalk", "Stalk[0-9]"),
         .. Both("arms", "Arms", "Arm[0-9][LR]"), .. Both("fins", "Fins", "Fin[0-9][LR]"), .. Both("feelers", "Feelers", "Feeler.*"), .. Both("wings", "Wings", "Wing[0-9][LR]"),
         .. Both("forewings", "Front wings", "ForeWing[0-9][LR]"), .. Both("hindwings", "Hind wings", "HindWing[0-9][LR]"), .. Both("lantern", "Lantern", "Lamp[0-9]"), .. Both("extraarm", "Extra arm", "Vestige[0-9]"),
+        .. Both("towers", "Towers", "Tower[0-9]_[0-9]"), .. Both("pod", "Pod", "Pod[0-9]"),
         new("tentacles-thick", "Tentacles", Grow.Thick, "(Beard[0-9]|Arm[A-E])_[0-9]"), new("branches-thick", "Branches", Grow.Thick, "Branch[A-F]_[0-9]"), new("hair-thick", "Hair", Grow.Thick, "Hair.+"),
         new("chest-size", "Chest", Grow.Own, "Chest"), new("waist-size", "Waist", Grow.Own, "Spine"), new("hips-size", "Hips", Grow.Own, "Hips"),
         new("trunk-size", "Trunk", Grow.Own, "Body"), new("abdomen-size", "Hind body", Grow.Own, "Abdomen"), new("bag-size", "Bag", Grow.Own, "Bag"), new("heap-size", "Heap", Grow.Own, "Heap"), new("top-size", "Top", Grow.Own, "Top"), new("crown-size", "Crown", Grow.Own, "Crown"),
@@ -51,6 +52,7 @@ public static class Proportions
         new("feet-size", "Feet", Grow.Whole, "(Foot|Pad)[FMB]?[LRB]", "With their toes and claws"), new("toes-size", "Toes", Grow.Whole, "Toes[LR]"), new("hooks-size", "Foot hooks", Grow.Whole, "Hooks.+"),
         new("horns-size", "Chimneys", Grow.Whole, "Horn[LR]"), new("plates-size", "Back plates", Grow.Whole, "Plate[0-9]"), new("cases-size", "Wing cases", Grow.Whole, "(Case|Shell)[LR]"),
         new("blades-size", "Tail blades", Grow.Whole, "Prong[0-9]"), new("cup-size", "Cup", Grow.Whole, "Petal[0-9]"), new("sting-size", "Sting", Grow.Whole, "Sting"),
+        new("lights-size", "Lamps", Grow.Whole, "Light[0-9]"), new("gates-size", "Openings", Grow.Whole, "Mouth[0-9]"), new("sacs-size", "Sacs", Grow.Whole, "Sac[0-9]"),
         new("leftarm-size", "Left arm", Grow.Whole, "UpperArmL", "One arm alone, from the shoulder down"), new("rightarm-size", "Right arm", Grow.Whole, "UpperArmR", "One arm alone, from the shoulder down"),
     ];
     private static Knob[] Both(string key, string label, string bones) => [new(key + "-thick", label, Grow.Thick, bones), new(key + "-long", label, Grow.Long, bones)];

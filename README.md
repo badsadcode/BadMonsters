@@ -3,7 +3,7 @@
 A generator of game-ready monsters. Heavy, simple masses and strong silhouettes, but with believable anatomy, weight and skin.
 C# and .NET 10, Avalonia and OpenGL. It uses no scanned, bought or downloaded models or textures: everything comes from code, a recipe and a seed.
 
-**Now:** six families, twenty-three monsters, textured and rigged. Each has 32 to 38 movements. Other families come next, see [docs/PLAN.md](docs/PLAN.md).
+**Now:** seven families, twenty-seven monsters, textured and rigged. Each has 32 to 38 movements, what is rooted to the ground eight. Other families come next, see [docs/PLAN.md](docs/PLAN.md).
 
 | Take | | Triangles, close to far |
 |---|---|---|
@@ -30,6 +30,10 @@ C# and .NET 10, Avalonia and OpenGL. It uses no scanned, bought or downloaded mo
 | Lantern Moth | Bug: flies. A small body in dark wine-red fluff, four broad ragged wings with an eye that glows on both sides, a hind body that is one long lamp with a black sting | 2790 / 1010 / 370 / 110 |
 | Lantern Moth Armored | The same moth with light scales on its head and shoulders and a narrow row down its lamp. The wings stay bare | 3040 / 1110 / 430 / 110 |
 | Lantern Moth Batwing | The nasty one: two wings of torn, bare skin between long finger bones, light in their veins, a hook on each wrist, longer fangs | 2830 / 1020 / 340 / 100 |
+| Cocoon | Hive: a pod of pale silk tied to the ground with threads, 2.2 m. A trooper shows through it as a dark outline with a cyan visor, young ones glow around its foot | 2500 / 1280 / 660 / 80 |
+| Cocoon Fed | The same cocoon late in the meal: fat young, their glow up to the trooper's hips | 2500 / 1280 / 660 / 80 |
+| Nest | Hive: 10 m high, 12 m across. Nine chimneys of chewed rock and resin, each grown together from pipes and with a lamp on top, five openings that breathe light, slime between the towers, shells of their dead in the mound | 5780 / 2550 / 910 / 290 |
+| Nest Fed | The same nest after it has eaten: fatter, wetter, brighter, 11 m high, swollen lamps, brood on the mound | 5780 / 2550 / 910 / 290 |
 
 ## Use
 
@@ -72,7 +76,7 @@ A colour picture of your own does not change the fur.
 
 ## What a file holds
 
-- `name.glb`: metres, right-handed, +Y up, facing +Z, origin on the ground between the feet. One skeleton (39 bones for hauler, glutton and stalker; 24, 19, 43 and 49 for tripod, gaper, drifter and lasher; 54, 44 and 48 for dreamer, brood and thicket; 49 for the wailer, 6 of them for its hair; 25 for the mauler; 33 for the skitter, 44 for the slinger, 30 for the scorcher, 31 for the brute, 29 for the moths; none turned at rest, at most 4 per vertex) and four meshes `LOD0` to `LOD3`, each with `maxDistance` in metres in its `extras`. One material and so one draw call, or one material per slot (`Skin`, `Eyes`, `Teeth`, `Claws`, `Horn`, `Chitin`) with `--separate`. Fur adds one more. No glTF extensions.
+- `name.glb`: metres, right-handed, +Y up, facing +Z, origin on the ground between the feet. One skeleton (39 bones for hauler, glutton and stalker; 24, 19, 43 and 49 for tripod, gaper, drifter and lasher; 54, 44 and 48 for dreamer, brood and thicket; 49 for the wailer, 6 of them for its hair; 25 for the mauler; 33 for the skitter, 44 for the slinger, 30 for the scorcher, 31 for the brute, 29 for the moths; 17 for the cocoon, 43 for the nest; none turned at rest, at most 4 per vertex) and four meshes `LOD0` to `LOD3`, each with `maxDistance` in metres in its `extras`. One material and so one draw call, or one material per slot (`Skin`, `Eyes`, `Teeth`, `Claws`, `Horn`, `Chitin`) with `--separate`. Fur adds one more. No glTF extensions.
 - The movements, listed below. They stay in place; names of loops end in `-loop`. In the `extras` of each animation:
   - `loop`, and `speed` in metres per second at which the feet do not slide (for the drifter and the moths, whose feet never touch the ground, simply how fast they fly)
   - `heading` where it walks: 0 ahead, 90 to its left, 180 back
@@ -108,6 +112,9 @@ The drifter's origin is on the ground below it; its lowest point hangs about 0.3
 - The brute's `Sprint-loop` is its charge, with the shovel just above the ground. In `Attack` it throws up at `contact` whatever stands before it. Its lanterns are the bones `Lamp`, `LampL` and `LampR`, its plates `Plate1` to `Plate4` from front to rear. Plates that chip or fall off are up to the game.
 - The moths never stand: `Walk` is slow flight, `Run` fast flight, `Jump` one great beat upward, `Fall` sinking with the wings trailing, `Land` catching itself in the air. They only touch the ground in `LieDown`, `Sleep`, `WakeUp` and when they die. In `Drag` somebody hangs from their legs, about 0.35 m below the middle of the body. In `Dive` the clip itself moves the body 1.1 m ahead and back; at `contact` the bone `Sting` is where it hurts. For a dive from high up the game lowers the moth between 0.7 s and `contact`.
 - The bat wings hang on the same bones as the moth's four, `ForeWing1`, `ForeWing2`, `HindWing1` and `HindWing2` with `L` or `R`, so all moths share their movements.
+- Cocoon and nest are rooted. They only have these: `Idle-loop`, `Idle2-loop`, `Hit`, `Grow` (out of the ground, starts almost at nothing) and `Death`; the cocoon also `Struggle-loop` (elbows, knees and hands push against the silk), `Feed-loop` (the young drink) and `Open` (it swells, and collapses from `contact` on); the nest also `Alarm-loop` (its lamps flutter), `Spawn` (the front opening pushes something out at `contact`) and `Feed` (it swallows, and a glow climbs into the lamps). `Open` ends collapsed, `Death` stays down. All of their clips have `scale` keys.
+- The trooper in the cocoon is painted into the silk and is not a figure of its own. At `contact` in `Open` the game puts one there, and it should hide or dim the empty silk soon after, since the outline stays in the picture.
+- The nest's front opening is the bone `Mouth1`, the others are `Mouth2` to `Mouth5`, its lamps `Light1` to `Light9` and its towers `Tower1_1` to `Tower9_3`. The slider *Fed* goes from hungry to fed without a step, for a nest that grows; every position is a file of its own.
 - An armored kind has the bones and movements of the plain one, but a texture layout of its own.
 
 ## How each one moves
@@ -146,7 +153,7 @@ Every take has **one** texture layout. All its levels, seeds and slider position
 - Sliders far past their ends can shift eyes and mouths under a painting. The app says so.
 - Height changes only size, except that giants get thicker limbs and smaller heads.
 - Between takes nothing fits: each needs a painting of its own.
-- Aliens with all sliders at their ends: up to 1.34 times and 7 cm (the lasher: 1.23 times and 3 cm). Old ones: up to 1.52 times and 9 cm. The wailer: up to 1.23 times and 2 cm. The mauler: up to 1.27 times and 5 cm. The skitter is made of some eighty small pieces. Each keeps its place in the texture, but `fit` only measures the first one, the underside of its breast: up to 1.24 times. The same goes for the other bugs.
+- Aliens with all sliders at their ends: up to 1.34 times and 7 cm (the lasher: 1.23 times and 3 cm). Old ones: up to 1.52 times and 9 cm. The wailer: up to 1.23 times and 2 cm. The mauler: up to 1.27 times and 5 cm. The skitter is made of some eighty small pieces. Each keeps its place in the texture, but `fit` only measures the first one, the underside of its breast: up to 1.24 times. The same goes for the other bugs. Cocoon and nest: up to 1.4 times; the visor stays within 1 cm and the front opening within 5 cm, but the tip of the tallest tower moves up to half a metre when the towers get longer.
 
 Limits worth knowing: about 0.2 % of the texture is claimed by two places (in the tight folds of the mouth and between fingers), and left and right do not mirror each other, so both sides can be painted differently.
 

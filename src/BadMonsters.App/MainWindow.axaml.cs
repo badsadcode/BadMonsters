@@ -167,7 +167,9 @@ public sealed partial class MainWindow : Window
         {
             _updating = true;
             MoveList.ItemsSource = moves;
-            MoveList.SelectedIndex = Math.Max(0, Array.IndexOf(moves, View.Movement ?? "Idle"));
+            // A nest does not run: what this one cannot do becomes standing there.
+            int same = Array.IndexOf(moves, View.Movement ?? "Idle");
+            MoveList.SelectedIndex = Math.Max(0, same >= 0 ? same : Array.IndexOf(moves, "Idle"));
             _updating = false;
             View.Play(MoveList.SelectedIndex > 0 ? moves[MoveList.SelectedIndex] : "");
         }

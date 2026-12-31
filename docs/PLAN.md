@@ -90,7 +90,9 @@ A hive of insects that carry lamps. At 60 m you see the light first, so every ki
 - The brute (`BugMaker.Brute.cs`, `AlienMoves.Brute.cs`): 4770 / 2180 / 900 / 240 triangles, runs 5.5 m/s. New for others: `Battered`, a finish that lies over a `Carapace`: dents, bullet holes with bare rims, gouges, moss on top, caked mud where it digs. The take `brute` is in the family `bug`; the family that is also called `brute` holds hauler, glutton and stalker.
 - The moth (`BugMaker.Moth.cs`, `AlienMoves.Moth.cs`): 2790 / 1010 / 370 / 110 triangles, flies 9.5 m/s. Its origin is on the ground, its middle 1.3 m above (`middle` in the file). New for others: `Fan` with `Membrane` (a ragged wing with veins and an eye spot), `Sail` with `Leather` (a bat's wing), `Ringed` (a lamp in dark rings), `Solid` on a part (what a single side of something thin takes its shade from), and `WingBeat` below the keys of a movement, which stops with the pull `Held`. The bat wing is Tom's idea; it is not in the brief.
 - Known: with a large body or some seeds a wing of a moth that is shot down dips up to 5 cm into the ground for a moment.
-- After them: fed variants (bigger, swollen lamps, plates pushed apart), a nest and a cocoon.
+- Nest and cocoon (`Hive.cs`, `BugMaker.Hive.cs`, `AlienMoves.Hive.cs`), each also fed: a family of their own, `hive`, because they do not walk. Nest 5780 / 2550 / 910 / 290, cocoon 2500 / 1280 / 660 / 80 triangles. The nest is sculpted at a quarter of its size. New for others: `Wall` (rings that follow several bones), `Thread` (hangs between two bones and follows both), `Egg`, `Crust` (chewed rock with resin and glowing cracks) and `Silk`, which looks into a second clay figure and paints what lies behind the surface, so no transparency is needed.
+- Known: a cocoon that is opened collapses but shows no cut, and the trooper's outline stays on the empty silk.
+- After them: fed variants of the bugs (bigger, swollen lamps, plates pushed apart).
 
 ## 4. Czerw (waits)
 

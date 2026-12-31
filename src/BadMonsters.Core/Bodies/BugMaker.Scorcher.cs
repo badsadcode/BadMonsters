@@ -18,7 +18,11 @@ internal sealed partial class BugMaker
     /// <summary>A pipe that is open at its end: up the outside, over the rim, and down into it.</summary>
     /// <param name="ribs">The outside from its start to its rim.</param>
     /// <param name="hole">The inside from the rim down.</param>
-    private void Pipe(string name, Slot slot, string bone, Rib[] ribs, Rib[] hole, Vector3 wide, int sides, int[] budget, Cinder finish, float density = 1)
+    private void Pipe(string name, Slot slot, string bone, Rib[] ribs, Rib[] hole, Vector3 wide, int sides, int[] budget, Cinder finish, float density = 1) =>
+        Pipe(name, slot, bone, ribs, hole, wide, sides, budget, fire => finish with { Fire = fire }, density);
+
+    /// <param name="finish">Made for where it burns inside.</param>
+    private void Pipe(string name, Slot slot, string bone, Rib[] ribs, Rib[] hole, Vector3 wide, int sides, int[] budget, Func<Func<Vector3, float>, IFinish> finish, float density = 1)
     {
         Clay outside = new(), inside = new();
         Limb o = outside.Limb("pipe"), h = inside.Limb("hole");
@@ -43,7 +47,7 @@ internal sealed partial class BugMaker
         for (int i = 0; i < hole.Length; i++) Put(hole, i, inside, inner);
         Pieces.Close(c, last!, inner, zone);
         float round = ribs[^1].Wide;
-        _parts.Add(new() { Name = name, Slot = slot, Skin = Skin, Cage = c, Finish = finish with { Fire = p => Geo.Smooth(0.10f * round, -0.02f * round, inside.Distance(p)) * Geo.Smooth(0.02f * round, -0.70f * round, Vector3.Dot(p - rim, end)) }, Budget = budget, Finer = 1, Rounds = 2, Relax = 0.15f, SoftWeights = 0, Care = p => 1 + 5 * Geo.Smooth(round * 1.0f, round * 0.3f, MathF.Abs(Vector3.Dot(p - rim, end))) });
+        _parts.Add(new() { Name = name, Slot = slot, Skin = Skin, Cage = c, Finish = finish(p => Geo.Smooth(0.10f * round, -0.02f * round, inside.Distance(p)) * Geo.Smooth(0.02f * round, -0.70f * round, Vector3.Dot(p - rim, end))), Budget = budget, Finer = 1, Rounds = 2, Relax = 0.15f, SoftWeights = 0, Care = p => 1 + 5 * Geo.Smooth(round * 1.0f, round * 0.3f, MathF.Abs(Vector3.Dot(p - rim, end))) });
     }
 
     private void Scorcher()
