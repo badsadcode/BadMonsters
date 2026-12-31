@@ -10,10 +10,10 @@ namespace BadMonsters.Core.Tests;
 /// <summary>Promises that games and texture painters rely on. Few and small on purpose: every monster takes a second or two.</summary>
 public class MonsterTests
 {
-    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "skitter_fed", "czerw", "slinger_fed", "scorcher_fed", "brute_fed", "moth_fed", "mite", "burrower", "weaver", "mirrorback", "choir", "leechray", "broodmother", "cocoon", "cocoon_fed", "nest", "nest_fed"];
+    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "brinemaw", "brinemaw_wide", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "skitter_fed", "czerw", "slinger_fed", "scorcher_fed", "brute_fed", "moth_fed", "mite", "burrower", "weaver", "mirrorback", "choir", "leechray", "broodmother", "cocoon", "cocoon_fed", "nest", "nest_fed"];
     /// <summary>What stands where it grew.</summary>
     public static TheoryData<string> Rooted => ["cocoon", "cocoon_fed", "nest", "nest_fed"];
-    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "skitter_fed", "slinger_fed", "scorcher_fed", "brute_fed", "moth_fed", "mite", "burrower", "weaver", "mirrorback", "choir", "leechray", "broodmother", "wirewasp"];
+    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "brinemaw", "brinemaw_wide", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "skitter_fed", "slinger_fed", "scorcher_fed", "brute_fed", "moth_fed", "mite", "burrower", "weaver", "mirrorback", "choir", "leechray", "broodmother", "wirewasp"];
     private static Recipe Of(string take) => Recipe.For(Body.All.Single(b => b.Takes.Any(t => t.Id == take)).Id, take);
     private static readonly Dictionary<string, Monster> Known = [];
     private static Monster Usual(string take)
@@ -75,6 +75,8 @@ public class MonsterTests
             var q = Motion.Check(m, c);
             // The burrower goes into the ground: that is what those are for.
             if (c.Digs) { Assert.Equal("burrower", take); Assert.True(q.Jump < 75, c.Name); continue; }
+            // In the water there is no ground.
+            if (c.Swims) { Assert.StartsWith("brinemaw", take); Assert.True(q.Jump < 75, $"{c.Name}: {q.Jumper} jumps {q.Jump:0} degrees"); continue; }
             Assert.True(q.Slide < 0.005f, $"{c.Name}: a foot slides {q.Slide * 100:0.0} cm");
             // The drifter drags its claws and the thicket falls on its branches: those come a little deeper. So does the hair under a dead wailer's head, and a moth's wing when it is shot down.
             Assert.True(q.Below < (take switch { "drifter" => 0.045f, "thicket" => 0.03f, "wailer" when c.Name.StartsWith("Death") => 0.06f, _ when take.StartsWith("moth") && c.Name.StartsWith("Death") => 0.03f, _ => 0.02f }), $"{c.Name}: {q.Below * 100:0.0} cm under the ground");
@@ -180,7 +182,7 @@ public class MonsterTests
         Assert.True(Fitting.Compare(usual, other).Stretched < 1.5f);
     }
 
-    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("mauler_biomech"), InlineData("mauler_war"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored"), InlineData("scorcher"), InlineData("scorcher_armored"), InlineData("brute"), InlineData("brute_armored"), InlineData("moth"), InlineData("moth_armored"), InlineData("moth_bat"), InlineData("skitter_fed"), InlineData("slinger_fed"), InlineData("scorcher_fed"), InlineData("brute_fed"), InlineData("moth_fed"), InlineData("mite"), InlineData("burrower"), InlineData("weaver"), InlineData("mirrorback"), InlineData("choir"), InlineData("leechray"), InlineData("broodmother"), InlineData("wirewasp"), InlineData("czerw"), InlineData("cocoon"), InlineData("nest"), InlineData("nest_fed")]
+    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("mauler_biomech"), InlineData("mauler_war"), InlineData("brinemaw"), InlineData("brinemaw_wide"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored"), InlineData("scorcher"), InlineData("scorcher_armored"), InlineData("brute"), InlineData("brute_armored"), InlineData("moth"), InlineData("moth_armored"), InlineData("moth_bat"), InlineData("skitter_fed"), InlineData("slinger_fed"), InlineData("scorcher_fed"), InlineData("brute_fed"), InlineData("moth_fed"), InlineData("mite"), InlineData("burrower"), InlineData("weaver"), InlineData("mirrorback"), InlineData("choir"), InlineData("leechray"), InlineData("broodmother"), InlineData("wirewasp"), InlineData("czerw"), InlineData("cocoon"), InlineData("nest"), InlineData("nest_fed")]
     public void Aliens_keep_the_places_in_the_texture_too(string take)
     {
         var usual = Usual(take);
@@ -222,6 +224,35 @@ public class MonsterTests
         Assert.Contains("\"middle\":1.3", Json("moth"));
         Assert.Contains("\"middle\":2.", Json("leechray"));
         Assert.DoesNotContain("\"middle\"", Json("skitter"));
+    }
+
+    [Fact]
+    public void The_brine_maw_goes_from_land_to_water_and_back()
+    {
+        var m = Usual("brinemaw");
+        var bones = m.Sculpture.Skeleton;
+        float unit = m.Sculpture.Scale, water = m.Sculpture.Waterline!.Value * unit;
+        Assert.Empty(new[] { "Gallop-loop", "GallopFast-loop", "Float-loop", "Swim-loop", "SwimFast-loop", "Lurk-loop", "Sink", "Rise", "SwimAttack", "DeathRoll", "SwimDeath", "Launch", "Ashore", "Ambush" }.Except(m.Clips.Select(c => c.FileName)));
+        Assert.DoesNotContain(m.Clips, c => c.Swims && c.Name is "Idle" or "Walk" or "Launch" or "Ashore" or "Ambush");
+        Vector3[] At(string name, bool end) { var c = m.Clip(name); return new Posed(bones, c.Frames[end ? c.Frames.Length - 1 : 0], c.Mover, unit).Joints; }
+        // Trunk and legs. Tail and whiskers swing on, a game blends those. Arms and legs hang a little lower where there is no ground.
+        int[] firm = [.. Enumerable.Range(0, bones.Bones.Count).Where(b => !bones.Bones[b].Name.StartsWith("Tail") && !bones.Bones[b].Name.StartsWith("Feeler"))];
+        void Same(string one, bool oneEnd, string other) { var (a, b) = (At(one, oneEnd), At(other, false)); foreach (int i in firm) Assert.True(Vector3.Distance(a[i], b[i]) < (bones.Bones[i].Name[..^1] is "Hand" or "Foot" or "LowerArm" or "LowerLeg" ? 0.25f : 0.12f) * unit, $"{one} and {other}: {bones.Bones[i].Name} is {Vector3.Distance(a[i], b[i]):0.00} m elsewhere"); }
+        Same("launch", false, "idle"); Same("launch", true, "float"); Same("ashore", false, "float"); Same("ashore", true, "idle");
+        Same("sink", false, "float"); Same("sink", true, "lurk"); Same("rise", false, "lurk"); Same("rise", true, "float"); Same("ambush", false, "lurk"); Same("ambush", true, "idle");
+        Same("swimattack", true, "float"); Same("deathroll", true, "float");
+        // Afloat its back is dry and its belly wet. Lurking, only the eyes and the sail look out.
+        float eye = m.Sculpture.Landmarks["eye L"].Y * unit - m.Sculpture.Skeleton.Bones[bones["Head"]].Joint.Y * unit;
+        Assert.InRange(At("float", false)[bones["Head"]].Y + eye - water, 0.2f, 1);
+        Assert.InRange(At("lurk", false)[bones["Head"]].Y + eye - water, -0.1f, 0.25f);
+    }
+
+    [Fact]
+    public void The_corners_of_the_wide_maw_run_back_along_its_head()
+    {
+        // The last teeth stand where the corners are.
+        static float Last(string take) { var level = Usual(take).Levels[0]; return level.Runs.Where(r => r.Slot == Slot.Teeth).SelectMany(r => level.Indices.Skip(r.First).Take(r.Count)).Min(i => level.Vertices[i].Position.Z); }
+        Assert.True(Last("brinemaw_wide") < Last("brinemaw") - 0.15f, $"{Last("brinemaw_wide"):0.00} against {Last("brinemaw"):0.00} m");
     }
 
     [Fact]

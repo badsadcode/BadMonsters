@@ -70,8 +70,10 @@ public sealed class Sculpture
     public bool Clear => Parts.Any(p => p.Slot == Slot.Wings);
     /// <summary>For something that never stands: how high the middle of its body is, in metres of the sculpture.</summary>
     public float? Middle { get; init; }
+    /// <summary>For something that also swims: how far up the water reaches when it floats, in metres of the sculpture above the ground it would stand on.</summary>
+    public float? Waterline { get; init; }
     /// <summary>The body as it was sculpted, if the sizes of its parts were changed afterwards.</summary>
     public Sculpture? Modelled { get; init; }
 
-    internal Sculpture With(Skeleton skeleton, float? middle) => new() { Skeleton = skeleton, Parts = Parts, Zones = Zones, Scale = Scale, Distances = Distances, Landmarks = Landmarks, Glows = Glows, Middle = middle, Modelled = this };
+    internal Sculpture With(Skeleton skeleton, float? middle) => new() { Skeleton = skeleton, Parts = Parts, Zones = Zones, Scale = Scale, Distances = Distances, Landmarks = Landmarks, Glows = Glows, Middle = middle, Waterline = Waterline + (skeleton.Bones[1].Joint.Y - Skeleton.Bones[1].Joint.Y), Modelled = this };
 }

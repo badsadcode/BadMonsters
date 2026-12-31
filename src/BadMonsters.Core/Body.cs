@@ -33,6 +33,6 @@ public abstract class Body
     public IReadOnlyList<Slider> SlidersOf(string take) => [.. Sculpted(take), .. Proportions.Of(this, take), .. Fur.Of(this, take)];
     public Slider Slider(string take, string key) => Sliders.FirstOrDefault(s => s.Key == key) ?? Own(take).FirstOrDefault(s => s.Key == key) ?? (Fur.IsFur(key) ? Fur.Of(this, take) : Proportions.Of(this, take)).FirstOrDefault(s => s.Key == key) ?? throw new FormatException($"A {take} has no slider '{key}'. It has: {string.Join(", ", SlidersOf(take).Select(s => s.Key))}.");
 
-    public static IReadOnlyList<Body> All { get; } = [new Bodies.Brute(), new Bodies.Alien(), new Bodies.Old(), new Bodies.Ghoul(), new Bodies.Beast(), new Bodies.Bug(), new Bodies.Hive(), new Bodies.Worm()];
+    public static IReadOnlyList<Body> All { get; } = [new Bodies.Brute(), new Bodies.Alien(), new Bodies.Old(), new Bodies.Ghoul(), new Bodies.Beast(), new Bodies.Bug(), new Bodies.Hive(), new Bodies.Worm(), new Bodies.Deep()];
     public static Body Get(string id) => All.FirstOrDefault(b => b.Id == id) ?? throw new FormatException($"There is no body '{id}'. There are: {string.Join(", ", All.Select(b => b.Id))}.");
 }

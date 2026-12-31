@@ -48,14 +48,14 @@ internal sealed partial class AlienMaker
         float size = MathF.Log2(recipe[Body.Height] / recipe.Design.Height);
         (_thick, _body, _long) = (Way("bulk", 0.22f, 0.07f) * MathF.Pow(1.06f, size), Way("body", 0.14f, 0.05f), Way("limbs", 0.18f, 0.05f));
         (_mouthSize, _eyes, _spikes) = (Way("mouth", 0.25f, 0.08f), Way("eyes", 0.35f, 0.12f), Way("spikes", 0.5f, 0.15f));
-        if (recipe.Body == "old") _feelers = Way("feelers", 0.3f, 0.08f);
+        if (recipe.Body is "old" or "deep") _feelers = Way("feelers", 0.3f, 0.08f);
         if (recipe.Body == "beast") (_growing, _shag) = (Way("growth", 0.25f, 0.10f), Way("shag", 0.5f, 0.12f));
     }
 
     public Sculpture Make()
     {
         _bones.Add("Root", null, default, new(0, 0.1f, 0));
-        switch (_recipe.Take) { case "gaper": Gaper(); break; case "lasher": Lasher(); break; case "mauler" or "mauler" + Beast.Machine or "mauler" + Beast.War: Mauler(); break; case "drifter": Drifter(); break; case "dreamer": Dreamer(); break; case "brood": Brood(); break; case "thicket": Thicket(); break; default: Tripod(); break; }
+        switch (_recipe.Take) { case "gaper": Gaper(); break; case "lasher": Lasher(); break; case "mauler" or "mauler" + Beast.Machine or "mauler" + Beast.War: Mauler(); break; case "brinemaw" or "brinemaw" + Deep.Wide: Brinemaw(); break; case "drifter": Drifter(); break; case "dreamer": Dreamer(); break; case "brood": Brood(); break; case "thicket": Thicket(); break; default: Tripod(); break; }
         _cage.Tidy();
         foreach (var b in _bones.Bones) _zones["bone:" + b.Name] = [b.Name];
         var parts = new List<Part>
@@ -65,7 +65,7 @@ internal sealed partial class AlienMaker
         parts.AddRange(_hard);
         float top = _top;
         for (int i = -6; i <= 6; i++) top = MathF.Max(top, Clay.Touch(_clay.Distance, new(0, 0.8f, i * 0.12f), Y, 4).Y);
-        return new() { Skeleton = _bones, Parts = parts, Zones = _zones, Distances = [15, 34, 75, 400], Scale = _recipe[Body.Height] / top, Landmarks = _landmarks, Glows = _recipe["glow"] > 0 };
+        return new() { Skeleton = _bones, Parts = parts, Zones = _zones, Distances = [15, 34, 75, 400], Scale = _recipe[Body.Height] / top, Landmarks = _landmarks, Glows = _recipe["glow"] > 0, Waterline = _afloat };
     }
 
     // ---------------------------------------------------------------- stalks

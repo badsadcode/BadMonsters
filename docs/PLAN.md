@@ -123,7 +123,9 @@ A hive of insects that carry lamps. At 60 m you see the light first, so every ki
 
 - The wirewasp (`BugMaker.Wirewasp.cs`, `AlienMoves.Wirewasp.cs`, finishes in `Vespid.cs`): 2810 / 1170 / 460 / 180 triangles. Done, not tried in the game. New for others: `Slot.Wings` with `Texel.Clear` (see-through parts, a second blended primitive, `Level.Solid` says where it begins), and one monster with two sets of movements. The root bone never turns, so its angles carry signals: `Held` stops the wings, `Landed` puts the feet down.
 - Known: from far away its legs are thin enough to flicker, like the weaver's.
-- Still to come, when Tom says so: Shade Herd, Ironback, Hollow Stalker, Fungal Siren, and Brine Maw, which should move in water and on land.
+- The brine maw (`AlienMaker.Brinemaw.cs`, `AlienMoves.Brinemaw.cs`, finishes in `Brinehide.cs`, family `deep`): 5090 / 2480 / 1350 / 380 triangles, 49 bones, 50 movements. Done, not tried in the game. `brinemaw_wide` is the same with `corners` at 1 (`Lips` pulls the sides of the ring back, a wedge opens the cheeks, the teeth look for the gum). `Run` and `Sprint` bend from side to side, `Gallop` and `GallopFast` up and down (`Lope`). `Swimming` writes one wave from nose to tail. Its mouth is one ring instead of two jaws; it is modelled wide open and `_ready` closes it a little. New for others: `Clip.Swims` (no ground under it) and `Sculpture.Waterline`, both in the file. The origin is the same in the water as on land.
+- Known: with bulk, mouth and body at their upper ends and the shortest legs its feet slide a little in `Attack` and `Swallow`.
+- Still to come, when Tom says so: Shade Herd, Ironback, Hollow Stalker, Fungal Siren.
 
 ## 4. Czerw
 

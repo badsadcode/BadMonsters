@@ -43,6 +43,8 @@ public static class Exporter
         var about = new JsonObject { ["recipe"] = JsonNode.Parse(monster.Recipe.ToJson()), ["slots"] = new JsonArray([.. slots.Select(s => (JsonNode)s.ToString())]) };
         // Whatever flies has its origin on the ground below it: this is how high the middle of its body hangs above that.
         if (monster.Sculpture.Middle is { } middle) about["middle"] = MathF.Round(middle * scale, 3);
+        // Whatever swims has the same origin there as on land: this is how far above it the water has to be for it to float.
+        if (monster.Sculpture.Waterline is { } water) about["waterline"] = MathF.Round(water * scale, 3);
         int root = glb.Node(name, null, extras: about);
         var nodes = new int[bones.Count];
         for (int i = 0; i < nodes.Length; i++)
@@ -76,6 +78,7 @@ public static class Exporter
             if (c.Climb > 0) extras["climb"] = MathF.Round(c.Climb, 3);
             if (c.Turn != 0) extras["turn"] = MathF.Round(c.Turn, 2);
             if (c.Digs) extras["digs"] = true;
+            if (c.Swims) extras["swims"] = true;
             glb.Animation(c.FileName, [.. frames.Select((_, i) => c.Time(i))], turns.Select((t, b) => (nodes[b], t)), [(nodes[c.Mover], [.. frames.Select(f => rest + f.Shift)])],
                 swelling.Select(b => (nodes[b], frames.Select(f => new Vector3(f.Sizes?[b] ?? 1)).ToArray())), extras);
         }
