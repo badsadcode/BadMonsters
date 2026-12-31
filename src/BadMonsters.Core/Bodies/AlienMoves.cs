@@ -60,6 +60,18 @@ internal sealed partial class AlienMoves
             "moth" => new(body, skin, "Body", [],
                 [.. sides.SelectMany(s => new AlienRig.Chain[] { new("fore" + s, Row("ForeWing", 2, s), 9f, 0.10f, 30, 0.80f, 1), new("hind" + s, Row("HindWing", 2, s), 9f, 0.10f, 30, 0.80f, 1), new("feeler" + s, ["Feeler" + s], 7f, 0.4f, 20, 0.9f, 0.5f) }),
                     .. sides.SelectMany(s => new[] { "F", "M", "B" }.Select(r => new AlienRig.Chain("leg" + r + s, ["Upper" + r + s, "Lower" + r + s], 3.6f, 0.35f, 20, 0.9f, 0.45f))), new("lamp", Row("Lamp", 3), 5.0f, 0.2f, 20, 0.85f, 0.8f)], []),
+            "mite" => new(body, skin, "Body", [.. Six.Select(l => ("leg" + l, new[] { "Upper" + l, "Lower" + l, "Foot" + l }))], [], [("Shears", ["ShearL", "ShearR"])], ["Abdomen"]),
+            "burrower" => new(body, skin, "Body", [.. Six.Select(l => ("leg" + l, new[] { "Upper" + l, "Lower" + l, "Foot" + l }))],
+                [new("back", Row("Back", 4), 4.2f, 0.3f, 14, 0.95f, 1.1f)], [("Drill", Row("Drill", BugMaker.Drills))]),
+            "weaver" => new(body, skin, "Body", [.. Six.Select(l => ("leg" + l, new[] { "Upper" + l, "Lower" + l, "Foot" + l }))],
+                [new("sack", ["Sack"], 2.6f, 0.2f, 12, 0.8f, 0.6f)], [.. sides.Select(s => ("Needles" + s, Row("Finger", 3, s)))]),
+            "mirrorback" => new(body, skin, "Body", [.. Six.Select(l => ("leg" + l, new[] { "Upper" + l, "Lower" + l, "Foot" + l }))], [], [("Shears", ["ShearL", "ShearR"])]),
+            "choir" => new(body, skin, "Body", [.. Six.Select(l => ("leg" + l, new[] { "Upper" + l, "Lower" + l, "Foot" + l }))],
+                [new("stalk", Row("Stalk", 4), 3.6f, 0.2f, 14, 0.55f, 0.85f)], [("Horns", Row("Horn", BugMaker.Horns)), ("Shears", ["ShearL", "ShearR"])], ["Lamp"]),
+            "broodmother" => new(body, skin, "Body", [.. Six.Select(l => ("leg" + l, new[] { "Upper" + l, "Lower" + l, "Foot" + l }))],
+                [new("belly", Row("Belly", 4), 1.6f, 0.3f, 8, 0.6f, 1.2f, Low: true), .. new[] { "", "L", "R" }.Select(s => new AlienRig.Chain("lantern" + s, ["Lamp" + s], 3.0f, 0.2f, 14, 0.9f, 0.35f))], [("Shears", ["ShearL", "ShearR"])], [.. Row("Belly", 4)]),
+            "leechray" => new(body, skin, "Body", [],
+                [.. sides.Select(s => new AlienRig.Chain("wing" + s, Row("Wing", 3, s), 6f, 0.10f, 20, 0.6f, 1)), .. sides.SelectMany(s => new[] { "F", "M", "B" }.Select(r => new AlienRig.Chain("leg" + r + s, ["Upper" + r + s, "Lower" + r + s], 3.4f, 0.3f, 16, 0.8f, 0.5f))), new("tail", Row("Tail", 4), 2.2f, 0.5f, 14, 0.8f, 0.5f)], [("Shears", ["ShearL", "ShearR"])]),
             "nest" => new(body, skin, "Body", [], [], [], ["Body", .. Row("Mouth", BugMaker.Gates.Length), .. Row("Light", BugMaker.Towers.Length)]),
             "cocoon" => new(body, skin, "Body", [], [], [], ["Body", .. Row("Pod", 3), "Tip", "KneeL", "KneeR", "ElbowL", "ElbowR", "Palm", "Face", .. Row("Sac", 5)]),
             "drifter" => new(body, skin, "Body", [],
@@ -89,6 +101,7 @@ internal sealed partial class AlienMoves
         if (_take == "slinger") _stride = MathF.Min(1, _rig.Reach("legML") / longer / SlingerLeg);
         if (_take == "scorcher") _stride = MathF.Min(1, _rig.Reach("legML") / longer / ScorcherLeg);
         if (_take == "brute") _stride = MathF.Min(1, _rig.Reach("legML") / longer / BruteBugLeg);
+        if (KinLeg.TryGetValue(_take, out float kin)) _stride = MathF.Min(1, _rig.Reach("legML") / longer / kin);
         _stride *= longer;
         if (_take == "gaper") _ready["Y"] = -0.10f;
         if (_take == "dreamer") _ready["Y"] = -0.04f;
@@ -101,11 +114,11 @@ internal sealed partial class AlienMoves
         return Vector3.Distance(bones[upper].Joint, bones[lower].Joint) + Vector3.Distance(bones[lower].Joint, bones[foot].Joint);
     }
 
-    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => _machine ? MachineMoves() : MaulerMoves(), "skitter" => SkitterMoves(), "slinger" => SlingerMoves(), "scorcher" => ScorcherMoves(), "brute" => BruteBugMoves(), "moth" => MothMoves(), "drifter" => DrifterMoves(), "nest" => NestMoves(), "cocoon" => CocoonMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
+    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => _machine ? MachineMoves() : MaulerMoves(), "skitter" => SkitterMoves(), "slinger" => SlingerMoves(), "scorcher" => ScorcherMoves(), "brute" => BruteBugMoves(), "moth" => MothMoves(), "mite" => MiteMoves(), "burrower" => BurrowerMoves(), "weaver" => WeaverMoves(), "mirrorback" => MirrorbackMoves(), "choir" => ChoirMoves(), "leechray" => LeechRayMoves(), "broodmother" => BroodmotherMoves(), "drifter" => DrifterMoves(), "nest" => NestMoves(), "cocoon" => CocoonMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
 
     // ---------------------------------------------------------------- from stances to clips
 
-    private Clip Make(string name, bool loop, float seconds, Vector3 travel, float? contact, Func<float, Stance> at, Func<float, Stance, IEnumerable<int>> planted, bool grounded, Vector3 wind = default)
+    private Clip Make(string name, bool loop, float seconds, Vector3 travel, float? contact, Func<float, Stance> at, Func<float, Stance, IEnumerable<int>> planted, bool grounded, Vector3 wind = default, bool digs = false)
     {
         int count = Math.Max(2, (int)MathF.Round(seconds * _slow * 30) + (loop ? 0 : 1));
         float Time(int i) => i / (float)(loop ? count : count - 1);
@@ -117,10 +130,10 @@ internal sealed partial class AlienMoves
         if (_take == "slinger" && _stride < 1) foreach (var s in stances) FitSlinger(s);
         // A belly that hangs so low, or a shovel, would go through the ground with short legs.
         bool lying = grounded;
-        if (_take is "scorcher" or "brute") grounded = true;
+        if (_take is "scorcher" or "brute" or "burrower" or "mirrorback" or "broodmother") grounded = true;
         int[][] down = [.. stances.Select((s, i) => planted(Time(i), s).ToArray())];
-        var frames = _rig.Solve(stances, loop, grounded, travel + wind, seconds / (loop ? count : count - 1), lying).Select(f => f with { Shift = f.Shift * _scale }).ToArray();
-        return new(name, loop, seconds * _slow, travel.Length() * _scale / _slow, contact * _slow, _rig.Mover, frames, down) { Heading = travel == default ? 0 : MathF.Round(MathF.Atan2(travel.X, travel.Z) * 180 / MathF.PI) is var way && way <= -180 ? 180 : way };
+        var frames = _rig.Solve(stances, loop, grounded, travel + wind, seconds / (loop ? count : count - 1), lying, digs).Select(f => f with { Shift = f.Shift * _scale }).ToArray();
+        return new(name, loop, seconds * _slow, travel.Length() * _scale / _slow, contact * _slow, _rig.Mover, frames, down) { Heading = travel == default ? 0 : MathF.Round(MathF.Atan2(travel.X, travel.Z) * 180 / MathF.PI) is var way && way <= -180 ? 180 : way, Digs = digs };
     }
 
     /// <summary>A wave that is highest at 0, in turns.</summary>
@@ -193,13 +206,16 @@ internal sealed partial class AlienMoves
     }
 
     /// <summary>A movement that happens once, as keys counted from the pose it waits in.</summary>
-    private sealed class Score(AlienMoves moves)
+    /// <param name="pace">Seconds for one second of the score.</param>
+    /// <param name="unit">Metres for one metre of the score.</param>
+    private sealed class Score(AlienMoves moves, float pace = 1, float unit = 1)
     {
         private readonly Keys _keys = new(moves._ready.Values);
         /// <summary>At a time, some pulls reach a value. A star means both sides.</summary>
         public Score At(float time, params (string Pull, float Value)[] pulls)
         {
-            foreach (var (name, value) in pulls) foreach (var (n, v) in Stance.Sides(name, value)) _keys.Set(moves._rig.Channel(n), time, moves._ready[n] + v);
+            foreach (var (name, value) in pulls) foreach (var (n, v) in Stance.Sides(name, value))
+                _keys.Set(moves._rig.Channel(n), time * pace, moves._ready[n] + v * (unit != 1 && IsLength(n) ? unit : 1));
             return this;
         }
         /// <summary>A foot steps to a place: up in the middle, down at the end.</summary>
@@ -212,13 +228,14 @@ internal sealed partial class AlienMoves
             (_x[leg], _z[leg]) = (x, z);
             return At(to, (leg + ".Y", 0), (leg + ".X", x), (leg + ".Z", z));
         }
+        private static bool IsLength(string pull) => pull is "X" or "Y" or "Z" || pull.EndsWith(".X") || pull.EndsWith(".Y") || pull.EndsWith(".Z");
         private readonly Dictionary<string, float> _x = [], _z = [];
         /// <summary>Everything that has moved is back.</summary>
-        public Score Home(float time) { _keys.Home(time); return this; }
+        public Score Home(float time) { _keys.Home(time * pace); return this; }
         public float[] Values(float time) => _keys.At(time);
     }
 
     /// <param name="extra">Changes the stance afterwards, for what trembles or swings on top of the keys. Times in seconds.</param>
-    private Clip Once(string name, float seconds, float? contact, Score score, Action<float, Stance>? extra = null, bool grounded = true) =>
-        Make(name, false, seconds, default, contact, t => { var s = _ready.Copy(); score.Values(t * seconds).CopyTo(s.Values, 0); extra?.Invoke(t * seconds, s); return s; }, (_, s) => Standing(s), grounded);
+    private Clip Once(string name, float seconds, float? contact, Score score, Action<float, Stance>? extra = null, bool grounded = true, bool digs = false) =>
+        Make(name, false, seconds, default, contact, t => { var s = _ready.Copy(); score.Values(t * seconds).CopyTo(s.Values, 0); extra?.Invoke(t * seconds, s); return s; }, (_, s) => Standing(s), grounded, digs: digs);
 }

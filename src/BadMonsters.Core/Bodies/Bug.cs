@@ -29,6 +29,13 @@ public sealed class Bug : Body
         new("scorcher" + Hive.Fed, "Scorcher Fed", "The scorcher, filled up. Its back has split down the middle over a belly about to burst.", 2.5f),
         new("brute" + Hive.Fed, "Brute Fed", "The brute after a good week. Its four domes stand apart like the plates of a cracked road, with light in between.", 3.2f),
         new("moth" + Hive.Fed, "Lantern Moth Fed", "The lantern moth with a lamp so full that it can hardly carry it.", 1.1f),
+        new("mite", "Mite", "A tick as long as a forearm, with one bright spark on its back. They spill out of dead brutes by the dozen.", 0.22f),
+        new("burrower", "Burrower", "A beetle with the body of a worm. A crown of plates closes into a drill where its face should be; it has no eyes, and hides its lamps under a hood until it strikes.", 1.15f),
+        new("weaver", "Weaver", "The nurse. Pale, on long thin legs, with arms that end in needles and a sack of silk that glows softly. It carries off the wounded and wraps them.", 1.8f),
+        new("mirrorback", "Mirrorback", "A flat crab behind two shields of dark, polished shell. Whatever walks behind it is safe. From the side it is not.", 1.9f),
+        new("choir", "Choir", "A stalk on thin legs with a ring of hollow horns around one large lamp. It drives the others on, and when its light goes out, they falter.", 2.5f),
+        new("leechray", "Leech Ray", "A slow, flat flyer, 5 m from tip to tip, dark above and with rows of small lamps below. It carries skitters and drops them. It flies 2.2 m above the ground; its height is that of the ray itself.", 0.95f),
+        new("broodmother", "Broodmother", "A brute that never stopped growing, 9 m long. Eggs glow in the belly that she drags behind her, and six small arms sort the cocoons on her back.", 3.95f),
     ];
     public override IReadOnlyList<Slider> Sliders { get; } =
     [

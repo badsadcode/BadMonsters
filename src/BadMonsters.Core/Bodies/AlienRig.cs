@@ -38,7 +38,8 @@ internal sealed class AlienRig
     /// <param name="Slack">How much of its stiffness it can lose: a rope all, a wing with bones in it little.</param>
     /// <param name="Calm">How soon it stops swinging: at 1 it does not swing past where it aims.</param>
     /// <param name="Hangs">Whether it wants to hang straight down, however the body is turned, instead of keeping its shape.</param>
-    public sealed record Chain(string Name, string[] Bones, float Beat, float Drag, float Fastest = 20, float Slack = 1, float Calm = 0.55f, bool Hangs = false);
+    /// <param name="Low">Whether it lies on the ground from the start, with its bones there too. Then no joint sinks lower than it was built, and its skin is not asked.</param>
+    public sealed record Chain(string Name, string[] Bones, float Beat, float Drag, float Fastest = 20, float Slack = 1, float Calm = 0.55f, bool Hangs = false, bool Low = false);
 
     private readonly Skeleton _skeleton;
     private readonly IReadOnlyList<Bone> _bones;
@@ -132,20 +133,27 @@ internal sealed class AlienRig
     /// <param name="lying">It goes down in this movement, so its legs may leave their places.</param>
     /// <param name="travel">Metres per second the ground passes, as wind for whatever trails.</param>
     /// <param name="step">Seconds between two stances.</param>
-    public Frame[] Solve(Stance[] stances, bool loop, bool grounded, Vector3 travel, float step, bool lying)
+    /// <param name="digs">It goes through the ground, so nothing is kept out of it.</param>
+    public Frame[] Solve(Stance[] stances, bool loop, bool grounded, Vector3 travel, float step, bool lying, bool digs = false)
     {
+        if (digs) return Swung();
         var drop = BruteRig.Soften([.. stances.Select(TooFar)], loop);
         for (int i = 0; i < stances.Length; i++) stances[i]["Y"] -= drop[i];
         if (_resized) { var rise = BruteRig.Soften([.. stances.Select(TooNear)], loop); for (int i = 0; i < stances.Length; i++) stances[i]["Y"] += rise[i]; }
         foreach (var s in stances) Lift(s, grounded || _resized, lying);
         // Feet that hold their place matter more than a belly that touches the ground.
         if (_resized && !lying) foreach (var s in stances) s["Y"] -= TooFar(s);
-        var frames = stances.Select(Pose).ToArray();
-        Swing(stances, frames, loop, travel, step);
-        Pistons.Aim(_skeleton, frames, Mover);
-        for (int i = 1; i < frames.Length; i++) for (int b = 0; b < frames[i].Turns.Length; b++)
-            if (Quaternion.Dot(frames[i - 1].Turns[b], frames[i].Turns[b]) < 0) frames[i].Turns[b] = Quaternion.Negate(frames[i].Turns[b]);
-        return frames;
+        return Swung();
+
+        Frame[] Swung()
+        {
+            var frames = stances.Select(Pose).ToArray();
+            Swing(stances, frames, loop, travel, step, digs);
+            Pistons.Aim(_skeleton, frames, Mover);
+            for (int i = 1; i < frames.Length; i++) for (int b = 0; b < frames[i].Turns.Length; b++)
+                if (Quaternion.Dot(frames[i - 1].Turns[b], frames[i].Turns[b]) < 0) frames[i].Turns[b] = Quaternion.Negate(frames[i].Turns[b]);
+            return frames;
+        }
     }
 
     private Vector3 BodyAt(Stance s) => _bones[Mover].Joint + new Vector3(s["X"], s["Y"], s["Z"]);
@@ -274,7 +282,7 @@ internal sealed class AlienRig
     }
 
     /// <summary>Lets the chains swing: the end of each bone is a weight on a spring that pulls it to where the pose wants it.</summary>
-    private void Swing(Stance[] stances, Frame[] frames, bool loop, Vector3 travel, float step)
+    private void Swing(Stance[] stances, Frame[] frames, bool loop, Vector3 travel, float step, bool digs)
     {
         if (_chains.Length == 0) return;
         const int parts = 6;
@@ -334,10 +342,10 @@ internal sealed class AlienRig
                         Quaternion Bent(Vector3 to) => Quaternion.Slerp(started ? Bend(last[k], Vector3.Transform(rest, last[k]), to) : want, Bend(want, aim - joint, to), started ? Geo.Smooth(-0.98f, 0.5f, same) * 0.15f : 1);
                         turn = Bent(Geo.Unit(next - joint));
                         bool touches = false;
-                        for (int again = 0; again < 4; again++)
+                        for (int again = digs ? 4 : 0; again < 4; again++)
                         {
-                            float low = MathF.Min(0, next.Y - thick[Math.Min(k + 1, m - 1)]);
-                            foreach (var v in shape[k]) low = MathF.Min(low, joint.Y + Vector3.Transform(v, turn).Y);
+                            float low = MathF.Min(0, next.Y - (chain.Low ? _bones[bones[k]].End.Y : thick[Math.Min(k + 1, m - 1)]));
+                            if (!chain.Low) foreach (var v in shape[k]) low = MathF.Min(low, joint.Y + Vector3.Transform(v, turn).Y);
                             if (low > -0.002f) break;
                             touches = true;
                             // Lies on the ground: as far down as it goes, and the rest of the length sideways.

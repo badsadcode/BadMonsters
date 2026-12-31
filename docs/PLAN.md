@@ -112,6 +112,11 @@ A hive of insects that carry lamps. At 60 m you see the light first, so every ki
 - Known: with a large body or some seeds a wing of a moth that is shot down dips up to 5 cm into the ground for a moment.
 - Nest and cocoon (`Hive.cs`, `BugMaker.Hive.cs`, `AlienMoves.Hive.cs`), each also fed: a family of their own, `hive`, because they do not walk. Nest 5780 / 2550 / 910 / 290, cocoon 2500 / 1280 / 660 / 80 triangles. The nest is sculpted at a quarter of its size. New for others: `Wall` (rings that follow several bones), `Thread` (hangs between two bones and follows both), `Egg`, `Crust` (chewed rock with resin and glowing cracks) and `Silk`, which looks into a second clay figure and paints what lies behind the surface, so no transparency is needed.
 - Known: a cocoon that is opened collapses but shows no cut, and the trooper's outline stays on the empty silk.
+- Seven more, from the list of ideas in the brief: mite, burrower, weaver, mirrorback, choir, leech ray and broodmother, the boss. One file each in `BugMaker.*.cs` (mite and burrower share `BugMaker.Small.cs`) and `AlienMoves.*.cs`. Numbers are in the README. None tried in the game.
+  - What they share: `BugMaker.Kin.cs` has a whole leg (`Stand`), a lamp (`Glim`) and a plate across a back (`Dome`). `AlienMoves.Kin.cs` has all common movements, made from a `Manner` that says how large, how quick and how it opens and closes. A new bug needs a body, a manner and only what is its own.
+  - New for others: `Spun` (silk with light in it) and `Mirror` (dark glass) in `Spun.cs`, `Mantle` (one sheet from wingtip to wingtip), `Clutch` (skin with eggs behind it), hulls that bend over several bones (`Hull` with `bones`), `AlienRig.Chain.Low` for something heavy that lies on the ground.
+  - A bone that swells hands its size on to all that hangs on it. See `Swell` in `AlienMoves.Broodmother.cs` for how to take it off again.
+  - Known: the choir's lamp and the eggs of a dead broodmother go on glowing, because glow is painted. The weaver's and the choir's legs are thin enough to flicker far away.
 - The fed bugs (`BugMaker.Fed.cs`): one layer over the same five makers, so there is one body to look after. `_fed` is 0 for a plain bug and everything it adds is nothing then. The brute's front legs are only a fifth thicker, or its feet go under the ground when it dies.
 
 ## 4. Czerw

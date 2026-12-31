@@ -58,7 +58,7 @@ internal sealed partial class BugMaker
         if (recipe.Seed != 1) { dark += colour.Signed() * 0.40f; hue += colour.Signed() * 9; _wear = colour.Signed() * 0.25f; _mud = colour.Signed() * 0.3f; }
         (_dark, _hue) = (dark, hue);
         Vector3 Tint(Vector3 c) => AlienMaker.Tinted(c, hue, vivid, dark);
-        var own = Bug.Kind(recipe.Take) switch { "slinger" => Violet, "scorcher" => Ember, "brute" => Moor, "moth" => Dusk, "czerw" => Dune, _ => Hive };
+        var own = Bug.Kind(recipe.Take) switch { "slinger" => Violet, "scorcher" => Ember, "brute" => Moor, "moth" => Dusk, "czerw" => Dune, "burrower" => Loam, "weaver" => Pale, "mirrorback" => Jet, "choir" => Reed, "leechray" => Night, "broodmother" => Moor, _ => Hive };
         _look = new(Tint(own.Shell), Tint(own.Plate), Tint(own.Joint), AlienMaker.Hue(own.Light, light), AlienMaker.Hue(own.Hot, light), Tint(own.Armour));
     }
 
@@ -74,6 +74,13 @@ internal sealed partial class BugMaker
             case "nest": Nest(); distances = [14, 35, 80, 400]; break;
             case "cocoon": Cocoon(); distances = [16, 38, 90, 400]; break;
             case "czerw": Czerw(); distances = [14, 34, 85, 500]; break;
+            case "mite": Mite(); distances = [9, 22, 55, 300]; break;
+            case "burrower": Burrower(); distances = [18, 45, 105, 500]; break;
+            case "weaver": Weaver(); distances = [14, 36, 85, 420]; break;
+            case "mirrorback": Mirrorback(); distances = [18, 45, 110, 520]; break;
+            case "choir": Choir(); distances = [18, 45, 110, 520]; break;
+            case "leechray": LeechRay(); distances = [18, 45, 115, 520]; break;
+            case "broodmother": Broodmother(); distances = [20, 50, 125, 600]; break;
             case "moth": Moth(); distances = [16, 40, 95, 450]; break;
             default: Skitter(); distances = [12, 30, 75, 400]; break;
         }
@@ -96,15 +103,18 @@ internal sealed partial class BugMaker
     private Carapace Plated(string name, Vector3 a, Vector3 b, Vector3 wide, float half) => new()
     {
         A = a, B = b, Wide = Geo.Across(wide, Geo.Unit(b - a)), Half = half, Shell = _look.Shell, Plate = _look.Plate, Joint = _look.Joint, Light = _look.Light, Hot = _look.Hot,
-        Glow = _recipe["glow"], Worn = Geo.Clamp01(_recipe["worn"] + _wear * MathF.Min(1, _recipe["worn"] * 2)), Dirt = Geo.Clamp01(_recipe["dirt"] + _mud * MathF.Min(1, _recipe["dirt"] * 2)), Seed = Own(name),
+        Glow = _recipe["glow"], Worn = Geo.Clamp01(_recipe["worn"] + _wear * MathF.Min(1, _recipe["worn"] * 2)), Dirt = Geo.Clamp01(_recipe["dirt"] + _mud * MathF.Min(1, _recipe["dirt"] * 2)), Mud = _mudline, Seed = Own(name),
     };
+    /// <summary>How high mud splashes, in metres of the sculpture.</summary>
+    private float _mudline = 0.6f;
 
     /// <summary>A closed shape around a row of ribs. Large ones have a texture piece for above and one for below, small ones one that is cut open below.</summary>
     /// <param name="wide">The direction in which it is wide.</param>
     /// <param name="between">Rings between two ribs.</param>
     /// <param name="open">Leaves the start open, for a piece whose start is inside another one.</param>
     /// <param name="more">Clay to add before the cage is laid around it.</param>
-    private Part Hull(string name, Slot slot, string bone, Rib[] ribs, Vector3 wide, int sides, int between, int[] budget, IFinish finish, float density = 1, bool split = false, bool open = false, Action<Limb>? more = null, bool stiff = false)
+    /// <param name="bones">If it bends: all the bones that it follows, instead of one.</param>
+    private Part Hull(string name, Slot slot, string bone, Rib[] ribs, Vector3 wide, int sides, int between, int[] budget, IFinish finish, float density = 1, bool split = false, bool open = false, Action<Limb>? more = null, bool stiff = false, string[]? bones = null)
     {
         var clay = new Clay();
         var l = clay.Limb("hull");
@@ -116,7 +126,8 @@ internal sealed partial class BugMaker
         }
         more?.Invoke(l);
         var c = new Cage();
-        int above = c.Chart(name, density), below = split ? c.Chart("under " + name, density * 0.75f) : above, zone = c.Zone("bone:" + bone);
+        int above = c.Chart(name, density), below = split ? c.Chart("under " + name, density * 0.75f) : above, zone = c.Zone(bones is null ? "bone:" + bone : name);
+        if (bones is not null) _zones[name] = bones;
         bool Up(int i) => !split || i < sides / 4 || i >= sides - sides / 4;
         int cut = sides / 2, n = ribs.Length;
         int[]? last = null;
@@ -146,7 +157,7 @@ internal sealed partial class BugMaker
         int[] From(int[] ring) => [.. Enumerable.Range(0, sides).Select(i => ring[(i + cut) % sides])];
         Pieces.Close(c, From(last!), split ? c.Chart("end of " + name, density * 0.7f) : above, zone);
         if (!open) Pieces.Close(c, From(first), c.Chart("start of " + name, density * 0.6f), zone);
-        var part = new Part { Name = name, Slot = slot, Skin = clay.Distance, Cage = c, Finish = finish, Budget = budget, Finer = 1, Rounds = 5, Relax = 0.3f, SoftWeights = 0, Care = stiff ? Ends(ribs[0].At, ribs[^1].At) : null };
+        var part = new Part { Name = name, Slot = slot, Skin = clay.Distance, Cage = c, Finish = finish, Budget = budget, Finer = 1, Rounds = 5, Relax = 0.3f, SoftWeights = bones is null ? 0 : 6, Care = stiff ? Ends(ribs[0].At, ribs[^1].At) : null };
         _parts.Add(part);
         return part;
     }
@@ -176,7 +187,7 @@ internal sealed partial class BugMaker
             Vector3 side = Geo.Across(wide, way), up = Vector3.Cross(way, side);
             int[] ring = [.. Pieces.Around(sides).Select(w => c.Add(ribs[i].At + up * w.X * ribs[i].High + side * w.Y * ribs[i].Wide))];
             // A sharply bent tube cannot be laid flat, but its two halves can.
-            if (bent && i > 1) chart = other = c.Chart($"{group}, piece {i}", 0.35f);
+            if (bent && i > 1) { chart = other = c.Chart($"{group}, piece {i}", 0.35f); if (split) other = c.Chart($"other half of {group}, piece {i}", 0.35f); }
             var (near, far) = (chart, other);
             if (last is not null) { c.Join(last, ring, i => (i * 2 < sides ? near : far, zone)); if (!split) c.Cut(last[0], ring[0]); }
             last = ring;

@@ -55,6 +55,8 @@ public static class Proportions
         new("blades-size", "Tail blades", Grow.Whole, "Prong[0-9]"), new("cup-size", "Cup", Grow.Whole, "Petal[0-9]"), new("sting-size", "Sting", Grow.Whole, "Sting"),
         new("saw-size", "Saw", Grow.Whole, "Saw"),
         new("ribs-size", "Ribs", Grow.Whole, "Rib[0-9][LR]"), new("paddles-size", "Paddles", Grow.Whole, "Paddle[0-9][LR]"), new("flukes-size", "Tail spades", Grow.Whole, "Fluke[LR]"),
+        new("drill-size", "Drill", Grow.Whole, "Drill[0-9]"), new("hood-size", "Hood", Grow.Whole, "Hood"), new("sack-size", "Silk sack", Grow.Whole, "Sack"), new("shields-size", "Shields", Grow.Whole, "Shield[LR]"),
+        new("ringhorns-size", "Horns", Grow.Whole, "Horn[0-9]"), .. Both("belly", "Belly", "Belly[0-9]"), .. Both("nursearms", "Small arms", "Nurse(Upper|Lower)[0-9][LR]"), new("cocoons-size", "Cocoons", Grow.Whole, "Cocoon[0-9]"),
         new("lights-size", "Lamps", Grow.Whole, "Light[0-9]"), new("gates-size", "Openings", Grow.Whole, "Mouth[0-9]"), new("sacs-size", "Sacs", Grow.Whole, "Sac[0-9]"),
         new("leftarm-size", "Left arm", Grow.Whole, "UpperArmL", "One arm alone, from the shoulder down"), new("rightarm-size", "Right arm", Grow.Whole, "UpperArmR", "One arm alone, from the shoulder down"),
     ];
