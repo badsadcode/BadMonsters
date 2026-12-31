@@ -55,13 +55,33 @@ The first of the family `beast`: a mutated bear, our own answer to "like the bea
 - New pieces that others can use: `Pelt` (matted fur along a grain, bald patches, raw flesh, open bone), tufts, a jaw that spreads as it opens, standing up and dropping back.
 - Known: the inside of the mouth is plain and has no tongue. With the shortest legs `Leap` and `Eat-loop` go 6 to 8 cm into the ground.
 
+### Neck sliders and the war bear (done)
+
+Every beast has a group "Neck and shoulders": `neck` (length), `nape` (thickness), `carry` (how high the head is), `muzzle`, `hump`, `slope` (fills the dips before and behind the hump, so that the back is one line), `front` (chest and front legs against rump and hind legs). At 0 they change nothing, not a byte of older recipes.
+
+Take `mauler_war`: `AlienMaker.Harness.cs`. It starts with other values of the same sliders (see `Way_` in `AlienMaker.Mauler.cs`), so 0 is its own usual shape. A pronounced hump was tried and thrown out.
+
+- New in `Workshop`: `Strap`, `Chain`, `Skull`, and `Covers`, which tells the coat where a plate lies so that fur does not grow through it. Finishes in `Straps.cs`.
+- `AlienRig.Chain.Hangs`: a chain that wants to hang straight down instead of keeping its shape.
+- Plates on a shin go by a shin alone, not by the whole leg: otherwise they run out onto the foot and into the ground.
+
+### The mauler, half machine (done)
+
+Take `mauler_biomech` of the family `beast`. The machine parts are a layer of their own, `Workshop.cs`: it only knows a skeleton, a list of parts and a skin to bolt things to, so any maker can use it. What the bear wears is in `AlienMaker.Machine.cs`, what it does with that in `AlienMoves.Machine.cs`.
+
+- For others: `Turned` (anything round, also hollow), `Beam`, `Sheet` (a bent plate with four bolts), `Hammered` (a plate that follows every dent, for faces), `Band`, `Blade`, `Piston`, `Cable`, `Lens`; the finishes `Steel` (paint, rust, bolts, scratches, blood, fire behind it), `Hose` and `Lens`.
+- `Pistons.Aim` turns both halves of each piston toward each other in every frame; a rig calls it last. So far only the alien rig does. The brutes, the wailer and others with their own rig need that one line.
+- A finish can say how much metal it is (`Texel.Metal`, blue in the surface texture). `Body.Own` gives a single take sliders of its own.
+- To wear it, another monster still needs its own list of what goes where.
+- Known: the saw is slow for a saw, because thirty pictures a second show no more. With a much larger saw it cuts into the ground.
+
 ### Next, in Tom's order
 
 1. Bugs for Lantern War, see below. All five are done: skitter, slinger, scorcher, brute and lantern moth, all also armored, the moth also with the wings of a bat. Not yet tried in the game: scorcher, brute, moth.
 2. More sliders, at Tom's wish. Done (`Proportions.cs`): thickness, length and size of single parts for all monsters, next to the ones there were, and no slider has an end any more. They are put on the finished body, so texture layout and triangles never change. While parts are resized the rigs give way more (`_resized` in both rigs): feet that are too near push the body up, and the body stays above the ground in every movement. `Motion.Trouble` says what no longer holds.
    Known: a hauler or mauler whose arms are not of one length sinks when it runs; a brute (bug) with tiny feet or very thick legs sinks up to 35 cm when it dies; a moth with longer front wings sleeps up to 44 cm above the ground, lying on their tips.
    Also done: fur for any monster (`Fur.cs`), off unless asked for. It grows on the sculpted body after the levels are made and is stretched with it, so nothing else knows about it. It sways by itself in the app; games need a shader for it, and `docs/godot` has one (tried in Godot 4.0).
-3. Biomechanical parts as a layer that other monsters can wear, first on the bear: a piston leg, a saw or claw for an arm, plates bolted into flesh, cables, a glowing eye.
+3. Biomechanical parts as a layer that other monsters can wear. Done, first on the bear: see above.
 4. An undead variant of the bear.
 
 ### Bugs for Lantern War

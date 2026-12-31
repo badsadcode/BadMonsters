@@ -15,6 +15,7 @@ internal readonly struct Stance(IReadOnlyDictionary<string, int> names, float[] 
 {
     public float[] Values => values;
     public ref float this[string name] => ref values[names[name]];
+    public bool Has(string name) => names.ContainsKey(name);
     public Stance Copy() => new(names, (float[])values.Clone());
     /// <summary>Adds to a pull, or with a star to both sides.</summary>
     public void Add(string name, float value) { foreach (var (n, v) in Sides(name, value)) this[n] += v; }
@@ -36,7 +37,8 @@ internal sealed class AlienRig
     /// <param name="Fastest">The fastest any part of it turns, in radians a second.</param>
     /// <param name="Slack">How much of its stiffness it can lose: a rope all, a wing with bones in it little.</param>
     /// <param name="Calm">How soon it stops swinging: at 1 it does not swing past where it aims.</param>
-    public sealed record Chain(string Name, string[] Bones, float Beat, float Drag, float Fastest = 20, float Slack = 1, float Calm = 0.55f);
+    /// <param name="Hangs">Whether it wants to hang straight down, however the body is turned, instead of keeping its shape.</param>
+    public sealed record Chain(string Name, string[] Bones, float Beat, float Drag, float Fastest = 20, float Slack = 1, float Calm = 0.55f, bool Hangs = false);
 
     private readonly Skeleton _skeleton;
     private readonly IReadOnlyList<Bone> _bones;
@@ -101,7 +103,9 @@ internal sealed class AlienRig
         // rest of a leg, which only meets the ground when the body carries it.
         _part = [.. main.Select(b =>
         {
-            int foot = Array.FindIndex(_legs, l => IsOn(b, l.Foot)), leg = Array.FindIndex(_legs, l => l.Root == b || l.Middle == b);
+            int foot = Array.FindIndex(_legs, l => IsOn(b, l.Foot)), leg = -1;
+            // What is bolted to a leg goes where that goes.
+            for (int at = b; at >= 0 && leg < 0; at = _bones[at].Parent) { int here = at; leg = Array.FindIndex(_legs, l => l.Root == here || l.Middle == here); }
             return foot >= 0 ? foot + 1 : leg >= 0 ? -2 - leg : Hangs(b) ? -1 : 0;
         })];
 
@@ -138,6 +142,7 @@ internal sealed class AlienRig
         if (_resized && !lying) foreach (var s in stances) s["Y"] -= TooFar(s);
         var frames = stances.Select(Pose).ToArray();
         Swing(stances, frames, loop, travel, step);
+        Pistons.Aim(_skeleton, frames, Mover);
         for (int i = 1; i < frames.Length; i++) for (int b = 0; b < frames[i].Turns.Length; b++)
             if (Quaternion.Dot(frames[i - 1].Turns[b], frames[i].Turns[b]) < 0) frames[i].Turns[b] = Quaternion.Negate(frames[i].Turns[b]);
         return frames;
@@ -284,7 +289,19 @@ internal sealed class AlienRig
             var last = new Quaternion[m];
             bool started = false;
             var length = bones.Select(b => Vector3.Distance(_bones[b].Joint, _bones[b].End)).ToArray();
-            for (int k = 0; k < m; k++) at[k] = aimed[k] = posed[0].Joints[bones[k]] + Vector3.Transform(_bones[bones[k]].End - _bones[bones[k]].Joint, posed[0].Turns[bones[k]]);
+            // Straight down, or where there is no room for that, down as far as the ground and ahead of the body from there.
+            Vector3 Plumb(Vector3 joint, int k, Quaternion body)
+            {
+                float down = Geo.Clamp01((joint.Y - thick[m - 1] - 0.01f) / length[k..].Sum());
+                return Geo.Unit(Vector3.Transform(Vector3.UnitZ, body) with { Y = 0 }) * MathF.Sqrt(1 - down * down) - Vector3.UnitY * down;
+            }
+            Quaternion Down(Quaternion q, Vector3 joint, int k, Quaternion body) => chain.Hangs ? Bend(q, Vector3.Transform(_bones[bones[k]].End - _bones[bones[k]].Joint, q), Plumb(joint, k, body)) : q;
+            if (chain.Hangs)
+            {
+                var from = posed[0].Joints[bones[0]];
+                for (int k = 0; k < m; k++) { from += Plumb(from, k, posed[0].Turns[root]) * length[k]; at[k] = aimed[k] = from; }
+            }
+            else for (int k = 0; k < m; k++) at[k] = aimed[k] = posed[0].Joints[bones[k]] + Vector3.Transform(_bones[bones[k]].End - _bones[bones[k]].Joint, posed[0].Turns[bones[k]]);
             // A loop runs until it has forgotten how it began.
             int rounds = loop ? Math.Max(3, (int)MathF.Ceiling(6 / (n * step))) : 1;
             for (int i = 0; i < n * rounds; i++)
@@ -299,11 +316,12 @@ internal sealed class AlienRig
                     float u = part / (float)parts, limp = Geo.Lerp(stances[before]["Limp"], stances[now]["Limp"], u) * chain.Slack;
                     float beat = chain.Beat * MathF.Tau * (1 - 0.88f * limp), hold = beat * beat, damp = 2 * chain.Calm * beat;
                     var turn = Quaternion.Slerp(posed[before].Turns[root], posed[now].Turns[root], u);
+                    var body = turn;
                     var joint = Vector3.Lerp(posed[before].Joints[root], posed[now].Joints[root], u) + Vector3.Transform(_bones[bones[0]].Joint - _bones[root].Joint, turn);
                     for (int k = 0; k < m; k++)
                     {
                         var rest = _bones[bones[k]].End - _bones[bones[k]].Joint;
-                        var want = Quaternion.Normalize(turn * Quaternion.Slerp(aims[before][bones[k]], aims[now][bones[k]], u));
+                        var want = Down(Quaternion.Normalize(turn * Quaternion.Slerp(aims[before][bones[k]], aims[now][bones[k]], u)), joint, k, body);
                         var aim = joint + Vector3.Transform(rest, want);
                         var push = (aim - at[k]) * hold + ((aim - aimed[k]) / h - pace[k]) * damp - (pace[k] + travel) * chain.Drag - Vector3.UnitY * 9.8f * limp;
                         aimed[k] = aim;
@@ -326,6 +344,12 @@ internal sealed class AlienRig
                             float y = Math.Clamp(next.Y - low - joint.Y, -length[k], length[k]);
                             var flat = Geo.Unit((next - joint) with { Y = 0 } + Vector3.Transform(rest, last[k]) with { Y = 0 } * 0.6f);
                             next = joint + flat * MathF.Sqrt(MathF.Max(0, length[k] * length[k] - y * y)) + Vector3.UnitY * y;
+                            turn = Bent(Geo.Unit(next - joint));
+                        }
+                        if (chain.Hangs && started && touches)
+                        {
+                            // The body can push it aside, but not at once.
+                            next = joint + Toward(last[k], rest, next - joint, chain.Fastest * 5.5f * h);
                             turn = Bent(Geo.Unit(next - joint));
                         }
                         last[k] = turn;

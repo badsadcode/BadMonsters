@@ -43,6 +43,7 @@ public static class Proportions
         .. Both("fingers", "Fingers", "(Finger|Thumb).+"), .. Both("neck", "Neck", "Neck2?"), .. Both("tail", "Tail", "Tail[0-9]?"), .. Both("stalk", "Stalk", "Stalk[0-9]"),
         .. Both("arms", "Arms", "Arm[0-9][LR]"), .. Both("fins", "Fins", "Fin[0-9][LR]"), .. Both("feelers", "Feelers", "Feeler.*"), .. Both("wings", "Wings", "Wing[0-9][LR]"),
         .. Both("forewings", "Front wings", "ForeWing[0-9][LR]"), .. Both("hindwings", "Hind wings", "HindWing[0-9][LR]"), .. Both("lantern", "Lantern", "Lamp[0-9]"), .. Both("extraarm", "Extra arm", "Vestige[0-9]"),
+        .. Both("loosehose", "Loose hose", "Loose[0-9]"), new("pistons-thick", "Pistons", Grow.Thick, "(Piston|Rod)[0-9]"),
         .. Both("towers", "Towers", "Tower[0-9]_[0-9]"), .. Both("pod", "Pod", "Pod[0-9]"),
         new("tentacles-thick", "Tentacles", Grow.Thick, "(Beard[0-9]|Arm[A-E])_[0-9]"), new("branches-thick", "Branches", Grow.Thick, "Branch[A-F]_[0-9]"), new("hair-thick", "Hair", Grow.Thick, "Hair.+"),
         new("chest-size", "Chest", Grow.Own, "Chest"), new("waist-size", "Waist", Grow.Own, "Spine"), new("hips-size", "Hips", Grow.Own, "Hips"),
@@ -52,6 +53,7 @@ public static class Proportions
         new("feet-size", "Feet", Grow.Whole, "(Foot|Pad)[FMB]?[LRB]", "With their toes and claws"), new("toes-size", "Toes", Grow.Whole, "Toes[LR]"), new("hooks-size", "Foot hooks", Grow.Whole, "Hooks.+"),
         new("horns-size", "Chimneys", Grow.Whole, "Horn[LR]"), new("plates-size", "Back plates", Grow.Whole, "Plate[0-9]"), new("cases-size", "Wing cases", Grow.Whole, "(Case|Shell)[LR]"),
         new("blades-size", "Tail blades", Grow.Whole, "Prong[0-9]"), new("cup-size", "Cup", Grow.Whole, "Petal[0-9]"), new("sting-size", "Sting", Grow.Whole, "Sting"),
+        new("saw-size", "Saw", Grow.Whole, "Saw"),
         new("lights-size", "Lamps", Grow.Whole, "Light[0-9]"), new("gates-size", "Openings", Grow.Whole, "Mouth[0-9]"), new("sacs-size", "Sacs", Grow.Whole, "Sac[0-9]"),
         new("leftarm-size", "Left arm", Grow.Whole, "UpperArmL", "One arm alone, from the shoulder down"), new("rightarm-size", "Right arm", Grow.Whole, "UpperArmR", "One arm alone, from the shoulder down"),
     ];
@@ -106,6 +108,7 @@ public static class Proportions
         var turns = new Quaternion[n];
         Array.Fill(turns, Quaternion.Identity);
         float rise = 0;
+        var pistons = Bodies.Pistons.Of(body.Skeleton).ToArray();
         Change[] Changes()
         {
             var all = new Change[n];
@@ -114,6 +117,16 @@ public static class Proportions
                 int parent = bones[i].Parent;
                 all[i] = new() { From = bones[i].Joint, Turn = Stretch(i) * Matrix4x4.CreateFromQuaternion(turns[i]), To = parent < 0 ? bones[i].Joint : all[parent].Of(bones[i].Joint) + (bones[parent].Parent < 0 ? Vector3.UnitY * rise : default) };
             }
+            // The two halves of a piston still look at each other, and are as much longer as the way between them is.
+            foreach (var (barrel, rod) in pistons)
+                foreach (var (i, other) in ((int, int)[])[(barrel, rod), (rod, barrel)])
+                {
+                    Vector3 was = bones[other].Joint - bones[i].Joint, now = all[other].To - all[i].To, d = Geo.Unit(was), to = Geo.Unit(now);
+                    float same = Vector3.Dot(d, to), a = size[i] * thick[i], b = now.Length() / was.Length() - a;
+                    if (same < -0.999f || !float.IsFinite(same + b)) continue;
+                    all[i].Turn = new Matrix4x4(a + b * d.X * d.X, b * d.X * d.Y, b * d.X * d.Z, 0, b * d.Y * d.X, a + b * d.Y * d.Y, b * d.Y * d.Z, 0, b * d.Z * d.X, b * d.Z * d.Y, a + b * d.Z * d.Z, 0, 0, 0, 0, 1)
+                        * Matrix4x4.CreateFromQuaternion(Quaternion.Normalize(new Quaternion(Vector3.Cross(d, to), 1 + same)));
+                }
             return all;
         }
 
@@ -127,10 +140,11 @@ public static class Proportions
         for (int end = 0; end < n; end++)
         {
             int lower = bones[end].Parent, upper = lower >= 0 ? bones[lower].Parent : -1;
-            if (upper < 0 || !bones[lower].Name.StartsWith("Lower") || !bones[upper].Name.StartsWith("Upper")) continue;
+            if (upper < 0 || Bodies.Workshop.Is(bones[end].Name) || !bones[lower].Name.StartsWith("Lower") || !bones[upper].Name.StartsWith("Upper")) continue;
             float before = float.MaxValue, now = float.MaxValue;
             for (int i = 0; i < skin.Length; i++)
-                if (main[i] == end || Above(main[i]).Contains(end)) { before = MathF.Min(before, skin[i].Position.Y / scale); now = MathF.Min(now, change[main[i]].Of(skin[i].Position / scale).Y); }
+                // Not by a piston on it, which looks elsewhere as long as the limb is not bent yet.
+                if (main[i] == end || Above(main[i]).Contains(end) && !pistons.Any(p => p.Barrel == main[i] || p.Rod == main[i])) { before = MathF.Min(before, skin[i].Position.Y / scale); now = MathF.Min(now, change[main[i]].Of(skin[i].Position / scale).Y); }
             limbs.Add((upper, lower, end, before, now - change[end].To.Y, (Vector3.Distance(change[upper].To, change[lower].To) + Vector3.Distance(change[lower].To, change[end].To)) / (Vector3.Distance(bones[upper].Joint, bones[lower].Joint) + Vector3.Distance(bones[lower].Joint, bones[end].Joint))));
         }
         var standing = limbs.Where(l => l.Before < 0.04f * top).ToArray();

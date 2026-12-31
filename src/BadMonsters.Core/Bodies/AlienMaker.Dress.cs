@@ -16,6 +16,7 @@ internal sealed partial class AlienMaker
         ["drifter"] = new(new(Geo.Rgb(0x1F474C), Geo.Rgb(0x4B7F80), Geo.Rgb(0xA9BDAE), Geo.Rgb(0x6B5F92), Geo.Rgb(0x102A30), Geo.Rgb(0x17343C)), Geo.Rgb(0x23333B), Geo.Rgb(0xA8B0A0), Geo.Rgb(0x27E8D0), Geo.Rgb(0xC8FFF0)),
         ["lasher"] = new(new(Geo.Rgb(0x1E2030), Geo.Rgb(0x3B3448), Geo.Rgb(0x5E4756), Geo.Rgb(0x8A3350), Geo.Rgb(0x0E0D16), Geo.Rgb(0x15172A)), Geo.Rgb(0x9A917F), Geo.Rgb(0xDCD3BC), Geo.Rgb(0x8A4DFF), Geo.Rgb(0xE6D2FF)),
         ["mauler"] = new(new(Geo.Rgb(0x3A2A1E), Geo.Rgb(0x553F2C), Geo.Rgb(0x34271D), Geo.Rgb(0x6E2E27), Geo.Rgb(0x140E0B), Geo.Rgb(0x84695C)), Geo.Rgb(0x1E1814), Geo.Rgb(0x8A7A62), Geo.Rgb(0x5FC4F5), Geo.Rgb(0xEAFAFF)),
+        ["mauler" + Beast.War] = new(new(Geo.Rgb(0x20242A), Geo.Rgb(0x343A43), Geo.Rgb(0x1F2125), Geo.Rgb(0x4A2A28), Geo.Rgb(0x0A0B0E), Geo.Rgb(0x55483F)), Geo.Rgb(0x25211C), Geo.Rgb(0x8E8064), Geo.Rgb(0xFF7A14), Geo.Rgb(0xFFDF9A)),
         ["dreamer"] = new(new(Geo.Rgb(0x2B342E), Geo.Rgb(0x55604F), Geo.Rgb(0x9A9880), Geo.Rgb(0x7C4A4C), Geo.Rgb(0x1A231B), Geo.Rgb(0x26352C)), Geo.Rgb(0x262A24), Geo.Rgb(0x9A9270), Geo.Rgb(0xE0B020), Geo.Rgb(0xFFF0A0)),
         ["brood"] = new(new(Geo.Rgb(0x15171B), Geo.Rgb(0x2A2D33), Geo.Rgb(0x4B4650), Geo.Rgb(0x7A3340), Geo.Rgb(0x08090B), Geo.Rgb(0x1B3336)), Geo.Rgb(0x141518), Geo.Rgb(0x5E6A60), Geo.Rgb(0x9BE03A), Geo.Rgb(0xECFFB0)),
         ["thicket"] = new(new(Geo.Rgb(0x2A221F), Geo.Rgb(0x4A3D35), Geo.Rgb(0x75655A), Geo.Rgb(0x86303C), Geo.Rgb(0x120E0D), Geo.Rgb(0x33203A)), Geo.Rgb(0x1B1716), Geo.Rgb(0x83735E), Geo.Rgb(0xD8265A), Geo.Rgb(0xFFB0A8)),
@@ -46,7 +47,7 @@ internal sealed partial class AlienMaker
         return Vector3.Clamp(c, new(0.01f), new(0.97f));
     }
     private Vector3 Lit(Vector3 c) => Hue(c, _recipe["light"]);
-    private Look Colours => Looks[_recipe.Take];
+    private Look Colours => Looks.TryGetValue(_recipe.Take, out var own) ? own : Looks[Bug.Kind(_recipe.Take)];
 
     private void Mark(MarkKind kind, Vector3 a, Vector3 b, float radius, float amount = 1) => _marks.Add(new(kind, a, b, radius, amount));
 

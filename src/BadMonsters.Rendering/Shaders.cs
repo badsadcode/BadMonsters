@@ -53,9 +53,9 @@ internal static class Shaders
         void main() {
             if (uMode == 1) { oColor = vec4(uTint, 1.0); return; }
             vec3 n = normalize(vNormal), smoothN = n, base = uTint, view = normalize(uEye - vWorld);
-            float rough = 0.75, open = 1.0;
+            float rough = 0.75, open = 1.0, metal = 0.0;
             if (uMode == 0 || uMode == 4) {
-                vec3 s = texture(uSurface, vUv).rgb; rough = s.g; open = s.r;
+                vec3 s = texture(uSurface, vUv).rgb; rough = s.g; open = s.r; metal = s.b;
                 vec3 t = normalize(vTangent.xyz), b = cross(n, t) * vTangent.w, bump = texture(uNormal, vUv).xyz * 2.0 - 1.0;
                 n = normalize(t * bump.x + b * bump.y + n * bump.z);
                 if (uMode == 0) base = texture(uColor, vUv).rgb;
@@ -76,14 +76,17 @@ internal static class Shaders
             vec3 back = normalize(vec3(0.75, 0.35, -0.65)); float rim = max(dot(n, back), 0.0);
             vec3 ambient = mix(vec3(0.17, 0.15, 0.135), vec3(0.42, 0.46, 0.52), n.y * 0.5 + 0.5) * open;
             vec3 sunny = vec3(2.4, 2.18, 1.87), cool = vec3(0.45, 0.55, 0.70);
-            vec3 light = base * (ambient + sunny * sun + cool * rim * open);
+            // Metal has no colour of its own, it only mirrors: that gets its colour instead.
+            vec3 mirror = mix(vec3(0.04), base, metal);
+            vec3 light = base * (1.0 - metal) * (ambient + sunny * sun + cool * rim * open);
             float a = rough * rough, nv = max(dot(n, view), 0.03); vec3 h = normalize(view + uSun);
             float g = 0.25 / mix(max(dot(n, uSun), 0.1) * nv + 0.05, 1.0, a);
-            light += min(ggx(max(dot(n, h), 0.0), a) * g, 10.0) * 0.04 * sunny * sun;
-            float grazing = 0.04 + (max(1.0 - rough, 0.04) - 0.04) * pow(1.0 - nv, 5.0);
+            light += min(ggx(max(dot(n, h), 0.0), a) * g, 10.0) * mirror * sunny * sun;
+            vec3 grazing = mirror + (max(vec3(1.0 - rough), mirror) - mirror) * pow(1.0 - nv, 5.0);
             // What the simple surface hides cannot be mirrored; game engines fade it in the same way.
             vec3 ray = reflect(-view, n); float horizon = clamp(1.0 + dot(ray, smoothN), 0.0, 1.0);
-            light += mix(vec3(0.2, 0.18, 0.16), vec3(0.9, 1.0, 1.15), smoothstep(-0.2, 0.8, ray.y)) * grazing * (1.0 - rough * 0.7) * open * horizon * horizon;
+            vec3 around = mix(vec3(0.2, 0.18, 0.16), vec3(0.9, 1.0, 1.15), smoothstep(-0.2, 0.8, ray.y)) * (1.0 - rough * 0.7);
+            light += mix(around, mix(around, ambient, rough * 0.5) + cool * rim * 0.3, metal) * grazing * open * horizon * horizon;
             light *= uDay;
             if (uGlows == 1 && (uMode == 0 || uMode == 4)) light += texture(uGlow, vUv).rgb;
             oColor = vec4(finish(light), alpha);

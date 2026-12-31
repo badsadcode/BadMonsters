@@ -55,7 +55,7 @@ internal sealed partial class AlienMaker
     public Sculpture Make()
     {
         _bones.Add("Root", null, default, new(0, 0.1f, 0));
-        switch (_recipe.Take) { case "gaper": Gaper(); break; case "lasher": Lasher(); break; case "mauler": Mauler(); break; case "drifter": Drifter(); break; case "dreamer": Dreamer(); break; case "brood": Brood(); break; case "thicket": Thicket(); break; default: Tripod(); break; }
+        switch (_recipe.Take) { case "gaper": Gaper(); break; case "lasher": Lasher(); break; case "mauler" or "mauler" + Beast.Machine or "mauler" + Beast.War: Mauler(); break; case "drifter": Drifter(); break; case "dreamer": Dreamer(); break; case "brood": Brood(); break; case "thicket": Thicket(); break; default: Tripod(); break; }
         _cage.Tidy();
         foreach (var b in _bones.Bones) _zones["bone:" + b.Name] = [b.Name];
         var parts = new List<Part>

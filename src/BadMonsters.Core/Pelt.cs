@@ -19,6 +19,8 @@ public sealed class Pelt : IFinish
     public Func<Vector3, float> Bones { get; init; } = _ => 0;
     /// <summary>Above 0 where hair is less likely to grow, below 0 where it is more.</summary>
     public Func<Vector3, float> Thin { get; init; } = _ => 0;
+    /// <summary>Whether something lies on it there, so that no long fur can stand up.</summary>
+    public Func<Vector3, bool> Covered { get; init; } = _ => false;
     public uint Seed { get; init; }
     public float Depth { get; init; } = 1;
     /// <summary>How much of its fur is gone: 0 nothing, 1 usual, 2 most.</summary>
@@ -36,7 +38,7 @@ public sealed class Pelt : IFinish
     }
 
     /// <summary>1 in the fur, 0 on bare skin, flesh and bone.</summary>
-    public float Hairy(Vector3 p) => 1 - MathF.Max(Bald(p), MathF.Max(Torn(p).Open, Bones(p)));
+    public float Hairy(Vector3 p) => Covered(p) ? 0 : 1 - MathF.Max(Bald(p), MathF.Max(Torn(p).Open, Bones(p)));
 
     /// <summary>1 where there is no hair.</summary>
     private float Bald(Vector3 p)

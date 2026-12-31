@@ -5,7 +5,7 @@ public sealed class Bug : Body
 {
     /// <summary>How the name of an armoured kind ends. It has the body and the movements of the plain one.</summary>
     internal const string Armoured = "_armored";
-    internal static string Kind(string take) => take.EndsWith(Armoured) ? take[..^Armoured.Length] : take.EndsWith(Batwing) ? take[..^Batwing.Length] : take.EndsWith(Hive.Fed) ? take[..^Hive.Fed.Length] : take;
+    internal static string Kind(string take) => take.EndsWith(Armoured) ? take[..^Armoured.Length] : take.EndsWith(Batwing) ? take[..^Batwing.Length] : take.EndsWith(Hive.Fed) ? take[..^Hive.Fed.Length] : take.EndsWith(Beast.Machine) ? take[..^Beast.Machine.Length] : take.EndsWith(Beast.War) ? take[..^Beast.War.Length] : take;
     /// <summary>How the name of the moth with the wings of a bat ends.</summary>
     internal const string Batwing = "_bat";
 

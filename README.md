@@ -3,7 +3,7 @@
 A generator of game-ready monsters. Heavy, simple masses and strong silhouettes, but with believable anatomy, weight and skin.
 C# and .NET 10, Avalonia and OpenGL. It uses no scanned, bought or downloaded models or textures: everything comes from code, a recipe and a seed.
 
-**Now:** seven families, twenty-seven monsters, textured and rigged. Each has 32 to 38 movements, what is rooted to the ground eight. Other families come next, see [docs/PLAN.md](docs/PLAN.md).
+**Now:** seven families, twenty-eight monsters, textured and rigged. Each has 32 to 39 movements, what is rooted to the ground eight. Other families come next, see [docs/PLAN.md](docs/PLAN.md).
 
 | Take | | Triangles, close to far |
 |---|---|---|
@@ -19,6 +19,8 @@ C# and .NET 10, Avalonia and OpenGL. It uses no scanned, bought or downloaded mo
 | Thicket | Old one: a dead tree with hooves, mouths in its bark and thorny tentacles for branches | 5940 / 2850 / 1000 / 310 |
 | Wailer | Ghoul: a starved person stretched to 2.5 m, hands at its knees, a mouth that has torn its own cheeks, a few strands of hair | 5830 / 2400 / 940 / 420 |
 | Mauler | Beast: a bear once. Spine through its hump, ribs through its side, a growth with eyes and an arm of its own on its shoulder, a lower jaw that spreads apart | 5040 / 2320 / 940 / 360 |
+| Mauler Biomech | The same bear, repaired with what lay around: a saw for a paw, a hind leg of steel that pistons bend, an engine with exhausts in its shoulder, half a face of steel with a red lens, bolted plates, hoses. Sliders of its own: `rust`, `cables`, `plates`, and `growth` for the engine | 5980 / 2910 / 1270 / 450 |
+| War Bear (`mauler_war`) | A bear that nothing is wrong with. No neck to speak of, one line from its head to its rump, sabre teeth, steel plates with glowing signs, leather straps, a chain with three skulls. Sliders of its own: `rust`, `plates`, `runes`, `fangs`. Looks best with `--fur 1` | 5520 / 2570 / 1090 / 400 |
 | Skitter | Bug: low and flat, six legs with knees above its back, two shears that close from the sides, a glowing lantern on a stalk. Made for swarms | 2750 / 1120 / 400 / 150 |
 | Skitter Armored | The same skitter with 27 hard, bone-coloured scales that lie over each other on its head, back, wing cases and thighs | 3620 / 1500 / 550 / 150 |
 | Slinger | Bug: 3.8 m tall on six stilts with hooked feet, a tail over its head that ends in a cup with a glob of glowing acid | 4440 / 2040 / 910 / 210 |
@@ -76,7 +78,7 @@ A colour picture of your own does not change the fur.
 
 ## What a file holds
 
-- `name.glb`: metres, right-handed, +Y up, facing +Z, origin on the ground between the feet. One skeleton (39 bones for hauler, glutton and stalker; 24, 19, 43 and 49 for tripod, gaper, drifter and lasher; 54, 44 and 48 for dreamer, brood and thicket; 49 for the wailer, 6 of them for its hair; 25 for the mauler; 33 for the skitter, 44 for the slinger, 30 for the scorcher, 31 for the brute, 29 for the moths; 17 for the cocoon, 43 for the nest; none turned at rest, at most 4 per vertex) and four meshes `LOD0` to `LOD3`, each with `maxDistance` in metres in its `extras`. One material and so one draw call, or one material per slot (`Skin`, `Eyes`, `Teeth`, `Claws`, `Horn`, `Chitin`) with `--separate`. Fur adds one more. No glTF extensions.
+- `name.glb`: metres, right-handed, +Y up, facing +Z, origin on the ground between the feet. One skeleton (39 bones for hauler, glutton and stalker; 24, 19, 43 and 49 for tripod, gaper, drifter and lasher; 54, 44 and 48 for dreamer, brood and thicket; 49 for the wailer, 6 of them for its hair; 25 for the mauler, 32 with its machines; 33 for the skitter, 44 for the slinger, 30 for the scorcher, 31 for the brute, 29 for the moths; 17 for the cocoon, 43 for the nest; none turned at rest, at most 4 per vertex) and four meshes `LOD0` to `LOD3`, each with `maxDistance` in metres in its `extras`. One material and so one draw call, or one material per slot (`Skin`, `Eyes`, `Teeth`, `Claws`, `Horn`, `Chitin`, `Steel`) with `--separate`. Fur adds one more. No glTF extensions.
 - The movements, listed below. They stay in place; names of loops end in `-loop`. In the `extras` of each animation:
   - `loop`, and `speed` in metres per second at which the feet do not slide (for the drifter and the moths, whose feet never touch the ground, simply how fast they fly)
   - `heading` where it walks: 0 ahead, 90 to its left, 180 back
@@ -84,7 +86,7 @@ A colour picture of your own does not change the fur.
   - `climb` for `Climb-loop`: metres per second at which the game has to lift it
   - `contact`, the second that counts: a blow lands, a roar begins, `Throw` lets go, `Jump` leaves the ground, `Land` meets it
 - `name.monster.json`: the recipe. The same recipe gives the same bytes.
-- `_color`, `_normal`, `_surface`: the textures. Surface is occlusion, roughness, metal in red, green, blue. Normals have green up, as glTF wants.
+- `_color`, `_normal`, `_surface`: the textures. Surface is occlusion, roughness, metal in red, green, blue; only what is built of steel has any metal. Normals have green up, as glTF wants.
 - `_glow`: the light that a monster sends out itself, only for those that glow. In the GLB it is the emissive texture. `--night` in the CLI and *Night* in the app show it.
 - `_uv.png`: the empty layout, with the triangles drawn in, to paint on.
 
@@ -97,7 +99,7 @@ The drifter's origin is on the ground below it; its lowest point hangs about 0.3
 | Waiting | `Idle-loop`, `Idle2-loop` (looks around), `Idle3-loop` (its own habit); the thicket also `Pretend-loop` (stands like a dead tree), the dreamer also `Summon-loop`, the wailer and the lasher also `Crouching-loop` (on all fours), the mauler also `Standing-loop` (on its hind legs) and `Dig-loop` |
 | Moving | `Walk-loop`, `Run-loop`, `Sprint-loop`, `Sneak-loop`, `WalkBack-loop`, `WalkLeft-loop`, `WalkRight-loop`, `TurnLeft-loop`, `TurnRight-loop`; the wailer and the lasher also `Crouch` (down on all fours), `Rise` (up again), `Climb-loop` (up a wall); the mauler also `RearUp` (onto its hind legs) and `Drop` (down again); the bugs also `Drag-loop` (carries somebody off), the moths also `Glide-loop` (wings held out, 7.5 m/s) |
 | Meeting somebody | `Notice`, `Roar`, `Threaten` |
-| Fighting | `Attack`, `Attack2`, `Attack3`; the hauler also `Throw`, the slinger also `Throw` and `ThrowHigh` (its acid, straight or in an arc), the scorcher also `FireStart` (draws in), `Fire-loop` (breathes fire from side to side, 1.7 s) and `FireEnd`, the brute also `Attack4` (sweeps its shovel to its left) and `BlockStart`, `Block-loop`, `BlockHit`, `BlockEnd` (ducks behind its shovel), the moths also `Dive` (up, wings back, down, sting ahead), the stalker, the gaper, the wailer, the lasher, the mauler and the skitter also `Leap`, the mauler also `StandingAttack`, the lasher also `Sweep` (its tail, all around), the wailer also `Reach` (from all fours, with one hand), the drifter also `Sting`, the dreamer and the thicket also `Grab`, the brood also `Engulf` |
+| Fighting | `Attack`, `Attack2`, `Attack3`; the hauler also `Throw`, the slinger also `Throw` and `ThrowHigh` (its acid, straight or in an arc), the scorcher also `FireStart` (draws in), `Fire-loop` (breathes fire from side to side, 1.7 s) and `FireEnd`, the brute also `Attack4` (sweeps its shovel to its left) and `BlockStart`, `Block-loop`, `BlockHit`, `BlockEnd` (ducks behind its shovel), the moths also `Dive` (up, wings back, down, sting ahead), the stalker, the gaper, the wailer, the lasher, the mauler and the skitter also `Leap`, the mauler also `StandingAttack`, the biomech also `Attack4` (leans on its saw for a second), the lasher also `Sweep` (its tail, all around), the wailer also `Reach` (from all fours, with one hand), the drifter also `Sting`, the dreamer and the thicket also `Grab`, the brood also `Engulf` |
 | Being hit | `Hit` (from the front), `HitBack`, `HitLeft`, `HitRight`, `Stagger` |
 | In the air | `Jump`, `Fall-loop`, `Land` |
 | Resting | `LieDown`, `Sleep-loop`, `WakeUp`; the glutton, the tripod, the gaper, the lasher, the mauler, the bugs and all old ones also `Eat-loop` |
@@ -132,6 +134,8 @@ The drifter's origin is on the ground below it; its lowest point hangs about 0.3
 | Brood | 0.4 m/s, hauling itself along | 1.2 m/s | 2.2 m/s, in lunges | Its front mouth, two arms from above, a turn with everything out | Beats the ground and swells |
 | Wailer | 1.0 m/s, a hanging shamble; `Sneak` creeps on all fours | 5.1 m/s, a lunge with its arms trailing | 6.7 m/s, on all fours | Both claws, a quick slash, a bite | Weaves with open claws |
 | Mauler | 0.9 m/s, shoulders rolling, head low | 5.2 m/s, a gallop | 7.9 m/s | A paw across, a bite that shakes, up on its hind legs and down with all its weight | Stands up and spreads its jaw |
+| Mauler Biomech | The same, the saw turning slowly | The same | The same | Its saw from above, `Attack4` with the saw held against something, a bite, up and down with all its weight. The saw hangs on the bone `Saw` and turns five times a second at most; a game can turn it faster by itself | Stands up, spreads its jaw and lets the saw run |
+| War Bear | 1.0 m/s, as the mauler | 5.7 m/s | 9.1 m/s | As the mauler, with a jaw in one piece. The skulls hang straight down whatever it does, and lie down when it does | Stands up and roars |
 | Skitter | 1.8 m/s, three legs at a time | 10.4 m/s, off the ground between two steps | 13.0 m/s | A quick bite, a bite that holds on and shakes, both front legs as hooks | Snaps at the air, wing cases open |
 | Slinger | 1.6 m/s, high on its stilts | 6.1 m/s, three legs at a time | 8.2 m/s | A front leg as a spear, both front legs down like hooks, the cup brought down on somebody close; before `Throw` and `ThrowHigh` it hooks its feet into the ground | Stamps with a front leg, tail swaying, shears rattling |
 | Scorcher | 1.6 m/s, rolling, belly slapping its plates | 6.8 m/s, three legs at a time | 8.8 m/s | A short burst of fire, a ram with its head and hooks, both front feet down from high up | Paws the ground like a bull |

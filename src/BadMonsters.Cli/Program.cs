@@ -81,6 +81,7 @@ namespace BadMonsters.Cli
                 Console.WriteLine($"{body.Id}: {body.Label}");
                 foreach (var t in body.Takes) Console.WriteLine($"  {t.Id,-10} {t.About}");
                 foreach (var g in body.Sliders.GroupBy(s => s.Group)) { Console.WriteLine($"  {g.Key}"); foreach (var s in g) Console.WriteLine($"    --{s.Key,-10} {s.Min} to {s.Max}, usually {s.Usual}  {s.Help}"); }
+                foreach (var t in body.Takes) foreach (var s in body.Own(t.Id)) Console.WriteLine($"  Only {t.Id}: --{s.Key,-10} {s.Min} to {s.Max}, usually {s.Usual}  {s.Help}");
                 Console.WriteLine("  Parts, -1 to 1, usually 0");
                 foreach (var t in body.Takes) Console.WriteLine($"    {t.Id}: {string.Join(" ", Proportions.Of(body, t.Id).Select(s => "--" + s.Key))}");
                 Console.WriteLine("  Fur, for example --fur 0.6 --fur-head -1 --fur-neck-long 1");

@@ -118,7 +118,7 @@ public static class Fitting
         yield return $"{recipe.Take}: {q.Overlap:P2} of the texture overlaps, {q.Flipped:P2} of the skin is upside down, 95 % of it is stretched less than {q.Uneven:0.00} : 1.";
         if (Uneven(usual) is { Length: > 0 } uneven) yield return $"  most of what is stretched more than 1.4 : 1 is on: {uneven}";
         yield return "Skin stretched: how much longer or shorter 90 % of the skin has become at most. Wandered: how far on the body the painting of the worst landmark (an eye, a knee, the navel) lies from where it belongs.";
-        foreach (var s in recipe.Family.Sliders.Where(s => s.Shape && s.Key != Body.Height))
+        foreach (var s in recipe.Family.Sculpted(recipe.Take).Where(s => s.Shape && s.Key != Body.Height))
             foreach (float at in new[] { s.Min, s.Min / 2, s.Max / 2, s.Max })
             {
                 var r = Recipe.For(recipe.Body, recipe.Take).With(s.Key, at);
@@ -130,7 +130,7 @@ public static class Fitting
         {
             var random = Rng.For((ulong)i, "fit");
             var r = Recipe.For(recipe.Body, recipe.Take);
-            foreach (var s in recipe.Family.Sliders.Where(s => s.Shape && s.Key != Body.Height)) r = r.With(s.Key, random.Value() < 0.5f ? s.Min : s.Max);
+            foreach (var s in recipe.Family.Sculpted(recipe.Take).Where(s => s.Shape && s.Key != Body.Height)) r = r.With(s.Key, random.Value() < 0.5f ? s.Min : s.Max);
             var (stretched, worst, far) = Compare(usual, Monster.Make(r, 0));
             yield return $"  all at their ends, mix {i}   stretched {stretched:0.00}x   wandered {far,4:0.0} cm ({worst})";
         }

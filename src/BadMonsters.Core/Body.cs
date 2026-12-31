@@ -19,6 +19,10 @@ public abstract class Body
     public abstract string Label { get; }
     public abstract IReadOnlyList<Take> Takes { get; }
     public abstract IReadOnlyList<Slider> Sliders { get; }
+    /// <summary>What only this take has, such as the rust on one that is half machine.</summary>
+    public virtual IReadOnlyList<Slider> Own(string take) => [];
+    /// <summary>What its family sculpts, without the sizes of single parts.</summary>
+    public IReadOnlyList<Slider> Sculpted(string take) => [.. Sliders, .. Own(take)];
     /// <summary>Shapes the body. The cages must be built the same way for every recipe of a take.</summary>
     public abstract Sculpture Sculpt(Recipe recipe);
     /// <summary>Everything it can do. <paramref name="skin"/> is the closest level, to keep it above the ground.</summary>
@@ -26,8 +30,8 @@ public abstract class Body
 
     public Take Take(string id) => Takes.FirstOrDefault(t => t.Id == id) ?? throw new FormatException($"There is no {Id} '{id}'. There are: {string.Join(", ", Takes.Select(t => t.Id))}.");
     /// <summary>All that can be changed on a take: what its family sculpts, and the sizes of the parts it has.</summary>
-    public IReadOnlyList<Slider> SlidersOf(string take) => [.. Sliders, .. Proportions.Of(this, take), .. Fur.Of(this, take)];
-    public Slider Slider(string take, string key) => Sliders.FirstOrDefault(s => s.Key == key) ?? (Fur.IsFur(key) ? Fur.Of(this, take) : Proportions.Of(this, take)).FirstOrDefault(s => s.Key == key) ?? throw new FormatException($"A {take} has no slider '{key}'. It has: {string.Join(", ", SlidersOf(take).Select(s => s.Key))}.");
+    public IReadOnlyList<Slider> SlidersOf(string take) => [.. Sculpted(take), .. Proportions.Of(this, take), .. Fur.Of(this, take)];
+    public Slider Slider(string take, string key) => Sliders.FirstOrDefault(s => s.Key == key) ?? Own(take).FirstOrDefault(s => s.Key == key) ?? (Fur.IsFur(key) ? Fur.Of(this, take) : Proportions.Of(this, take)).FirstOrDefault(s => s.Key == key) ?? throw new FormatException($"A {take} has no slider '{key}'. It has: {string.Join(", ", SlidersOf(take).Select(s => s.Key))}.");
 
     public static IReadOnlyList<Body> All { get; } = [new Bodies.Brute(), new Bodies.Alien(), new Bodies.Old(), new Bodies.Ghoul(), new Bodies.Beast(), new Bodies.Bug(), new Bodies.Hive()];
     public static Body Get(string id) => All.FirstOrDefault(b => b.Id == id) ?? throw new FormatException($"There is no body '{id}'. There are: {string.Join(", ", All.Select(b => b.Id))}.");

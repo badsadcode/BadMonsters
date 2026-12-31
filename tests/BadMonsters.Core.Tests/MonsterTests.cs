@@ -10,10 +10,10 @@ namespace BadMonsters.Core.Tests;
 /// <summary>Promises that games and texture painters rely on. Few and small on purpose: every monster takes a second or two.</summary>
 public class MonsterTests
 {
-    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "cocoon", "cocoon_fed", "nest", "nest_fed"];
+    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "cocoon", "cocoon_fed", "nest", "nest_fed"];
     /// <summary>What stands where it grew.</summary>
     public static TheoryData<string> Rooted => ["cocoon", "cocoon_fed", "nest", "nest_fed"];
-    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat"];
+    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat"];
     private static Recipe Of(string take) => Recipe.For(Body.All.Single(b => b.Takes.Any(t => t.Id == take)).Id, take);
     private static readonly Dictionary<string, Monster> Known = [];
     private static Monster Usual(string take)
@@ -124,13 +124,39 @@ public class MonsterTests
         Assert.True(Fitting.Compare(usual, other).Stretched < 1.5f);
     }
 
-    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored"), InlineData("scorcher"), InlineData("scorcher_armored"), InlineData("brute"), InlineData("brute_armored"), InlineData("moth"), InlineData("moth_armored"), InlineData("moth_bat"), InlineData("cocoon"), InlineData("nest"), InlineData("nest_fed")]
+    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("mauler_biomech"), InlineData("mauler_war"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored"), InlineData("scorcher"), InlineData("scorcher_armored"), InlineData("brute"), InlineData("brute_armored"), InlineData("moth"), InlineData("moth_armored"), InlineData("moth_bat"), InlineData("cocoon"), InlineData("nest"), InlineData("nest_fed")]
     public void Aliens_keep_the_places_in_the_texture_too(string take)
     {
         var usual = Usual(take);
         var other = Monster.Make(Of(take).With("bulk", 1).With("limbs", -1).With("body", 1).With("mouth", -1).With("spikes", 1) with { Seed = 9 }, 0);
         for (int c = 0; c < usual.Dense.Count; c++) Assert.Equal(usual.Dense[c].Uvs, other.Dense[c].Uvs);
         Assert.True(Fitting.Check(other).Flipped < 0.002f);
+    }
+
+    [Fact]
+    public void Pistons_stay_together_and_the_saw_turns()
+    {
+        var m = Usual("mauler_biomech");
+        var skeleton = m.Sculpture.Skeleton;
+        // Barrel and rod together are 1.21 of the way at least: longer would pull them apart. At half the way both ends have gone as far as they can.
+        foreach (var clip in m.Clips)
+            foreach (string n in (string[])["1", "2", "3"])
+            {
+                int barrel = skeleton["Piston" + n], rod = skeleton["Rod" + n];
+                float rest = Vector3.Distance(skeleton.Bones[barrel].Joint, skeleton.Bones[rod].Joint);
+                foreach (var f in clip.Frames)
+                {
+                    var p = new Posed(skeleton, f, clip.Mover);
+                    var way = p.Joints[rod] - p.Joints[barrel];
+                    Assert.True(way.Length() / rest is > 0.48f and < 1.21f || n != "2" && way.Length() / rest is > 0.75f and < 1.29f, $"{clip.Name}: piston {n} is {way.Length() / rest:0.00} of its length");
+                    Assert.True(Vector3.Dot(Vector3.Normalize(way), Vector3.Normalize(Vector3.Transform(skeleton.Bones[barrel].End - skeleton.Bones[barrel].Joint, p.Turns[barrel]))) > 0.999f, $"{clip.Name}: piston {n} looks elsewhere");
+                }
+            }
+        int saw = skeleton["Saw"];
+        Assert.Contains(m.Clip("attack").Frames, f => MathF.Abs(f.Turns[saw].W) < 0.5f);
+        // As in the picture of the metal in a file: some of it is bare, and none on the plain one.
+        Assert.Contains(m.Sculpture.Parts, p => p.Slot == Slot.Steel);
+        Assert.DoesNotContain(Usual("mauler").Sculpture.Parts, p => p.Slot == Slot.Steel);
     }
 
     [Fact]
@@ -206,13 +232,15 @@ public class MonsterTests
         Assert.Null(root["extensionsRequired"]);
     }
 
-    [Theory, InlineData("stalker"), InlineData("gaper"), InlineData("mauler"), InlineData("brood"), InlineData("skitter"), InlineData("moth")]
+    [Theory, InlineData("stalker"), InlineData("gaper"), InlineData("mauler"), InlineData("mauler_biomech"), InlineData("brood"), InlineData("skitter"), InlineData("moth")]
     public void Sizes_of_parts_keep_texture_triangles_and_ground(string take)
     {
         var (usual, r) = (Usual(take), Of(take));
         var parts = Proportions.Of(r.Family, take);
         Assert.NotEmpty(parts);
-        for (int i = 0; i < parts.Count; i++) r = r.With(parts[i].Key, i % 3 - 1);
+        // The biomech gets the same mix as the plain mauler. A larger saw on this larger arm would reach the ground.
+        int n = 0;
+        foreach (var p in parts) r = r.With(p.Key, p.Key is "pistons-thick" or "saw-size" ? 0 : n++ % 3 - 1);
         var other = Monster.Make(r, 0);
         for (int l = 0; l < 4; l++)
         {

@@ -55,7 +55,7 @@ public sealed class EditorSession
     {
         var random = Random.Shared;
         r = r with { Seed = NewSeed(), Values = r.Values.Clear() };
-        foreach (var s in r.Family.Sliders.Where(s => s.Key != Body.Height))
+        foreach (var s in r.Family.Sculpted(r.Take).Where(s => s.Key != Body.Height))
             r = r.With(s.Key, Math.Clamp(s.Usual + (s.Max - s.Min) * 0.5f * (random.NextSingle() + random.NextSingle() - 1), s.Min, s.Max));
         foreach (var s in Proportions.Of(r.Family, r.Take).OrderBy(_ => random.Next()).Take(random.Next(5)))
             r = r.With(s.Key, random.NextSingle() * 2 - 1);

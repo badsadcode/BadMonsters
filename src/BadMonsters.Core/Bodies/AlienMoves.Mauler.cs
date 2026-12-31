@@ -13,7 +13,7 @@ internal sealed partial class AlienMoves
     private void FitMauler(Stance s)
     {
         if (s["Y"] < 0) s["Y"] *= _stride * _stride;
-        s["Split.Open"] += MathF.Max(0, s["Jaw.p"] - 0.22f) * 0.95f;
+        if (!_whole) s["Split.Open"] += MathF.Max(0, s["Jaw.p"] - 0.22f) * 0.95f;
     }
 
     private (string, Func<Clip>)[] MaulerMoves() =>
@@ -163,6 +163,8 @@ internal sealed partial class AlienMoves
     /// <summary>The little arm feels around, sometimes it twitches.</summary>
     private static void Pluck(float t, Stance s, float size)
     {
+        // Where somebody has bolted an engine there is no arm any more.
+        if (!s.Has("Vestige1.p")) return;
         s["Vestige1.p"] += size * 0.5f * MathF.Sin(t * MathF.Tau * 2); s["Vestige2.p"] += size * 0.7f * MathF.Sin(t * MathF.Tau * 2 + 1.2f); s["Vestige3.p"] += size * MathF.Sin(t * MathF.Tau * 4 + 2); s["Vestige1.y"] += size * 0.4f * MathF.Sin(t * MathF.Tau + 0.5f);
     }
 

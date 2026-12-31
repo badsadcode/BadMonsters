@@ -58,7 +58,7 @@ public static class Baker
                     normal.Set(x, y, Geo.Unit(local) * 0.5f + new Vector3(0.5f));
                     var look = part.Finish.Paint(p, bare, relief, light);
                     color.Set(x, y, look.Color);
-                    surface.Set(x, y, new(light, look.Rough, 0));
+                    surface.Set(x, y, new(light, look.Rough, look.Metal));
                     glow?.Set(x, y, look.Color * look.Glow);
                     done[texel] = true;
                 }

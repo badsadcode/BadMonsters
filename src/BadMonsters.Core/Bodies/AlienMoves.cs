@@ -23,6 +23,10 @@ internal sealed partial class AlienMoves
 
     private readonly AlienRig _rig;
     private readonly string _take;
+    /// <summary>Partly made of steel, with a saw that turns.</summary>
+    private readonly bool _machine;
+    /// <summary>With a jaw in one piece.</summary>
+    private readonly bool _whole;
     private readonly float _scale, _slow;
     /// <summary>Short legs take shorter steps.</summary>
     private readonly float _stride = 1;
@@ -33,6 +37,8 @@ internal sealed partial class AlienMoves
     public AlienMoves(Recipe recipe, Sculpture body, Level skin)
     {
         (_take, _scale) = (Bug.Kind(recipe.Take), body.Scale);
+        _whole = recipe.Take.EndsWith(Beast.War);
+        _machine = recipe.Take.EndsWith(Beast.Machine);
         _slow = MathF.Sqrt(recipe[Core.Body.Height] / recipe.Design.Height);
         string[] Row(string name, int count, string side = "") => [.. Enumerable.Range(1, count).Select(i => $"{name}{i}{side}")];
         string[] sides = ["L", "R"];
@@ -43,7 +49,7 @@ internal sealed partial class AlienMoves
             "lasher" => new(body, skin, "Hips", [.. sides.Select(s => ("arm" + s, new[] { "UpperArm" + s, "LowerArm" + s, "Hand" + s })), .. sides.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
                 [new("tail", Row("Tail", 8), 4.5f, 0.6f, 24, Calm: 1.25f)], [("Mouth", ["MandibleL", "MandibleR"]), ("Fork", Row("Prong", 3)), .. sides.Select(s => ("Claws" + s, (string[])["Finger1A" + s, "Finger2A" + s, "Finger3A" + s, "ThumbA" + s]))]),
             "mauler" => new(body, skin, "Hips", [.. sides.Select(s => ("arm" + s, new[] { "UpperArm" + s, "LowerArm" + s, "Hand" + s })), .. sides.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
-                [new("vestige", Row("Vestige", 3), 2.4f, 0.5f)], [("Split", ["JawL", "JawR"])]),
+                [recipe.Take.EndsWith(Beast.War) ? new("vestige", Row("Loose", 3), 1.8f, 0.4f, 9, 0.35f, 0.7f, Hangs: true) : _machine ? new("vestige", Row("Loose", 3), 2.0f, 0.5f, 13, 0.9f, 0.7f) : new("vestige", Row("Vestige", 3), 2.4f, 0.5f)], [("Split", ["JawL", "JawR"])]),
             "skitter" => new(body, skin, "Body", [.. Six.Select(l => ("leg" + l, new[] { "Upper" + l, "Lower" + l, "Foot" + l }))],
                 [new("stalk", Row("Stalk", 4), 6.0f, 0.4f, 20, 0.95f, 1.1f)], [("Shears", ["ShearL", "ShearR"])]),
             "slinger" => new(body, skin, "Body", [.. Six.Select(l => ("leg" + l, new[] { "Upper" + l, "Lower" + l, "Foot" + l }))],
@@ -95,7 +101,7 @@ internal sealed partial class AlienMoves
         return Vector3.Distance(bones[upper].Joint, bones[lower].Joint) + Vector3.Distance(bones[lower].Joint, bones[foot].Joint);
     }
 
-    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => MaulerMoves(), "skitter" => SkitterMoves(), "slinger" => SlingerMoves(), "scorcher" => ScorcherMoves(), "brute" => BruteBugMoves(), "moth" => MothMoves(), "drifter" => DrifterMoves(), "nest" => NestMoves(), "cocoon" => CocoonMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
+    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => _machine ? MachineMoves() : MaulerMoves(), "skitter" => SkitterMoves(), "slinger" => SlingerMoves(), "scorcher" => ScorcherMoves(), "brute" => BruteBugMoves(), "moth" => MothMoves(), "drifter" => DrifterMoves(), "nest" => NestMoves(), "cocoon" => CocoonMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
 
     // ---------------------------------------------------------------- from stances to clips
 
@@ -107,6 +113,7 @@ internal sealed partial class AlienMoves
         if (_higher != 1 && _take is not ("lasher" or "mauler") && !(_take == "slinger" && _stride < 1)) foreach (var s in stances) if (s["Y"] < 0) s["Y"] *= _higher;
         if (_take == "lasher") foreach (var s in stances) FitLasher(s);
         if (_take == "mauler") foreach (var s in stances) FitMauler(s);
+        if (_machine) for (int i = 0; i < count; i++) stances[i]["Saw.p"] += Spin(name, Time(i), seconds);
         if (_take == "slinger" && _stride < 1) foreach (var s in stances) FitSlinger(s);
         // A belly that hangs so low, or a shovel, would go through the ground with short legs.
         bool lying = grounded;
