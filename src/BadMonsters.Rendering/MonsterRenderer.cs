@@ -115,7 +115,7 @@ public sealed unsafe class MonsterRenderer : IDisposable
             Use(_plane);
             Set(_plane, "uBackground", v.Background); Set(_plane, "uCentre", centre with { Y = 0 }); Set(_plane, "uReach", reach * 3);
             Set(_plane, "uGrid", v.Travel is null ? 0 : 1); var way = v.Travel ?? default; Set(_plane, "uTravel", new Vector3(way.X % 1, way.Y, way.Z % 1)); Set(_plane, "uPosed", 0);
-            Set(_plane, "uModel", Matrix4x4.CreateScale(60) * Matrix4x4.CreateTranslation(0, -0.0005f, 0));
+            Set(_plane, "uModel", Matrix4x4.CreateScale(MathF.Max(60, reach * 8)) * Matrix4x4.CreateTranslation(0, -0.0005f, 0));
             Draw(_ground.Vao, PrimitiveType.Triangles, _ground.Count);
         }
         Use(_things);

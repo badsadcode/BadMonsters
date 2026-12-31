@@ -32,6 +32,7 @@ C# and .NET 10, Avalonia and OpenGL. It uses no scanned, bought or downloaded mo
 | Lantern Moth | Bug: flies. A small body in dark wine-red fluff, four broad ragged wings with an eye that glows on both sides, a hind body that is one long lamp with a black sting | 2790 / 1010 / 370 / 110 |
 | Lantern Moth Armored | The same moth with light scales on its head and shoulders and a narrow row down its lamp. The wings stay bare | 3040 / 1110 / 430 / 110 |
 | Lantern Moth Batwing | The nasty one: two wings of torn, bare skin between long finger bones, light in their veins, a hook on each wrist, longer fangs | 2830 / 1020 / 340 / 100 |
+| Skitter, Slinger, Scorcher, Brute, Lantern Moth Fed (`skitter_fed`...) | The same five bugs after a meal, up to a quarter larger: lamps swollen with something pink in them, plates pushed apart over glowing skin, thicker front legs, scraps of armour and silk on their backs. The slider `fed` goes from lean (-1) to about to burst (0.5) | 2980, 4640, 4370, 5310, 2920 close up |
 | Cocoon | Hive: a pod of pale silk tied to the ground with threads, 2.2 m. A trooper shows through it as a dark outline with a cyan visor, young ones glow around its foot | 2500 / 1280 / 660 / 80 |
 | Cocoon Fed | The same cocoon late in the meal: fat young, their glow up to the trooper's hips | 2500 / 1280 / 660 / 80 |
 | Nest | Hive: 10 m high, 12 m across. Nine chimneys of chewed rock and resin, each grown together from pipes and with a lamp on top, five openings that breathe light, slime between the towers, shells of their dead in the mound | 5780 / 2550 / 910 / 290 |
@@ -84,6 +85,7 @@ A colour picture of your own does not change the fur.
   - `heading` where it walks: 0 ahead, 90 to its left, 180 back
   - `turn` for `TurnLeft` and `TurnRight`: degrees per second to its left at which the game has to turn it
   - `climb` for `Climb-loop`: metres per second at which the game has to lift it
+  - `digs`: true where a worm goes through the ground on purpose
   - `contact`, the second that counts: a blow lands, a roar begins, `Throw` lets go, `Jump` leaves the ground, `Land` meets it
 - `name.monster.json`: the recipe. The same recipe gives the same bytes.
 - `_color`, `_normal`, `_surface`: the textures. Surface is occlusion, roughness, metal in red, green, blue; only what is built of steel has any metal. Normals have green up, as glTF wants.
@@ -117,7 +119,31 @@ The drifter's origin is on the ground below it; its lowest point hangs about 0.3
 - Cocoon and nest are rooted. They only have these: `Idle-loop`, `Idle2-loop`, `Hit`, `Grow` (out of the ground, starts almost at nothing) and `Death`; the cocoon also `Struggle-loop` (elbows, knees and hands push against the silk), `Feed-loop` (the young drink) and `Open` (it swells, and collapses from `contact` on); the nest also `Alarm-loop` (its lamps flutter), `Spawn` (the front opening pushes something out at `contact`) and `Feed` (it swallows, and a glow climbs into the lamps). `Open` ends collapsed, `Death` stays down. All of their clips have `scale` keys.
 - The trooper in the cocoon is painted into the silk and is not a figure of its own. At `contact` in `Open` the game puts one there, and it should hide or dim the empty silk soon after, since the outline stays in the picture.
 - The nest's front opening is the bone `Mouth1`, the others are `Mouth2` to `Mouth5`, its lamps `Light1` to `Light9` and its towers `Tower1_1` to `Tower9_3`. The slider *Fed* goes from hungry to fed without a step, for a nest that grows; every position is a file of its own.
-- An armored kind has the bones and movements of the plain one, but a texture layout of its own.
+- Czerw has movements of its own, see [below](#czerw).
+- An armored or fed kind has the bones and movements of the plain one, but a texture layout of its own.
+
+## Czerw
+
+40 m long and 4 m high, 45 bones, no feet. Its spine is laid along a path, so it always goes through the ground at one place, and never sideways through the sand. The game brings the sand: a bulge, a hole, dust. All numbers are for its usual height of 4 m and grow with it.
+
+**Out of a hole.** The origin is the hole, the body stands in it, and whatever is not out lies up to 9 m deep behind it. Without solid ground above, that part shows.
+
+| | |
+|---|---|
+| Coming | `Emerge` (slowly), `Burst` (at once, mouth open). `contact` is when the snout breaks through. Both end in `Idle` |
+| There | `Idle-loop`, `Listen` (head to the ground), `Roar`, `Hit` |
+| Fighting | `Attack`: comes down with its mouth open and closes it, rib by rib. At `contact` the mouth lies about 17 m ahead, 2 m wide at least: what stands there is caught. `Slam`: 26 m of it fall flat. `Sweep`: its front goes from its left to its right, about 7 m up |
+| Eating | `Swallow`: straight after `Attack`; a lump runs down its throat, with `scale` keys on its front bones |
+| Going | `Sink` (back down its hole), `Dive` (over and down into a second hole 9.6 m ahead, the whole body after it). Both end with nothing left above the ground |
+| Leaping | `Breach`: out of the ground, over, and in again 9.6 m ahead. Begins and ends below |
+| Dying | `Death` (falls and stays, ribs spread), `DeathSink` (slides back into the sand) |
+
+**From place to place.** The origin is below the middle of its body. `Walk-loop` crawls on top at 4.2 m/s, `Run-loop` swims half sunk at 11.9 m/s, `Burrow-loop` is out of sight at 12 m/s, its back 2 to 3 m deep.
+
+- To steer, use `WalkArcL`, `WalkArcR` and the same for `Run` and `Burrow`: the body lies in the bend, and the game turns it by `turn` degrees per second (9 crawling, 27 in the sand) while it goes ahead with `speed`. Blend with the straight one for a wider bend.
+- `Run` and `Burrow` differ mostly in depth. To come up or go down, blend them.
+- From travelling to a hole: go to `Burrow`, put the origin where the hole shall be, play `Emerge` or `Burst`. Nobody sees the change.
+- For a bulge above it, take the bones `Head` to `Tail3` and raise the sand where they are less than about 8 m deep.
 
 ## How each one moves
 

@@ -98,8 +98,8 @@ internal sealed partial class BugMaker
         var axis = (A - E) / 2;
         var light = new Ringed
         {
-            Lamp = new() { Middle = (A + E) / 2, Axis = axis * 1.5f, Radius = 0.17f * g * b, Light = _look.Light, Hot = _look.Hot, Joint = _look.Joint, Glow = _recipe["glow"], Seed = Own("lantern") },
-            A = A, B = E, Dark = Tone(0x24141E), Worn = _recipe["worn"], Seed = Own("rings"),
+            Lamp = new() { Middle = (A + E) / 2, Axis = axis * 1.5f, Radius = 0.17f * g * b, Light = _look.Light, Hot = _look.Hot, Joint = _look.Joint, Glow = _recipe["glow"], Pink = Heart, Seed = Own("lantern") },
+            Tight = 1 / (1 + 0.8f * _fed), A = A, B = E, Dark = Tone(0x24141E), Worn = _recipe["worn"], Seed = Own("rings"),
         };
         Rib[][] cells = [[L(0.00f, 0.125f), L(0.17f, 0.172f), L(0.34f, 0.168f)], [L(0.33f, 0.166f), L(0.50f, 0.186f), L(0.67f, 0.160f)], [L(0.66f, 0.158f), L(0.82f, 0.150f), L(0.97f, 0.082f)]];
         for (int i = 0; i < 3; i++)
@@ -122,6 +122,7 @@ internal sealed partial class BugMaker
         foreach (var (mark, s) in Sides)
             foreach (var (row, z, wide, kneeZ, footZ) in rows)
             {
+                t = Leg(row == "F" ? 0 : 1);
                 string leg = row + mark;
                 Vector3 hip = B(s * 0.095f, -0.125f, z), knee = hip + new Vector3(s * wide, -0.075f, kneeZ) * l, toe = hip + new Vector3(s * wide * 0.72f, -0.325f, footZ) * l;
                 _bones.Add("Upper" + leg, "Body", hip, knee);
@@ -138,6 +139,14 @@ internal sealed partial class BugMaker
             if (bat) { BatWing(mark, s, B(s * 0.120f, 0.120f, 0.300f), B(s * 0.110f, 0.060f, 0.040f)); continue; }
             Wing("Fore", mark, s, B(s * 0.120f, 0.130f, 0.300f), 0.42f, -0.62f, [1.36f, 1.50f, 1.53f, 1.46f, 1.35f, 1.24f, 1.12f, 0.97f, 0.76f], 0.20f, 0.16f, 0.64f, 3.1f, 0.104f);
             Wing("Hind", mark, s, B(s * 0.110f, 0.085f, 0.060f), -0.16f, -1.46f, [0.95f, 1.08f, 1.12f, 1.11f, 1.14f, 1.10f, 0.98f, 0.94f, 0.70f], 0.10f, 0.17f, 0.60f, 3.6f, 0.087f);
+        }
+
+        if (_eaten)
+        {
+            Scrap("scrap 1", "Body", trunk.Skin, B(0.03f, 0.03f, 0.17f), new(0.25f, 1, 0), new(0.35f, 0, -1), 0.105f * b, 0.20f * b, 0.016f * b, 0);
+            Silken("silk 1", "Body", trunk.Skin, B(-0.08f, 0.02f, 0.30f), new(-0.5f, 1, 0), B(0.08f, 0.01f, 0.02f), new(0.6f, 1, 0), -0.03f * b, 0.006f * b);
+            Silken("silk 2", "Body", trunk.Skin, B(0.10f, -0.02f, 0.06f), new(1, -0.4f, 0), B(0.24f, -0.52f, -0.06f), default, 0.02f * b, 0.006f * b);
+            Silken("silk 3", "Body", trunk.Skin, B(-0.10f, -0.02f, 0.22f), new(-1, -0.4f, 0), B(-0.20f, -0.44f, 0.16f), default, 0.02f * b, 0.005f * b);
         }
 
         if (_armoured) MothArmour(trunk.Skin, head.Skin, cells, B);

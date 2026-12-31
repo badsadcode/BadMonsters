@@ -10,10 +10,10 @@ namespace BadMonsters.Core.Tests;
 /// <summary>Promises that games and texture painters rely on. Few and small on purpose: every monster takes a second or two.</summary>
 public class MonsterTests
 {
-    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "cocoon", "cocoon_fed", "nest", "nest_fed"];
+    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "skitter_fed", "czerw", "slinger_fed", "scorcher_fed", "brute_fed", "moth_fed", "cocoon", "cocoon_fed", "nest", "nest_fed"];
     /// <summary>What stands where it grew.</summary>
     public static TheoryData<string> Rooted => ["cocoon", "cocoon_fed", "nest", "nest_fed"];
-    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat"];
+    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "skitter_fed", "slinger_fed", "scorcher_fed", "brute_fed", "moth_fed"];
     private static Recipe Of(string take) => Recipe.For(Body.All.Single(b => b.Takes.Any(t => t.Id == take)).Id, take);
     private static readonly Dictionary<string, Monster> Known = [];
     private static Monster Usual(string take)
@@ -100,6 +100,60 @@ public class MonsterTests
     }
 
     [Fact]
+    public void The_worm_goes_through_one_hole()
+    {
+        var m = Usual("czerw");
+        Assert.Empty(new[] { "Idle-loop", "Walk-loop", "Run-loop", "Burrow-loop", "Emerge", "Burst", "Attack", "Swallow", "Dive", "Breach", "Hit", "Death" }.Except(m.Clips.Select(c => c.FileName)));
+        float unit = m.Sculpture.Scale;
+        var bones = m.Sculpture.Skeleton.Bones;
+        foreach (var c in m.Clips)
+        {
+            var q = Motion.Check(m, c);
+            Assert.True(q.Jump < 75, $"{c.Name}: {q.Jumper} jumps {q.Jump:0} degrees");
+            Assert.Equal(!c.Name.StartsWith("Walk"), c.Digs);
+            // On the ground it is 4 m high and its hide gives a little.
+            if (!c.Digs) Assert.True(q.Below < 0.03f, $"{c.Name}: {q.Below * 100:0.0} cm under the ground");
+            if (c.Speed > 0 || c.Name is "Dive" or "Breach") continue;
+            foreach (var f in c.Frames)
+            {
+                var matrices = new Posed(m.Sculpture.Skeleton, f, c.Mover, unit).Matrices();
+                foreach (var v in m.Levels[2].Vertices)
+                {
+                    // The ribs reach into the sand around what they grab.
+                    if (bones[(int)v.Bone0].Name.StartsWith("Rib")) continue;
+                    var p = Posed.Skin(v, matrices) / unit;
+                    if (p.Y is < -0.12f and > -0.7f) Assert.True(new Vector2(p.X, p.Z).Length() < 1.7f, $"{c.Name}: {bones[(int)v.Bone0].Name} is in the ground {p.X:0.0}, {p.Z:0.0} from the hole");
+                }
+            }
+        }
+        // Steers to the side that the clip says: its front is there first.
+        int head = m.Sculpture.Skeleton["Head"];
+        float Aside(string name) { var c = m.Clip(name); return c.Frames.Average(f => new Posed(m.Sculpture.Skeleton, f, c.Mover, unit).Joints[head].X); }
+        Assert.True(m.Clip("runarcl").Turn > 15 && Aside("runarcl") > unit * 0.5f);
+        Assert.True(m.Clip("runarcr").Turn < -15 && Aside("runarcr") < -unit * 0.5f);
+        // The mouth is down when the strike counts, and wide open.
+        var strike = m.Clip("attack");
+        var there = new Posed(m.Sculpture.Skeleton, strike.At(strike.Contact!.Value), strike.Mover, unit);
+        Assert.InRange(there.Joints[m.Sculpture.Skeleton["Neck"]].Y, 0, unit * 0.9f);
+    }
+
+    [Fact]
+    public void The_worm_ends_where_its_next_movement_begins()
+    {
+        var m = Usual("czerw");
+        var bones = m.Sculpture.Skeleton;
+        Vector3[] At(Clip c, int frame) => new Posed(bones, c.Frames[frame], c.Mover, m.Sculpture.Scale).Joints;
+        var idle = At(m.Clip("idle"), 0);
+        foreach (string name in (string[])["Emerge", "Burst", "Attack", "Slam", "Sweep", "Swallow", "Roar", "Listen", "Hit"])
+        {
+            var end = At(m.Clip(name), m.Clip(name).Frames.Length - 1);
+            for (int b = 0; b < end.Length; b++) Assert.True(Vector3.Distance(end[b], idle[b]) < 0.1f * m.Sculpture.Scale, $"{name}: {bones.Bones[b].Name} ends elsewhere");
+        }
+        // Nothing of it is left to see.
+        foreach (string name in (string[])["Dive", "Sink", "Breach", "DeathSink"]) Assert.True(At(m.Clip(name), m.Clip(name).Frames.Length - 1).Skip(1).Max(j => j.Y) < -m.Sculpture.Scale, name);
+    }
+
+    [Fact]
     public void A_fed_nest_grows_instead_of_shrinking_to_its_height()
     {
         var (hungry, fed) = (Usual("nest").Bounds, Usual("nest_fed").Bounds);
@@ -124,7 +178,7 @@ public class MonsterTests
         Assert.True(Fitting.Compare(usual, other).Stretched < 1.5f);
     }
 
-    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("mauler_biomech"), InlineData("mauler_war"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored"), InlineData("scorcher"), InlineData("scorcher_armored"), InlineData("brute"), InlineData("brute_armored"), InlineData("moth"), InlineData("moth_armored"), InlineData("moth_bat"), InlineData("cocoon"), InlineData("nest"), InlineData("nest_fed")]
+    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("mauler_biomech"), InlineData("mauler_war"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored"), InlineData("scorcher"), InlineData("scorcher_armored"), InlineData("brute"), InlineData("brute_armored"), InlineData("moth"), InlineData("moth_armored"), InlineData("moth_bat"), InlineData("skitter_fed"), InlineData("slinger_fed"), InlineData("scorcher_fed"), InlineData("brute_fed"), InlineData("moth_fed"), InlineData("czerw"), InlineData("cocoon"), InlineData("nest"), InlineData("nest_fed")]
     public void Aliens_keep_the_places_in_the_texture_too(string take)
     {
         var usual = Usual(take);

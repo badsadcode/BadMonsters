@@ -22,6 +22,8 @@ public sealed record Clip(string Name, bool Loop, float Duration, float Speed, f
     public float Turn { get; init; }
     /// <summary>Metres per second that the game has to lift it, for a monster on a wall.</summary>
     public float Climb { get; init; }
+    /// <summary>It goes through the ground on purpose, as a worm does.</summary>
+    public bool Digs { get; init; }
 
     /// <summary>How far it has got: metres in X and Z, and in Y the angle it has turned.</summary>
     public Vector3 Travel(float seconds)
@@ -210,7 +212,7 @@ public static class Motion
             var q = Check(m, c);
             var why = new List<string>();
             if (q.Slide > 0.02f * size) why.Add($"its feet slide {q.Slide * 100:0} cm");
-            if (q.Below > 0.05f * size) why.Add($"it sinks {q.Below * 100:0} cm into the ground");
+            if (!c.Digs && q.Below > 0.05f * size) why.Add($"it sinks {q.Below * 100:0} cm into the ground");
             if (q.Jump > 100) why.Add("a limb jerks");
             if (c.Name.StartsWith("Death") && Rest(m, c).First().Height > 0.05f * size) why.Add($"it ends up {Rest(m, c).First().Height * 100:0} cm above the ground");
             if (why.Count > 0) found.Add((name, string.Join(" and ", why)));

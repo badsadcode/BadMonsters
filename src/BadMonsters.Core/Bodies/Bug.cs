@@ -24,6 +24,11 @@ public sealed class Bug : Body
         new("scorcher" + Armoured, "Scorcher Armored", "The same scorcher with hard scales on the plates of its back. The fire still shows between them.", 2.0f),
         new("brute" + Armoured, "Brute Armored", "The brute with two rows of bony scales on every plate. Nothing short of a cannon gets through that.", 2.6f),
         new("moth" + Armoured, "Lantern Moth Armored", "The lantern moth with light scales on its head and shoulders and a narrow row down its lamp. Its wings are as bare as ever.", 0.9f),
+        new("skitter" + Hive.Fed, "Skitter Fed", "A skitter that has eaten. Its wing cases no longer close over its belly, and what glows between them is not only its own light.", 1.6f),
+        new("slinger" + Hive.Fed, "Slinger Fed", "The slinger, heavy with food. The plates of its hind body have come apart, and something pink floats in its acid.", 4.6f),
+        new("scorcher" + Hive.Fed, "Scorcher Fed", "The scorcher, filled up. Its back has split down the middle over a belly about to burst.", 2.5f),
+        new("brute" + Hive.Fed, "Brute Fed", "The brute after a good week. Its four domes stand apart like the plates of a cracked road, with light in between.", 3.2f),
+        new("moth" + Hive.Fed, "Lantern Moth Fed", "The lantern moth with a lamp so full that it can hardly carry it.", 1.1f),
     ];
     public override IReadOnlyList<Slider> Sliders { get; } =
     [
@@ -39,6 +44,9 @@ public sealed class Bug : Body
         new("dirt", "Mud", "Skin", 0, 1, 0.5f, "", false),
         .. Alien.Common.Skip(11),
     ];
+
+    public override IReadOnlyList<Slider> Own(string take) => take.EndsWith(Hive.Fed) ? Meal : [];
+    private static readonly Slider[] Meal = [new("fed", "Fed", "Size", -1, 0.5f, 0, "How much it has eaten. At -1 it is as lean as the plain one")];
 
     public override Sculpture Sculpt(Recipe recipe) => new BugMaker(recipe).Make();
 

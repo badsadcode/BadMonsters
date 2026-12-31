@@ -155,6 +155,8 @@ public sealed class Ringed : IFinish
     public required Vector3 B { get; init; }
     public required Vector3 Dark { get; init; }
     public float Rings { get; init; } = 6;
+    /// <summary>How wide the rings are. Less when the skin between them is stretched.</summary>
+    public float Tight { get; init; } = 1;
     public float Worn { get; init; } = 0.5f;
     public uint Seed { get; init; }
 
@@ -163,7 +165,7 @@ public sealed class Ringed : IFinish
     {
         float at = Vector3.Dot(p - A, B - A) / (B - A).LengthSquared() * Rings + Noise.Value(p * 14, Seed) * 0.05f, part = at - MathF.Floor(at);
         // Wider toward the end, where the body is dark.
-        float wide = 0.095f + 0.07f * Geo.Smooth(Rings - 2, Rings, at);
+        float wide = (0.095f + 0.07f * Geo.Smooth(Rings - 2, Rings, at)) * Tight;
         return (at > Rings - 0.35f || at < 0.12f ? 1 : MathF.Max(Geo.Smooth(wide, wide - 0.05f, part), Geo.Smooth(1 - wide, 1.05f - wide, part)), part);
     }
 
@@ -180,6 +182,7 @@ public sealed class Ringed : IFinish
         // Brightest in the middle between two rings, and calmer than a lantern of its own.
         float middle = 0.45f + 0.55f * MathF.Sin(part * MathF.PI), calm = 0.55f * middle + 0.10f * Noise.Fractal(p * 9, Seed + 4, 3);
         var even = Vector3.Lerp(Lamp.Light * new Vector3(0.50f, 0.27f, 0.16f), Vector3.Lerp(Lamp.Light * new Vector3(0.95f, 0.74f, 0.55f), Lamp.Hot * new Vector3(1, 0.88f, 0.75f), Geo.Smooth(0.48f, 0.68f, calm) * 0.55f), Geo.Smooth(0.22f, 0.52f, calm));
+        if (Lamp.Pink > 0) { float heart = Lamp.Pink * Lantern.Meal(p / Lamp.Radius, Lamp.Seed + 5) * middle; even = Vector3.Lerp(even, Lantern.Meat(heart), Geo.Smooth(0.12f, 0.42f, heart)); }
         lamp = lamp with { Color = Vector3.Lerp(lamp.Color * new Vector3(0.95f, 0.8f, 0.7f), even, 0.72f), Glow = Geo.Lerp(lamp.Glow, Geo.Clamp01((0.25f + calm) * Lamp.Glow), 0.68f) };
         float fine = Noise.Fractal(p * 40, Seed + 2, 2), chalk = Worn * Geo.Smooth(0.10f, 0.45f, Noise.Fractal(p * 18, Seed + 3, 3));
         var dark = Vector3.Lerp(Dark * (1 + fine * 0.3f), new Vector3(0.50f, 0.44f, 0.38f), chalk * 0.4f);

@@ -112,15 +112,15 @@ A hive of insects that carry lamps. At 60 m you see the light first, so every ki
 - Known: with a large body or some seeds a wing of a moth that is shot down dips up to 5 cm into the ground for a moment.
 - Nest and cocoon (`Hive.cs`, `BugMaker.Hive.cs`, `AlienMoves.Hive.cs`), each also fed: a family of their own, `hive`, because they do not walk. Nest 5780 / 2550 / 910 / 290, cocoon 2500 / 1280 / 660 / 80 triangles. The nest is sculpted at a quarter of its size. New for others: `Wall` (rings that follow several bones), `Thread` (hangs between two bones and follows both), `Egg`, `Crust` (chewed rock with resin and glowing cracks) and `Silk`, which looks into a second clay figure and paints what lies behind the surface, so no transparency is needed.
 - Known: a cocoon that is opened collapses but shows no cut, and the trooper's outline stays on the empty silk.
-- After them: fed variants of the bugs (bigger, swollen lamps, plates pushed apart).
+- The fed bugs (`BugMaker.Fed.cs`): one layer over the same five makers, so there is one body to look after. `_fed` is 0 for a plain bug and everything it adds is nothing then. The brute's front legs are only a fifth thicker, or its feet go under the ground when it dies.
 
-## 4. Czerw (waits)
+## 4. Czerw
 
-The giant sand worm, early on purpose: no legs, no neck, no left arm. If the design survives it, it survives everything. Our own animal, not Dune's.
+The giant sand worm: no legs, no neck, no left arm. The design survived it. Our own animal, not Dune's: a blind plough for a skull, sandstone tiles, spades along its sides, and a mouth that is no hole at its end but a seam under its throat. Ten ribs close it like a zip and unfold like a hood.
 
-- A body of rings along a curve, a mouth that opens in a way of its own, a hide of plates and sand.
-- Travelling under the sand with a bulge above it, breaking through, bursting out, swallowing, diving, dying. Clips stay in place; the path comes from the game.
-- To settle with the game first: how it wants to steer a long body, and who makes the sand.
+- Family `worm` (`Worm.cs`, `BugMaker.Czerw.cs`, `WormMoves.cs`), 5200 / 2380 / 900 / 280 triangles, 45 bones. New for others: `Sandhide` and `Sandstone`.
+- `WormMoves` does not use the rig of the others. A movement is a path in space and how far along it the snout has got; the bones follow. `Digs` on a clip lifts the rule that nothing goes under the ground, and a test asks instead that it goes through one hole.
+- Decided without the game, so open to change: it steers with clips for a bend to either side, and the game makes the sand. Not tried in a game yet.
 
 ## 5. Many legs
 

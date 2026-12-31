@@ -137,6 +137,8 @@ public sealed class Lantern : IFinish
     public required Vector3 Hot { get; init; }
     public required Vector3 Joint { get; init; }
     public float Glow { get; init; } = 1;
+    /// <summary>How much of something pink floats in its middle, from 0 to 1: it has eaten.</summary>
+    public float Pink { get; init; }
     public uint Seed { get; init; }
 
     /// <summary>Main veins run from end to end, small ones make a net between them.</summary>
@@ -148,6 +150,11 @@ public sealed class Lantern : IFinish
         return MathF.Max(main, Geo.Smooth(0.13f, 0.02f, net) * 0.62f);
     }
 
+    /// <summary>Clumps of what it has eaten. <paramref name="p"/> in radii.</summary>
+    internal static float Meal(Vector3 p, uint seed) => Geo.Smooth(-0.22f, 0.22f, Noise.Fractal(p * 1.5f + Noise.Vector(p * 1.3f, seed + 1) * 0.4f, seed, 3) - 0.06f);
+    /// <summary>From dark red at its rim to pink that shines.</summary>
+    internal static Vector3 Meat(float heart) => Vector3.Lerp(new(0.62f, 0.07f, 0.11f), new(0.95f, 0.38f, 0.42f), Geo.Smooth(0.35f, 0.9f, heart));
+
     public float Relief(Vector3 p) => (Vein(p) * 0.045f + Noise.Value(p / Radius * 5, Seed + 3) * 0.02f) * Radius;
 
     public Texel Paint(Vector3 p, Vector3 normal, float relief, float open)
@@ -157,6 +164,11 @@ public sealed class Lantern : IFinish
         float glow = (0.34f + 0.60f * middle) * (1 - vein * 0.52f) * (1 - root);
         var skin = Vector3.Lerp(Light * new Vector3(0.62f, 0.50f, 0.42f), Vector3.Lerp(Light * new Vector3(0.94f, 0.84f, 0.75f), Hot, Geo.Smooth(0.78f, 1, glow)), Geo.Smooth(0.15f, 0.62f, glow));
         skin = Vector3.Lerp(skin, Light * new Vector3(0.62f, 0.42f, 0.35f), vein * 0.55f);
+        if (Pink > 0)
+        {
+            float heart = Pink * Meal(p / Radius, Seed + 5) * Geo.Smooth(0.10f, 0.75f, middle);
+            (skin, glow) = (Vector3.Lerp(skin, Meat(heart), Geo.Smooth(0.12f, 0.42f, heart)), glow * (1 + 0.12f * Pink));
+        }
         return new(Vector3.Lerp(skin, Joint, root), 0.34f + vein * 0.12f, Geo.Clamp01(glow * Glow));
     }
 }
@@ -169,6 +181,8 @@ public sealed class Acid : IFinish
     public required Vector3 Light { get; init; }
     public required Vector3 Hot { get; init; }
     public float Glow { get; init; } = 1;
+    /// <summary>See <see cref="Lantern.Pink"/>.</summary>
+    public float Pink { get; init; }
     public uint Seed { get; init; }
 
     private float Bubble(Vector3 p) => Noise.Cells(p / (Radius * 0.36f), Seed).Near;
@@ -181,6 +195,7 @@ public sealed class Acid : IFinish
         float swirl = Noise.Fractal((p + Noise.Vector(p / Radius * 1.6f, Seed + 2) * Radius * 0.45f) / Radius * 2.2f, Seed + 3, 3);
         float glow = Geo.Clamp01(0.66f + swirl * 0.55f + inside * 0.28f - rim * 0.32f);
         var color = Vector3.Lerp(Light * new Vector3(0.42f, 0.62f, 0.50f), Vector3.Lerp(Light, Hot, Geo.Smooth(0.72f, 1, glow)), Geo.Smooth(0.25f, 0.70f, glow));
+        if (Pink > 0) { float heart = Pink * Lantern.Meal((p - Middle) / Radius * 1.2f, Seed + 5) * (1 - inside * 0.6f); color = Vector3.Lerp(color, Lantern.Meat(heart), Geo.Smooth(0.12f, 0.42f, heart)); }
         return new(color, 0.10f + rim * 0.08f, Geo.Clamp01(glow * Glow));
     }
 }

@@ -25,7 +25,7 @@ internal sealed partial class BugMaker
     private void Brute()
     {
         const float hip = 0.80f;
-        float b = _body, t = _thick, l = _long, m = _mouth;
+        float fat = _fed, b = _body, t = _thick, l = _long, m = _mouth;
         Vector3 B(float x, float y, float z) => new(x * b, hip * l + (y - hip) * b, z * b);
         Rib R(float x, float y, float z, float w, float h) => new(B(x, y, z), w * b, h * b);
 
@@ -42,6 +42,20 @@ internal sealed partial class BugMaker
 
         // ---------------- four domes, each over the next one, broken at the rim
         (float Z, float Half, float Top, float Rim, float Deep, float Tilt)[] domes = [(0.94f, 1.40f, 1.72f, 1.00f, 0.54f, 0.50f), (0.27f, 1.44f, 1.88f, 0.98f, 0.62f, 0.32f), (-0.66f, 1.46f, 1.82f, 0.98f, 0.62f, 0.14f), (-1.48f, 1.14f, 1.50f, 0.88f, 0.58f, -0.10f)];
+        // Pushed away from the gap with the lanterns, and what pushes shows in between.
+        if (_eaten)
+        {
+            for (int i = 0; i < 4; i++) domes[i] = domes[i] with { Z = domes[i].Z + new[] { 0.20f, -0.10f, -0.30f, -0.50f }[i] * fat, Top = domes[i].Top + 0.05f * fat, Deep = domes[i].Deep * MathF.Max(0.4f, 1 - 0.27f * fat) };
+            // There from the start, only that nobody sees it on one that is lean.
+            float grown = Geo.Lerp(0.6f, 1, MathF.Min(1, fat));
+            foreach (var (name, bone, from, to) in new[] { ("bulge", "Body", 0, 1), ("rear bulge", "Abdomen", 2, 3) })
+            {
+                // Lower than the domes, except where it is free to rise. It grows up, not down: with a belly on the ground it could not lie down.
+                Rib Under(int i, float along, float rise) { var d = domes[i]; return R(0, 1.22f, d.Z + along * d.Deep, d.Half * (0.80f + 0.06f * rise) * grown, (d.Top - 1.22f - 0.17f + 0.09f * rise) * grown); }
+                Hull(name, Slot.Skin, bone, bone == "Body" ? [Under(0, 0.1f, -0.8f), Under(0, -0.7f, 0), R(0, 1.22f, (domes[0].Z - domes[0].Deep + domes[1].Z + domes[1].Deep) / 2, 1.20f * grown, 0.60f * grown), Under(1, 0.4f, 0), Under(1, -0.9f, 0.6f), Under(1, -1.35f, 0)] : [Under(2, 1.30f, 0), Under(2, 0.9f, 0.6f), Under(2, -0.4f, 0), R(0, 1.20f, (domes[2].Z - domes[2].Deep + domes[3].Z + domes[3].Deep) / 2, 1.14f * grown, 0.50f * grown), Under(3, 0.2f, 0), R(0, 1.00f, domes[3].Z - domes[3].Deep - 0.02f, 0.62f * grown, 0.26f * grown)],
+                    X, 12, 0, [170, 80, 30, 0], Stretched(name, Plated(name, B(0, 1.2f, domes[from].Z + 0.5f), B(0, 1.2f, domes[to].Z - 0.6f), X, 1.2f * b).With(belts: 5, size: 1.6f, tender: _ => 0.8f), B(0, 1.5f, domes[from].Z + 0.7f), B(0, 1.5f, domes[to].Z - 0.7f), 0.85f * b, p => Geo.Smooth(1.00f, 1.20f, (p.Y - hip * l) / b + hip)), 0.8f, split: true);
+            }
+        }
         var plates = new Func<Vector3, float>[4];
         for (int i = 0; i < 4; i++)
         {
@@ -96,18 +110,28 @@ internal sealed partial class BugMaker
             _parts.Add(Pieces.Spike("shear " + mark, Slot.Claws, "Shear" + mark, jaw - Z * 0.04f * b, jaw + new Vector3(s * 0.22f, -0.12f, 0.28f) * b * m, tip, 0.11f * b, 4, 6, [60, 28, 10, 0], Plated("shear " + mark, jaw, tip, X, 0.2f * b).With(belts: 4, size: 0.7f), 1.1f, null, 1, Ends(jaw, tip)));
         }
 
+        if (_eaten)
+        {
+            Scrap("scrap 1", "Plate2", plates[1], B(0.55f, 1.55f, 0.36f), new(0.45f, 1, 0), new(0.4f, 0, -1), 0.30f * b, 0.55f * b, 0.040f * b, 0);
+            Scrap("scrap 2", "Plate1", plates[0], B(-0.40f, 1.40f, 1.05f), new(-0.3f, 1, 0.3f), new(-0.5f, 0, -1), 0.24f * b, 0.44f * b, 0.036f * b, 1);
+            Scrap("scrap 3", "Plate3", plates[2], B(-0.62f, 1.45f, -0.90f), new(-0.5f, 1, 0), new(0.2f, 0, -1), 0.26f * b, 0.46f * b, 0.036f * b, 2);
+            Silken("silk 1", "Plate3", plates[2], B(0.80f, 1.40f, -0.70f), new(0.7f, 1, 0), B(-0.30f, 1.50f, -1.05f), new(-0.2f, 1, 0), -0.10f * b, 0.018f * b);
+            Silken("silk 2", "Plate2", plates[1], B(1.15f, 1.05f, 0.30f), new(1, 0.1f, 0), B(1.52f, 0.84f, 0.36f), default, 0.02f * b, 0.018f * b);
+            Silken("silk 3", "Plate4", plates[3], B(-0.90f, 1.0f, -1.95f), new(-1, 0.1f, 0), B(-1.22f, 0.80f, -2.00f), default, 0.02f * b, 0.016f * b);
+        }
+
         if (_armoured) BruteArmour(plates, skull.Skin, domes, B);
 
         // ---------------- three lanterns, upright in the gap between the second and the third plate
         foreach (var (mark, x, root, tall, lean) in new[] { ("", 0f, 1.74f, 1f, 0f), ("L", 0.70f, 1.58f, 0.88f, 0.18f), ("R", -0.70f, 1.58f, 0.88f, -0.18f) })
         {
-            Vector3 foot = B(x, root, -0.20f), up = Geo.Unit(new(lean, 1, -0.06f));
+            Vector3 foot = B(x, root + 0.04f * fat, -0.20f - 0.19f * fat), up = Geo.Unit(new(lean, 1, -0.06f));
             float half = 0.375f * b * _lamp * tall, round = 0.170f * b * MathF.Sqrt(_lamp);
             var middle = foot + up * (0.09f * b + half);
             string bone = "Lamp" + mark;
             _bones.Add(bone, "Body", foot, middle + up * half);
             Hull("collar " + bone, Slot.Chitin, bone, [new(foot - up * 0.10f * b, 0.15f * b, 0.15f * b), new(foot + up * 0.06f * b, 0.165f * b, 0.165f * b), new(foot + up * 0.13f * b, 0.125f * b, 0.125f * b)], X, 8, 0, [44, 22, 0, 0], Plated("collar " + bone, foot - up * 0.1f * b, foot + up * 0.15f * b, X, 0.16f * b).With(ridges: 6, size: 0.8f), 1, open: true);
-            var light = new Lantern { Middle = middle, Axis = -up * half * 1.12f, Radius = round, Light = _look.Light, Hot = _look.Hot, Joint = _look.Joint, Glow = _recipe["glow"], Seed = Own(bone) };
+            var light = new Lantern { Middle = middle, Axis = -up * half * 1.12f, Radius = round, Light = _look.Light, Hot = _look.Hot, Joint = _look.Joint, Glow = _recipe["glow"], Pink = Heart, Seed = Own(bone) };
             Hull("lantern " + bone, Slot.Skin, bone, [new(middle - up * half * 0.86f, round * 0.70f, round * 0.70f), new(middle - up * half * 0.25f, round, round), new(middle + up * half * 0.35f, round * 0.92f, round * 0.92f), new(middle + up * half * 0.84f, round * 0.45f, round * 0.45f)], X, 8, 0, [110, 52, 26, 0], light, 1.2f, split: true);
             Far("lantern " + bone, [bone], [new(middle - up * half, round, round), new(middle + up * half * 0.4f, round * 1.05f, round * 1.05f), new(middle + up * half * 1.05f, round * 0.2f, round * 0.2f)], X, 4, 14, light);
             _landmarks["lantern " + bone] = middle + X * round;
@@ -121,6 +145,7 @@ internal sealed partial class BugMaker
             for (int i = 0; i < 3; i++)
             {
                 var (row, kneeX, kneeZ, footX, footZ) = rows[i];
+                t = Leg(i);
                 Vector3 joint = Geo.Mirror(hips[i], s), out_ = Geo.Unit(new(s * footX, 0, footZ)), knee = joint + new Vector3(s * kneeX, 0.86f, kneeZ) * l, ankle = new Vector3(joint.X, 0, joint.Z) + new Vector3(s * footX, 0, footZ) * l + Y * 0.36f * f, toe = ankle with { Y = 0 } + out_ * 0.05f * f;
                 string leg = row + mark;
                 _bones.Add("Upper" + leg, "Body", joint, knee);
@@ -143,8 +168,8 @@ internal sealed partial class BugMaker
             }
 
         // ---------------- all of it again, for when it is a few pixels high
-        Far("back", ["Body", "Abdomen"], [R(0, 1.10f, 1.40f, 0.70f, 0.20f), R(0, 1.20f, 0.95f, 1.12f, 0.44f), R(0, 1.28f, 0.30f, 1.42f, 0.70f), R(0, 1.25f, -0.65f, 1.42f, 0.68f), R(0, 1.12f, -1.45f, 1.06f, 0.50f), R(0, 0.98f, -1.98f, 0.40f, 0.16f)], X, 8, 90,
-            FarBack(Plated("far back", B(0, 1.2f, 1.4f), B(0, 1.2f, -2.0f), X, 1.4f * b).With(belts: 4, size: 2)), bent: true);
+        Far("back", ["Body", "Abdomen"], [R(0, 1.10f, 1.40f, 0.70f, 0.20f), R(0, 1.20f, 0.95f, 1.12f, 0.44f), R(0, 1.28f, 0.30f, 1.42f, 0.70f), R(0, 1.25f, -0.65f - 0.14f * fat, 1.42f, 0.68f), R(0, 1.12f, -1.45f - 0.40f * fat, 1.06f, 0.50f), R(0, 0.98f, -1.98f - 0.42f * fat, 0.40f, 0.16f)], X, 8, 90,
+            Stretched("far back", FarBack(Plated("far back", B(0, 1.2f, 1.4f), B(0, 1.2f, -2.0f), X, 1.4f * b).With(belts: 4, size: 2)), B(0, 1.5f, 1.2f), B(0, 1.5f, -2.4f), 1.0f * b, p => (p.Y - hip * l) / b + hip < 1.1f ? 0 : new[] { 0.68f, -0.40f, -1.46f }.Max(z => Geo.Smooth(0.17f, 0.10f, MathF.Abs(p.Z / b - z)))), bent: true);
         Far("head", ["Head"], [R(0, 1.00f, 1.10f, 0.62f, 0.30f), R(0, 0.90f, 1.58f, 0.90f, 0.24f), R(0, 0.72f, 2.00f, 1.36f, 0.14f), R(0, 0.62f, 2.28f, 1.20f, 0.05f)], X, 6, 34, Plated("far head", B(0, 1, 1), B(0, 0.6f, 2.2f), X, 1.1f * b).With(size: 1.4f), bent: true);
         (_landmarks["nose"], _landmarks["back"]) = (B(0, 0.70f, 2.10f), B(0, 2.0f, 0.4f));
     }

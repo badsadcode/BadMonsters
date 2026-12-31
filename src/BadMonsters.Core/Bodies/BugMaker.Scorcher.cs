@@ -53,7 +53,7 @@ internal sealed partial class BugMaker
     private void Scorcher()
     {
         const float hip = 0.74f;
-        float b = _body, t = _thick, l = _long, m = _mouth, full = MathF.Sqrt(_lamp);
+        float fat = _fed, b = _body, t = _thick, l = _long, m = _mouth, full = MathF.Sqrt(_lamp) * (1 + 0.04f * fat);
         Vector3 B(float x, float y, float z) => new(x * b, hip * l + (y - hip) * b, z * b);
         Rib R(float x, float y, float z, float w, float h) => new(B(x, y, z), w * b, h * b);
 
@@ -67,8 +67,8 @@ internal sealed partial class BugMaker
         Hull("breast", Slot.Skin, "Body", [R(0, 0.73f, -0.05f, 0.58f, 0.38f), R(0, 0.70f, 0.45f, 0.65f, 0.43f), R(0, 0.80f, 0.94f, 0.42f, 0.30f)], X, 10, 1, [200, 84, 28, 0],
             Charred("breast", B(0, 0.8f, -0.1f), B(0, 0.85f, 1.0f), X, 0.55f * b) with { Tender = p => Geo.Smooth(0.60f, 0.35f, MathF.Abs(p.X) / b) * 0.9f, Heat = p => 0.38f }, 0.8f, split: true, more: k => { foreach (var h in hips) foreach (var (_, s) in Sides) k.Ball(Geo.Mirror(h, s), 0.15f * t, 0.08f); });
         float Up(Vector3 p) => (p.Y - hip * l) / b + hip;
-        var belly = Hull("belly", Slot.Skin, "Belly", [R(0, 0.80f, 0.10f, 0.58f * full, 0.38f * full), R(0, 0.74f, -0.30f, 0.84f * full, 0.51f * full), R(0, 0.74f, -0.76f, 0.80f * full, 0.49f * full), R(0, 0.82f, -1.08f, 0.44f * full, 0.32f * full)], X, 14, 1, [380, 160, 60, 0],
-            Charred("belly", B(0, 0.84f, 0.15f), B(0, 0.84f, -1.25f), X, 0.84f * b) with { Grain = 0.24f, Tender = p => Geo.Smooth(0.86f, 0.62f, Up(p)) * 0.85f, Heat = p => Geo.Lerp(0.46f, 0.84f, Geo.Smooth(0.80f, 1.05f, Up(p))) }, 1.0f, split: true);
+        var belly = Hull("belly", Slot.Skin, "Belly", [R(0, 0.80f, 0.10f, 0.58f * full, 0.38f * full), R(0, 0.74f + 0.10f * fat, -0.30f, 0.84f * full, 0.51f * full), R(0, 0.74f + 0.10f * fat, -0.76f, 0.80f * full, 0.49f * full), R(0, 0.82f + 0.04f * fat, -1.08f, 0.44f * full, 0.32f * full)], X, 14, 1, [380, 160, 60, 0],
+            Stretched("belly", Charred("belly", B(0, 0.84f, 0.15f), B(0, 0.84f, -1.25f), X, 0.84f * b) with { Grain = 0.24f, Tender = p => Geo.Smooth(0.86f, 0.62f, Up(p)) * 0.85f, Heat = p => Geo.Lerp(0.46f, 0.84f, Geo.Smooth(0.80f, 1.05f, Up(p))) }, B(0, 1.0f, 0.15f), B(0, 1.0f, -1.25f), 0.55f * b, p => Geo.Smooth(0.95f, 1.12f, Up(p)) * 0.8f), 1.0f, split: true);
 
         // ---------------- a back of thick plates with gaps between them
         var shield = Hull("shield", Slot.Chitin, "Body", [R(0, 1.12f, 0.08f, 0.74f, 0.140f), R(0, 1.15f, 0.36f, 0.84f, 0.210f), R(0, 1.10f, 0.72f, 0.70f, 0.190f), R(0, 1.03f, 1.02f, 0.42f, 0.120f)], X, 14, 1, [340, 140, 46, 0],
@@ -87,8 +87,9 @@ internal sealed partial class BugMaker
             _bones.Add("Shell" + mark, "Abdomen", B(s * 0.16f, 1.20f, 0.06f), B(s * 0.24f, 1.10f, -1.20f));
             for (int i = 0; i < 3; i++)
             {
-                float z = 0.02f - i * 0.425f, w = new[] { 0.430f, 0.445f, 0.370f }[i], x = w + 0.012f, y = new[] { 1.175f, 1.180f, 1.075f }[i], down = new[] { -0.01f, -0.045f, -0.19f }[i];
-                var tilt = Geo.Unit(new(1, -0.50f * s, 0));
+                // Pushed to the sides, up, and away from each other.
+                float z = 0.02f - i * (0.425f + 0.055f * fat) - 0.05f * fat, w = new[] { 0.430f, 0.445f, 0.370f }[i], x = w + 0.012f + 0.15f * fat, y = new[] { 1.175f, 1.180f, 1.075f }[i] + 0.10f * fat, down = new[] { -0.01f, -0.045f, -0.19f }[i];
+                var tilt = Geo.Unit(new(1, -(0.50f + 0.18f * fat) * s, 0));
                 Rib C(float dx, float dy, float dz, float ww, float h) => R(s * (x + dx), y + dy, z + dz, ww, h);
                 plates[mark + i] = Hull($"plate {i + 1} {mark}", Slot.Chitin, "Shell" + mark, [C(0, 0, -0.02f, w * 0.92f, 0.065f), C(0.01f, 0.040f + down * 0.35f, -0.19f, w, 0.105f), C(0, 0.035f + down, -0.365f, w * 0.90f, 0.060f)], tilt, 12, 1, [150, 62, 24, 0],
                     Charred($"plate {i + 1} {mark}", B(s * x, y, z + 0.02f), B(s * x, y + down, z - 0.40f), tilt, w * b) with { Heat = _ => 0.16f }, 1.15f, split: true).Skin;
@@ -127,6 +128,16 @@ internal sealed partial class BugMaker
             _top = MathF.Max(top.Y + 0.128f * b * MathF.Abs(Geo.Unit(lean).Z), B(0, 1.40f, 0).Y);
         }
 
+        if (_eaten)
+        {
+            Scrap("scrap 1", "Body", shield.Skin, B(0.10f, 1.05f, 0.66f), new(0.2f, 1, 0.2f), new(0.4f, 0, -1), 0.23f * b, 0.42f * b, 0.030f * b, 0);
+            Scrap("scrap 2", "Body", shield.Skin, B(-0.58f, 1.00f, 0.48f), new(-0.5f, 1, 0), new(-0.5f, 0, -1), 0.17f * b, 0.33f * b, 0.028f * b, 1);
+            Scrap("scrap 3", "ShellL", plates["L1"], B(0.62f, 1.15f, -0.66f), new(0.6f, 1, 0), new(0.3f, 0, -1), 0.15f * b, 0.27f * b, 0.026f * b, 2);
+            Silken("silk 1", "Body", shield.Skin, B(-0.40f, 1.05f, 0.74f), new(-0.4f, 1, 0.2f), B(0.55f, 1.05f, 0.30f), new(0.5f, 1, 0), -0.05f * b, 0.012f * b);
+            Silken("silk 2", "ShellR", plates["R0"], B(-0.80f, 1.10f, -0.22f), new(-1, 0.3f, 0), B(-1.18f, 0.55f, -0.26f), default, 0.02f * b, 0.014f * b);
+            Silken("silk 3", "ShellL", plates["L2"], B(0.70f, 1.05f, -1.12f), new(1, 0.2f, 0), B(0.98f, 0.50f, -1.20f), default, 0.02f * b, 0.012f * b);
+        }
+
         if (_armoured) ScorcherArmour(shield.Skin, plates, head.Skin, B);
 
         // ---------------- legs like short pillars, knees above the back
@@ -136,6 +147,7 @@ internal sealed partial class BugMaker
             for (int i = 0; i < 3; i++)
             {
                 var (row, kneeX, kneeZ, footX, footZ) = rows[i];
+                t = Leg(i);
                 Vector3 joint = Geo.Mirror(hips[i], s), out_ = Geo.Unit(new(s * footX, 0, footZ)), knee = joint + new Vector3(s * kneeX, 0.62f, kneeZ) * l, ankle = new Vector3(joint.X, 0, joint.Z) + new Vector3(s * footX, 0, footZ) * l + Y * 0.17f * f, toe = ankle with { Y = 0 } + out_ * 0.13f * f;
                 string leg = row + mark;
                 _bones.Add("Upper" + leg, "Body", joint, knee);
@@ -165,9 +177,9 @@ internal sealed partial class BugMaker
         Func<Vector3, float> gaps = p =>
         {
             float x = MathF.Abs(p.X) / b, z = p.Z / b, row = (0.02f - z) / 0.425f;
-            return z > 0.05f || Up(p) < 0.95f ? 0 : MathF.Max(Geo.Smooth(0.10f, 0.05f, x), Geo.Smooth(0.13f, 0.06f, MathF.Abs(row - MathF.Round(row))));
+            return z > 0.05f || Up(p) < 0.95f ? 0 : MathF.Max(Geo.Smooth(0.10f + 0.14f * fat, 0.05f + 0.12f * fat, x), Geo.Smooth(0.13f, 0.06f, MathF.Abs(row - MathF.Round(row))));
         };
-        Far("back", ["Body", "Abdomen"], [R(0, 0.98f, 1.06f, 0.40f, 0.17f), R(0, 0.98f, 0.40f, 0.86f, 0.42f), R(0, 0.90f, -0.40f, 0.88f, 0.44f), R(0, 0.86f, -1.22f, 0.42f, 0.28f), R(0, 0.84f, -1.34f, 0.10f, 0.07f)], X, 6, 46, FarBack(Charred("far back", B(0, 1, 1), B(0, 0.9f, -1.2f), X, 0.75f * b) with { Heat = _ => 0.12f, Fire = gaps }), bent: true);
+        Far("back", ["Body", "Abdomen"], [R(0, 0.98f, 1.06f, 0.40f, 0.17f), R(0, 0.98f, 0.40f, 0.86f, 0.42f), R(0, 0.90f + 0.08f * fat, -0.40f, 0.88f + 0.16f * fat, 0.44f + 0.10f * fat), R(0, 0.86f + 0.04f * fat, -1.22f, 0.42f + 0.12f * fat, 0.28f + 0.08f * fat), R(0, 0.84f, -1.34f, 0.10f, 0.07f)], X, 6, 46, FarBack(Charred("far back", B(0, 1, 1), B(0, 0.9f, -1.2f), X, 0.75f * b) with { Heat = _ => 0.12f, Fire = gaps }), bent: true);
         Far("belly", ["Belly"], [R(0, 0.74f, 0.08f, 0.46f, 0.30f), R(0, 0.68f, -0.50f, 0.74f, 0.46f), R(0, 0.76f, -1.12f, 0.30f, 0.24f)], X, 5, 18, Charred("far belly", B(0, 0.8f, 0.1f), B(0, 0.8f, -1.2f), X, 0.7f * b) with { Heat = _ => 0.6f }, bent: true);
         Far("head", ["Head", "Snout"], [R(0, 0.95f, 0.94f, 0.32f, 0.20f), R(0, 0.96f, 1.20f, 0.40f, 0.21f), S(0.9f, 0.18f, 0.17f)], X, 4, 12, Charred("far head", B(0, 0.95f, 0.9f), muzzle, X, 0.3f * b) with { Heat = _ => 0.05f, Fire = p => Geo.Smooth(muzzle.Z - 0.16f * b, muzzle.Z - 0.08f * b, p.Z) }, true);
         Far("muzzle", ["Snout"], [S(0.86f, 0.19f, 0.18f), S(1.0f, 0.20f, 0.19f), S(1.12f, 0.05f, 0.05f)], X, 4, 12, Charred("far muzzle", root, muzzle, X, 0.2f * b) with { Fire = _ => 1 }, true);

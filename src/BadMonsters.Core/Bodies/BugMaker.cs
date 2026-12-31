@@ -37,11 +37,14 @@ internal sealed partial class BugMaker
     private readonly Dictionary<string, string[]> _zones = [];
     private float _top;
     private readonly bool _armoured;
+    /// <summary>One of the fed kinds, however little it has eaten: the same pieces for every setting, or the texture would not fit.</summary>
+    private readonly bool _eaten;
 
     public BugMaker(Recipe recipe)
     {
         _recipe = recipe;
         if (recipe.Body == "hive") _fed = Math.Clamp(recipe["fed"] + (recipe.Take.EndsWith(Bodies.Hive.Fed) ? 1 : 0), 0, 4);
+        else if (recipe.Take.EndsWith(Bodies.Hive.Fed)) (_eaten, _fed) = (true, Math.Clamp(1 + recipe["fed"], 0, 4));
         _armoured = recipe.Take.EndsWith(Bug.Armoured);
         _seed = (uint)Rng.For(recipe.Seed, "skin").Next();
         // Many of them stand side by side, so a seed makes more of a difference than with the others. Seed 1 with nothing changed is the design itself.
@@ -49,12 +52,13 @@ internal sealed partial class BugMaker
         float Way(string key, float by, float vary) { float v = MathF.Pow(1 + by, recipe[key]); return recipe.Seed == 1 ? v : v * (1 + random.Signed() * vary); }
         (_thick, _body, _long) = (Way("bulk", 0.30f, 0.16f), Way("body", 0.16f, 0.09f), Way("limbs", 0.18f, 0.09f));
         (_mouth, _lamp, _eyes, _spikes) = (Way("mouth", 0.28f, 0.24f), Way("lamp", 0.28f, 0.20f), recipe.Body == "hive" ? 1 : Way("eyes", 0.35f, 0.20f), Way("spikes", 0.6f, 0.4f));
+        if (recipe.Body != "hive") _lamp *= 1 + (Bug.Kind(recipe.Take) == "slinger" ? 0.20f : 0.30f) * _fed;
         float dark = recipe["dark"], hue = recipe["hue"], vivid = recipe["vivid"], light = recipe["light"];
         var colour = Rng.For(recipe.Seed, "colour");
         if (recipe.Seed != 1) { dark += colour.Signed() * 0.40f; hue += colour.Signed() * 9; _wear = colour.Signed() * 0.25f; _mud = colour.Signed() * 0.3f; }
         (_dark, _hue) = (dark, hue);
         Vector3 Tint(Vector3 c) => AlienMaker.Tinted(c, hue, vivid, dark);
-        var own = Bug.Kind(recipe.Take) switch { "slinger" => Violet, "scorcher" => Ember, "brute" => Moor, "moth" => Dusk, _ => Hive };
+        var own = Bug.Kind(recipe.Take) switch { "slinger" => Violet, "scorcher" => Ember, "brute" => Moor, "moth" => Dusk, "czerw" => Dune, _ => Hive };
         _look = new(Tint(own.Shell), Tint(own.Plate), Tint(own.Joint), AlienMaker.Hue(own.Light, light), AlienMaker.Hue(own.Hot, light), Tint(own.Armour));
     }
 
@@ -69,6 +73,7 @@ internal sealed partial class BugMaker
             case "brute": Brute(); distances = [22, 55, 130, 600]; break;
             case "nest": Nest(); distances = [14, 35, 80, 400]; break;
             case "cocoon": Cocoon(); distances = [16, 38, 90, 400]; break;
+            case "czerw": Czerw(); distances = [14, 34, 85, 500]; break;
             case "moth": Moth(); distances = [16, 40, 95, 450]; break;
             default: Skitter(); distances = [12, 30, 75, 400]; break;
         }

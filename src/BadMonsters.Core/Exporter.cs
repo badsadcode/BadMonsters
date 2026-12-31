@@ -75,6 +75,7 @@ public static class Exporter
             if (c.Speed > 0) extras["heading"] = MathF.Round(c.Heading);
             if (c.Climb > 0) extras["climb"] = MathF.Round(c.Climb, 3);
             if (c.Turn != 0) extras["turn"] = MathF.Round(c.Turn, 2);
+            if (c.Digs) extras["digs"] = true;
             glb.Animation(c.FileName, [.. frames.Select((_, i) => c.Time(i))], turns.Select((t, b) => (nodes[b], t)), [(nodes[c.Mover], [.. frames.Select(f => rest + f.Shift)])],
                 swelling.Select(b => (nodes[b], frames.Select(f => new Vector3(f.Sizes?[b] ?? 1)).ToArray())), extras);
         }
