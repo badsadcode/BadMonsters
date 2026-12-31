@@ -21,7 +21,9 @@ internal sealed partial class BugMaker
     /// <param name="thigh">Half as thick as the thigh is where it is thickest.</param>
     /// <param name="cost">How many triangles it gets, 1 for as many as a skitter's leg.</param>
     /// <param name="thorns">How many thorns stand on the back of the shin.</param>
-    private void Stand(string leg, Vector3 joint, Vector3 knee, Vector3 ankle, Vector3 toe, float thigh, float shin, float cost = 1, int thorns = 2, float grain = 0.45f)
+    /// <param name="coat">Another finish than plain shell, for a piece between two points that is so thick.</param>
+    /// <param name="claw">Colour of the toe, if it is not that of a thorn.</param>
+    private void Stand(string leg, Vector3 joint, Vector3 knee, Vector3 ankle, Vector3 toe, float thigh, float shin, float cost = 1, int thorns = 2, float grain = 0.45f, Func<string, Vector3, Vector3, Vector3, float, IFinish>? coat = null, Vector3? claw = null)
     {
         float s = leg[^1] == 'L' ? 1 : -1;
         int[] Cost(params int[] b) => [.. b.Select(n => (int)(n * cost))];
@@ -31,17 +33,17 @@ internal sealed partial class BugMaker
         Vector3 across = Geo.Unit(Vector3.Cross(knee - joint, ankle - knee)), up = Geo.Unit(Vector3.Cross(across, knee - joint)), down = Geo.Unit(ankle - knee);
         if (up.Y < 0) up = -up;
         Hull("thigh " + leg, Slot.Chitin, "Upper" + leg, [new(joint, thigh * 0.82f, thigh * 0.90f), new(Vector3.Lerp(joint, knee, 0.45f) + up * thigh * 0.15f, thigh * 0.90f, thigh * 1.35f), new(Vector3.Lerp(joint, knee, 0.97f), thigh * 0.72f, thigh * 0.90f)], across, 6, 1, Cost(62, 26, 10, 0),
-            Plated("thigh " + leg, joint, knee, across, thigh).With(ridges: 2, size: grain, soft: new(0.13f, 0.07f)), 1.0f, stiff: true);
+            coat?.Invoke("thigh " + leg, joint, knee, across, thigh) ?? Plated("thigh " + leg, joint, knee, across, thigh).With(ridges: 2, size: grain, soft: new(0.13f, 0.07f)), 1.0f, stiff: true);
         Hull("shin " + leg, Slot.Chitin, "Lower" + leg, [new(knee, shin * 0.88f, shin), new(Vector3.Lerp(knee, ankle, 0.22f), shin, shin * 1.25f), new(ankle, shin * 0.46f, shin * 0.52f)], across, 6, 1, Cost(52, 24, 10, 0),
-            Plated("shin " + leg, knee, ankle, across, shin).With(ridges: 2, size: grain * 0.9f, soft: new(0.10f, 0.05f)), 0.95f, stiff: true);
-        Thorn("toe " + leg, Slot.Claws, "Foot" + leg, ankle - down * shin * 0.35f, Vector3.Lerp(ankle, toe, 0.55f) + (toe - ankle) with { Y = 0 } * 0.12f, toe, shin * 0.62f, 2, 4, Cost(14, 8, 4, 0), 0.9f);
+            coat?.Invoke("shin " + leg, knee, ankle, across, shin) ?? Plated("shin " + leg, knee, ankle, across, shin).With(ridges: 2, size: grain * 0.9f, soft: new(0.10f, 0.05f)), 0.95f, stiff: true);
+        Thorn("toe " + leg, Slot.Claws, "Foot" + leg, ankle - down * shin * 0.35f, Vector3.Lerp(ankle, toe, 0.55f) + (toe - ankle) with { Y = 0 } * 0.12f, toe, shin * 0.62f, 2, 4, Cost(14, 8, 4, 0), 0.9f, color: claw);
         var back = Geo.Across(new(s, 0.6f, 0), down);
         for (int k = 0; k < thorns; k++)
         {
             var at = Vector3.Lerp(knee, ankle, 0.28f + k * 0.22f);
             Thorn($"thorn {k + 1} {leg}", Slot.Horn, "Lower" + leg, at + back * shin * 0.6f, at + back * shin * 1.6f + down * shin * 0.4f, at + back * shin * (0.9f + 1.6f * _spikes) + down * shin * 1.7f, shin * 0.42f, 1, 4, [6, 0, 0, 0], 0.8f);
         }
-        Far("leg " + leg, ["Upper" + leg, "Lower" + leg], [new(joint, thigh * 1.25f, thigh * 1.35f), new(knee, thigh * 1.2f, thigh * 1.3f), new(toe, shin * 0.25f, shin * 0.25f)], across, 3, 8, Plated("far leg", joint, knee, across, thigh).With(size: 0.4f), bent: true);
+        Far("leg " + leg, ["Upper" + leg, "Lower" + leg], [new(joint, thigh * 1.25f, thigh * 1.35f), new(knee, thigh * 1.2f, thigh * 1.3f), new(toe, shin * 0.25f, shin * 0.25f)], across, 3, 8, coat?.Invoke("far leg", joint, toe, across, thigh) ?? Plated("far leg", joint, knee, across, thigh).With(size: 0.4f), bent: true);
         if (leg[0] == 'M') _landmarks["knee " + leg[^1]] = knee;
     }
 

@@ -13,7 +13,7 @@ public class MonsterTests
     public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "skitter_fed", "czerw", "slinger_fed", "scorcher_fed", "brute_fed", "moth_fed", "mite", "burrower", "weaver", "mirrorback", "choir", "leechray", "broodmother", "cocoon", "cocoon_fed", "nest", "nest_fed"];
     /// <summary>What stands where it grew.</summary>
     public static TheoryData<string> Rooted => ["cocoon", "cocoon_fed", "nest", "nest_fed"];
-    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "skitter_fed", "slinger_fed", "scorcher_fed", "brute_fed", "moth_fed", "mite", "burrower", "weaver", "mirrorback", "choir", "leechray", "broodmother"];
+    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "skitter_fed", "slinger_fed", "scorcher_fed", "brute_fed", "moth_fed", "mite", "burrower", "weaver", "mirrorback", "choir", "leechray", "broodmother", "wirewasp"];
     private static Recipe Of(string take) => Recipe.For(Body.All.Single(b => b.Takes.Any(t => t.Id == take)).Id, take);
     private static readonly Dictionary<string, Monster> Known = [];
     private static Monster Usual(string take)
@@ -180,7 +180,7 @@ public class MonsterTests
         Assert.True(Fitting.Compare(usual, other).Stretched < 1.5f);
     }
 
-    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("mauler_biomech"), InlineData("mauler_war"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored"), InlineData("scorcher"), InlineData("scorcher_armored"), InlineData("brute"), InlineData("brute_armored"), InlineData("moth"), InlineData("moth_armored"), InlineData("moth_bat"), InlineData("skitter_fed"), InlineData("slinger_fed"), InlineData("scorcher_fed"), InlineData("brute_fed"), InlineData("moth_fed"), InlineData("mite"), InlineData("burrower"), InlineData("weaver"), InlineData("mirrorback"), InlineData("choir"), InlineData("leechray"), InlineData("broodmother"), InlineData("czerw"), InlineData("cocoon"), InlineData("nest"), InlineData("nest_fed")]
+    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("mauler_biomech"), InlineData("mauler_war"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored"), InlineData("scorcher"), InlineData("scorcher_armored"), InlineData("brute"), InlineData("brute_armored"), InlineData("moth"), InlineData("moth_armored"), InlineData("moth_bat"), InlineData("skitter_fed"), InlineData("slinger_fed"), InlineData("scorcher_fed"), InlineData("brute_fed"), InlineData("moth_fed"), InlineData("mite"), InlineData("burrower"), InlineData("weaver"), InlineData("mirrorback"), InlineData("choir"), InlineData("leechray"), InlineData("broodmother"), InlineData("wirewasp"), InlineData("czerw"), InlineData("cocoon"), InlineData("nest"), InlineData("nest_fed")]
     public void Aliens_keep_the_places_in_the_texture_too(string take)
     {
         var usual = Usual(take);
@@ -391,5 +391,36 @@ public class MonsterTests
         Assert.NotNull(root["meshes"]![0]!["primitives"]![1]!["attributes"]!["TEXCOORD_1"]);
         Assert.Null(root["extensionsRequired"]);
         Assert.DoesNotContain("Fur", Json(Of("mauler"))["materials"]!.AsArray().Select(m => (string)m!["name"]!));
+    }
+
+    [Fact]
+    public void Glass_wings_are_a_material_of_their_own_in_the_file()
+    {
+        static JsonNode Json(byte[] glb) => JsonNode.Parse(Encoding.UTF8.GetString(glb, 20, BinaryPrimitives.ReadInt32LittleEndian(glb.AsSpan(12))))!;
+        var wasp = Usual("wirewasp").Painted(64);
+        foreach (bool separate in new[] { false, true })
+        {
+            var root = Json(Exporter.ToGlb(wasp, separate));
+            Assert.Equal("Wings", (string)root["materials"]!.AsArray().Single(m => m!["alphaMode"] is not null)!["name"]!);
+            Assert.All(root["meshes"]!.AsArray(), m => Assert.True(m!["primitives"]!.AsArray().Count > 1));
+            Assert.Null(root["extensionsRequired"]);
+        }
+        // They come last at every level, some of them can be seen through, and nothing else can.
+        Assert.All(wasp.Levels, l => Assert.InRange(l.Solid, 3, l.Indices.Length - 3));
+        var clear = wasp.Textures!.Color.Pixels.Where((_, i) => i % 4 == 3).Count(a => a < 200);
+        Assert.InRange(clear, 64 * 64 / 50, 64 * 64 / 2);
+        Assert.Single(Json(Exporter.ToGlb(Usual("moth"), false))["materials"]!.AsArray());
+    }
+
+    [Fact]
+    public void The_wasp_takes_off_and_comes_down_again()
+    {
+        var m = Usual("wirewasp");
+        float High(string clip, bool end) { var c = m.Clip(clip); return c.Frames[end ? ^1 : 0].Shift.Y; }
+        float air = High("hover", false);
+        Assert.InRange(air, 0.7f, 0.9f);
+        Assert.InRange(High("takeoff", false), -0.02f, 0.02f); Assert.InRange(High("takeoff", true), air - 0.1f, air + 0.1f);
+        Assert.InRange(High("touchdown", false), air - 0.1f, air + 0.1f); Assert.InRange(High("touchdown", true), -0.02f, 0.02f);
+        Assert.InRange(High("flydeath", true), -0.45f, -0.05f);
     }
 }

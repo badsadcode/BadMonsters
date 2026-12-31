@@ -48,24 +48,24 @@ internal static class Shaders
     /// <summary>A plain glTF material, so that the picture promises nothing a game engine does not keep.</summary>
     public const string Fragment = Common + """
 
-        uniform sampler2D uColor; uniform sampler2D uNormal; uniform sampler2D uSurface; uniform sampler2D uGlow; uniform int uGlows; uniform float uDay; uniform int uMode; uniform vec3 uTint; uniform int uFur; in vec3 vColor;
+        uniform sampler2D uColor; uniform sampler2D uNormal; uniform sampler2D uSurface; uniform sampler2D uGlow; uniform int uGlows; uniform float uDay; uniform int uMode; uniform vec3 uTint; uniform int uFur; uniform int uClear; in vec3 vColor;
         float ggx(float nh, float a) { float a2 = a * a, q = nh * nh * (a2 - 1.0) + 1.0; return a2 / (3.1416 * q * q); }
         void main() {
             if (uMode == 1) { oColor = vec4(uTint, 1.0); return; }
             vec3 n = normalize(vNormal), smoothN = n, base = uTint, view = normalize(uEye - vWorld);
-            float rough = 0.75, open = 1.0, metal = 0.0;
+            float rough = 0.75, open = 1.0, metal = 0.0, alpha = 1.0;
             if (uMode == 0 || uMode == 4) {
                 vec3 s = texture(uSurface, vUv).rgb; rough = s.g; open = s.r; metal = s.b;
                 vec3 t = normalize(vTangent.xyz), b = cross(n, t) * vTangent.w, bump = texture(uNormal, vUv).xyz * 2.0 - 1.0;
                 n = normalize(t * bump.x + b * bump.y + n * bump.z);
                 if (uMode == 0) base = texture(uColor, vUv).rgb;
             }
+            if (uClear == 1) alpha = texture(uColor, vUv).a;
             if (uMode == 3) {
                 vec2 c = floor(vUv * 64.0); float k = mod(c.x + c.y, 2.0);
                 vec2 big = floor(vUv * 8.0);
                 base = mix(vec3(0.75), 0.25 + 0.6 * fract(vec3(big.x * 0.37 + big.y * 0.11, big.y * 0.29 + big.x * 0.53, big.x * 0.71 + big.y * 0.43)), k);
             }
-            float alpha = 1.0;
             if (uFur > 0) {
                 vec4 hair = texture(uColor, vUv);
                 alpha = clamp((hair.a - 0.4) / max(fwidth(hair.a), 0.001) + 0.5, 0.0, 1.0);

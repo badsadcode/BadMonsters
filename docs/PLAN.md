@@ -119,6 +119,12 @@ A hive of insects that carry lamps. At 60 m you see the light first, so every ki
   - Known: the choir's lamp and the eggs of a dead broodmother go on glowing, because glow is painted. The weaver's and the choir's legs are thin enough to flicker far away.
 - The fed bugs (`BugMaker.Fed.cs`): one layer over the same five makers, so there is one body to look after. `_fed` is 0 for a plain bug and everything it adds is nothing then. The brute's front legs are only a fifth thicker, or its feet go under the ground when it dies.
 
+### From Tom's sheet of creature concepts
+
+- The wirewasp (`BugMaker.Wirewasp.cs`, `AlienMoves.Wirewasp.cs`, finishes in `Vespid.cs`): 2810 / 1170 / 460 / 180 triangles. Done, not tried in the game. New for others: `Slot.Wings` with `Texel.Clear` (see-through parts, a second blended primitive, `Level.Solid` says where it begins), and one monster with two sets of movements. The root bone never turns, so its angles carry signals: `Held` stops the wings, `Landed` puts the feet down.
+- Known: from far away its legs are thin enough to flicker, like the weaver's.
+- Still to come, when Tom says so: Shade Herd, Ironback, Hollow Stalker, Fungal Siren, and Brine Maw, which should move in water and on land.
+
 ## 4. Czerw
 
 The giant sand worm: no legs, no neck, no left arm. The design survived it. Our own animal, not Dune's: a blind plough for a skull, sandstone tiles, spades along its sides, and a mouth that is no hole at its end but a seam under its throat. Ten ribs close it like a zip and unfold like a hood.

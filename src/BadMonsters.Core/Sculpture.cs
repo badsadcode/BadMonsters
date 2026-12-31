@@ -2,8 +2,9 @@ using System.Numerics;
 
 namespace BadMonsters.Core;
 
-/// <summary>What a surface is made of. Each can become a material of its own on export.</summary>
-public enum Slot { Skin, Eyes, Teeth, Claws, Horn, Chitin, Hair, Steel }
+/// <summary>What a surface is made of. Each can become a material of its own on export. Wings are the only see-through ones, and always
+/// have their own material; they come last, so that everything behind them is drawn before.</summary>
+public enum Slot { Skin, Eyes, Teeth, Claws, Horn, Chitin, Hair, Steel, Wings }
 
 /// <summary>The look of one point of a surface. The colour is as in a picture file (sRGB).</summary>
 /// <param name="Glow">How much of its colour it sends out by itself, from 0 to 1.</param>
@@ -11,6 +12,8 @@ public readonly record struct Texel(Vector3 Color, float Rough, float Glow = 0)
 {
     /// <summary>1 on bare metal, 0 on everything that grew.</summary>
     public float Metal { get; init; }
+    /// <summary>How much one sees through it, from 0 to 1. Only a part in <see cref="Slot.Wings"/> is drawn that way.</summary>
+    public float Clear { get; init; }
 }
 
 /// <summary>Fine shape and colour, which only exist in the textures.</summary>
@@ -63,6 +66,8 @@ public sealed class Sculpture
     public required Dictionary<string, Vector3> Landmarks { get; init; }
     /// <summary>Whether anything on it sends out light. If not, it needs no texture for that.</summary>
     public bool Glows { get; init; }
+    /// <summary>Whether any of it is see-through.</summary>
+    public bool Clear => Parts.Any(p => p.Slot == Slot.Wings);
     /// <summary>For something that never stands: how high the middle of its body is, in metres of the sculpture.</summary>
     public float? Middle { get; init; }
     /// <summary>The body as it was sculpted, if the sizes of its parts were changed afterwards.</summary>

@@ -10,7 +10,7 @@ namespace BadMonsters.Core.Bodies;
 internal sealed partial class AlienMoves
 {
     /// <summary>How long their middle legs are, stretched, in metres of their sculptures.</summary>
-    private static readonly Dictionary<string, float> KinLeg = new() { ["mite"] = 0.683f, ["burrower"] = 1.099f, ["weaver"] = 1.800f, ["mirrorback"] = 1.404f, ["choir"] = 1.618f, ["broodmother"] = 4.050f };
+    private static readonly Dictionary<string, float> KinLeg = new() { ["mite"] = 0.683f, ["burrower"] = 1.099f, ["weaver"] = 1.800f, ["mirrorback"] = 1.404f, ["choir"] = 1.618f, ["broodmother"] = 4.050f, ["wirewasp"] = 1.145f };
 
     /// <summary>How one kind goes about.</summary>
     /// <param name="Unit">How high its hips are, in metres of the sculpture.</param>

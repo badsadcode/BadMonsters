@@ -21,7 +21,8 @@ internal sealed class Glb
     }
 
     /// <summary>A material, plain grey-brown if there are no textures.</summary>
-    public int Material(string name, (int Color, int Normal, int Surface, int? Glow)? textures)
+    /// <param name="clear">See-through as far as the alpha of its colours says.</param>
+    public int Material(string name, (int Color, int Normal, int Surface, int? Glow)? textures, bool clear = false)
     {
         static JsonObject At(int i) => new() { ["index"] = i };
         var material = new JsonObject { ["name"] = name };
@@ -33,6 +34,7 @@ internal sealed class Glb
             if (t.Glow is { } glow) (material["emissiveTexture"], material["emissiveFactor"]) = (At(glow), new JsonArray(1, 1, 1));
         }
         else material["pbrMetallicRoughness"] = new JsonObject { ["baseColorFactor"] = new JsonArray(0.4, 0.36, 0.32, 1), ["metallicFactor"] = 0, ["roughnessFactor"] = 0.8 };
+        if (clear) material["alphaMode"] = "BLEND";
         _materials.Add(material);
         return _materials.Count - 1;
     }

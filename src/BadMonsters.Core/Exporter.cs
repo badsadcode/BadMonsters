@@ -7,7 +7,7 @@ namespace BadMonsters.Core;
 public static class Exporter
 {
     /// <summary>The model, its recipe, its textures as pictures, and the empty layout to paint on.</summary>
-    /// <param name="separate">A material of its own for each slot. The usual is one for all, which costs one draw call.</param>
+    /// <param name="separate">A material of its own for each slot. The usual is one for all, which costs one draw call, and another for see-through wings if it has any.</param>
     public static IReadOnlyList<string> Write(Monster monster, string folder, bool separate)
     {
         Directory.CreateDirectory(folder);
@@ -18,7 +18,7 @@ public static class Exporter
         Save(name + ".monster.json", System.Text.Encoding.UTF8.GetBytes(monster.Recipe.ToJson()));
         if (monster.Textures is { } t)
         {
-            Save(name + "_color.png", t.Color.ToPng());
+            Save(name + "_color.png", t.Color.ToPng(monster.Sculpture.Clear));
             Save(name + "_normal.png", t.Normal.ToPng());
             Save(name + "_surface.png", t.Surface.ToPng());
             if (t.Glow is { } glow) Save(name + "_glow.png", glow.ToPng());
@@ -31,10 +31,10 @@ public static class Exporter
     {
         var glb = new Glb();
         string name = monster.Recipe.FileName;
-        (int, int, int, int?)? textures = monster.Textures is { } t ? (glb.Texture("color", t.Color.ToPng()), glb.Texture("normal", t.Normal.ToPng()), glb.Texture("surface", t.Surface.ToPng()), t.Glow is { } glow ? glb.Texture("glow", glow.ToPng()) : null) : null;
+        (int, int, int, int?)? textures = monster.Textures is { } t ? (glb.Texture("color", t.Color.ToPng(monster.Sculpture.Clear)), glb.Texture("normal", t.Normal.ToPng()), glb.Texture("surface", t.Surface.ToPng()), t.Glow is { } glow ? glb.Texture("glow", glow.ToPng()) : null) : null;
         var slots = monster.Levels.SelectMany(l => l.Runs.Select(r => r.Slot)).Distinct().Order().ToArray();
-        var materials = separate ? slots.ToDictionary(s => s, s => glb.Material(s.ToString(), textures)) : [];
-        int all = separate ? 0 : glb.Material("Monster", textures);
+        var materials = separate ? slots.ToDictionary(s => s, s => glb.Material(s.ToString(), textures, s == Slot.Wings)) : [];
+        int all = separate ? 0 : glb.Material("Monster", textures), wings = !separate && monster.Sculpture.Clear ? glb.Material("Wings", textures, true) : 0;
 
         int fur = monster.Fur.Count > 0 ? glb.Fur(glb.Texture("fur", Fur.Picture.ToPng(true)), Fur.Wind(monster.Recipe)) : 0;
 
@@ -54,7 +54,7 @@ public static class Exporter
         for (int l = 0; l < monster.Levels.Count; l++)
         {
             var level = monster.Levels[l];
-            var primitives = separate ? level.Runs.Select(r => (level.Indices[r.First..(r.First + r.Count)], materials[r.Slot])) : [(level.Indices, all)];
+            var primitives = separate ? level.Runs.Select(r => (level.Indices[r.First..(r.First + r.Count)], materials[r.Slot])) : level.Solid < level.Indices.Length ? [(level.Indices[..level.Solid], all), (level.Indices[level.Solid..], wings)] : [(level.Indices, all)];
             glb.Node($"LOD{l}", root, mesh: glb.Mesh($"{name}_LOD{l}", level.Vertices, primitives, l < monster.Fur.Count ? (monster.Fur[l], fur) : null), skin: skin, extras: new JsonObject { ["maxDistance"] = MathF.Round(level.Until, 1) });
         }
         // Bones that change their size in any clip have it written in all, so none stays small when a game breaks one off.

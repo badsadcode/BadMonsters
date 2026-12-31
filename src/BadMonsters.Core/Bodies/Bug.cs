@@ -36,6 +36,7 @@ public sealed class Bug : Body
         new("choir", "Choir", "A stalk on thin legs with a ring of hollow horns around one large lamp. It drives the others on, and when its light goes out, they falter.", 2.5f),
         new("leechray", "Leech Ray", "A slow, flat flyer, 5 m from tip to tip, dark above and with rows of small lamps below. It carries skitters and drops them. It flies 2.2 m above the ground; its height is that of the ray itself.", 0.95f),
         new("broodmother", "Broodmother", "A brute that never stopped growing, 9 m long. Eggs glow in the belly that she drags behind her, and six small arms sort the cocoons on her back.", 3.95f),
+        new("wirewasp", "Wirewasp", "Not one of the hive: a black and golden wasp that nests in wrecks. It walks on six needles and flies on wings like amber glass, stings from under its own body, and never comes alone.", 0.9f),
     ];
     public override IReadOnlyList<Slider> Sliders { get; } =
     [
@@ -44,7 +45,7 @@ public sealed class Bug : Body
         new("body", "Body", "Body", -1, 1, 0, "Size of the trunk"),
         new("limbs", "Leg length", "Body", -1, 1, 0),
         new("mouth", "Jaws", "Body", -1, 1, 0, "Shears, fangs, muzzle or shovel"),
-        new("lamp", "Light", "Body", -1, 1, 0, "Its lanterns, its glob of acid, or its belly full of fire"),
+        new("lamp", "Light", "Body", -1, 1, 0, "Its lanterns, its glob of acid, its belly full of fire, or the venom in its hind body"),
         new("eyes", "Eyes", "Body", -1, 1, 0),
         new("spikes", "Spikes", "Body", -1, 1, 0, "Thorns on its legs, feelers, chimneys"),
         new("worn", "Worn", "Skin", 0, 1, 0.55f, "Chalky ridges, scratches and chips", false),

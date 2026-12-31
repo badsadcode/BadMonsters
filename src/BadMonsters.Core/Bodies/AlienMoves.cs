@@ -72,6 +72,8 @@ internal sealed partial class AlienMoves
                 [new("belly", Row("Belly", 4), 1.6f, 0.3f, 8, 0.6f, 1.2f, Low: true), .. new[] { "", "L", "R" }.Select(s => new AlienRig.Chain("lantern" + s, ["Lamp" + s], 3.0f, 0.2f, 14, 0.9f, 0.35f))], [("Shears", ["ShearL", "ShearR"])], [.. Row("Belly", 4)]),
             "leechray" => new(body, skin, "Body", [],
                 [.. sides.Select(s => new AlienRig.Chain("wing" + s, Row("Wing", 3, s), 6f, 0.10f, 20, 0.6f, 1)), .. sides.SelectMany(s => new[] { "F", "M", "B" }.Select(r => new AlienRig.Chain("leg" + r + s, ["Upper" + r + s, "Lower" + r + s], 3.4f, 0.3f, 16, 0.8f, 0.5f))), new("tail", Row("Tail", 4), 2.2f, 0.5f, 14, 0.8f, 0.5f)], [("Shears", ["ShearL", "ShearR"])]),
+            "wirewasp" => new(body, skin, "Body", [.. Six.Select(l => ("leg" + l, new[] { "Upper" + l, "Lower" + l, "Foot" + l }))],
+                [new("back", Row("Back", 5), 8.0f, 0.12f, 20, 0.95f, 1.05f), .. sides.Select(s => new AlienRig.Chain("feeler" + s, Row("Feeler", 3, s), 6f, 0.3f, 22, 0.9f, 0.6f))], [("Shears", ["ShearL", "ShearR"])]),
             "nest" => new(body, skin, "Body", [], [], [], ["Body", .. Row("Mouth", BugMaker.Gates.Length), .. Row("Light", BugMaker.Towers.Length)]),
             "cocoon" => new(body, skin, "Body", [], [], [], ["Body", .. Row("Pod", 3), "Tip", "KneeL", "KneeR", "ElbowL", "ElbowR", "Palm", "Face", .. Row("Sac", 5)]),
             "drifter" => new(body, skin, "Body", [],
@@ -114,7 +116,7 @@ internal sealed partial class AlienMoves
         return Vector3.Distance(bones[upper].Joint, bones[lower].Joint) + Vector3.Distance(bones[lower].Joint, bones[foot].Joint);
     }
 
-    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => _machine ? MachineMoves() : MaulerMoves(), "skitter" => SkitterMoves(), "slinger" => SlingerMoves(), "scorcher" => ScorcherMoves(), "brute" => BruteBugMoves(), "moth" => MothMoves(), "mite" => MiteMoves(), "burrower" => BurrowerMoves(), "weaver" => WeaverMoves(), "mirrorback" => MirrorbackMoves(), "choir" => ChoirMoves(), "leechray" => LeechRayMoves(), "broodmother" => BroodmotherMoves(), "drifter" => DrifterMoves(), "nest" => NestMoves(), "cocoon" => CocoonMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
+    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => _machine ? MachineMoves() : MaulerMoves(), "skitter" => SkitterMoves(), "slinger" => SlingerMoves(), "scorcher" => ScorcherMoves(), "brute" => BruteBugMoves(), "moth" => MothMoves(), "mite" => MiteMoves(), "burrower" => BurrowerMoves(), "weaver" => WeaverMoves(), "mirrorback" => MirrorbackMoves(), "choir" => ChoirMoves(), "leechray" => LeechRayMoves(), "broodmother" => BroodmotherMoves(), "wirewasp" => WirewaspMoves(), "drifter" => DrifterMoves(), "nest" => NestMoves(), "cocoon" => CocoonMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
 
     // ---------------------------------------------------------------- from stances to clips
 

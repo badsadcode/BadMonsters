@@ -8,6 +8,8 @@ namespace BadMonsters.Core;
 public sealed record Level(Vertex[] Vertices, int[] Indices, IReadOnlyList<(Slot Slot, int First, int Count)> Runs, float Until)
 {
     public int Triangles => Indices.Length / 3;
+    /// <summary>Where the see-through triangles begin. They are always the last ones.</summary>
+    public int Solid => Runs.Count > 0 && Runs[^1].Slot == Slot.Wings ? Runs[^1].First : Indices.Length;
 }
 
 /// <summary>A finished monster. Making one again from the same recipe gives the same bytes.</summary>

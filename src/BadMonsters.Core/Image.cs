@@ -13,11 +13,12 @@ public sealed class Image(int width, int height)
     public int Height { get; } = height;
     public byte[] Pixels { get; } = new byte[width * height * 4];
 
-    public void Set(int x, int y, Vector3 color)
+    /// <param name="clear">How much one sees through it, from 0 to 1.</param>
+    public void Set(int x, int y, Vector3 color, float clear = 0)
     {
         int i = (y * Width + x) * 4;
         for (int c = 0; c < 3; c++) Pixels[i + c] = (byte)Math.Clamp(color[c] * 255 + 0.5f, 0, 255);
-        Pixels[i + 3] = 255;
+        Pixels[i + 3] = (byte)Math.Clamp((1 - clear) * 255 + 0.5f, 0, 255);
     }
 
     /// <summary>Copies rows of another picture that is just as wide.</summary>

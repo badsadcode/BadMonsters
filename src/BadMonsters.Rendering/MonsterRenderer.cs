@@ -68,19 +68,19 @@ public sealed unsafe class MonsterRenderer : IDisposable
     public FrameStats Render(View v)
     {
         // Everything a frame needs is uploaded first, because that changes the bindings.
-        var draws = new List<(Gpu Mesh, Matrix4x4 Model, Pictures? Pictures, Matrix4x4[]? Bones, Thing? Fur)>();
+        var draws = new List<(Gpu Mesh, Matrix4x4 Model, Pictures? Pictures, Matrix4x4[]? Bones, Thing? Fur, int Solid)>();
         Vector3 min = new(float.MaxValue), max = new(float.MinValue);
         int triangles = 0;
         foreach (var thing in _scene)
         {
             (min, max) = (Vector3.Min(min, thing.Min), Vector3.Max(max, thing.Max));
             if (!_meshes.TryGetValue(thing.Level, out var mesh)) _meshes[thing.Level] = mesh = Create(thing.Level.Vertices, thing.Level.Indices);
-            draws.Add((mesh, thing.Place, thing.Textures is { } t ? Load(t) : null, thing.Bones, null));
+            draws.Add((mesh, thing.Place, thing.Textures is { } t ? Load(t) : null, thing.Bones, null, thing.Level.Solid));
             triangles += mesh.Count / 3;
             if (thing.Fur is not { Indices.Length: > 0 } fur || v.Mode == ViewMode.Checker) continue;
             if (_hair == 0) _hair = Texture(Fur.Picture, true);
             if (!_meshes.TryGetValue(fur, out var hair)) _meshes[fur] = hair = Create(fur.Vertices, fur.Indices);
-            draws.Add((hair, thing.Place, thing.Textures is null ? null : draws[^1].Pictures, thing.Bones, thing));
+            draws.Add((hair, thing.Place, thing.Textures is null ? null : draws[^1].Pictures, thing.Bones, thing, hair.Count));
             triangles += hair.Count / 3;
         }
         if (_scene.Count == 0) (min, max) = (default, default);
@@ -99,7 +99,8 @@ public sealed unsafe class MonsterRenderer : IDisposable
         _gl.Enable(EnableCap.PolygonOffsetFill);
         _gl.PolygonOffset(1.5f, 3);
         Bind(0, _hair); Set(_depth, "uColor", 0);
-        foreach (var (mesh, model, _, bones, fur) in draws) { Set(_depth, "uFur", fur is null ? 0 : 1); Swing(_depth, fur); Set(_depth, "uModel", model); Pose(_depth, bones); Draw(mesh.Vao, PrimitiveType.Triangles, mesh.Count); }
+        // What one sees through casts no shadow.
+        foreach (var (mesh, model, _, bones, fur, solid) in draws) { Set(_depth, "uFur", fur is null ? 0 : 1); Swing(_depth, fur); Set(_depth, "uModel", model); Pose(_depth, bones); Draw(mesh.Vao, PrimitiveType.Triangles, solid); }
         _gl.Disable(EnableCap.PolygonOffsetFill);
         _gl.Enable(EnableCap.CullFace);
 
@@ -120,8 +121,16 @@ public sealed unsafe class MonsterRenderer : IDisposable
         }
         Use(_things);
         Set(_things, "uColor", 0); Set(_things, "uNormal", 1); Set(_things, "uSurface", 2); Set(_things, "uGlow", 3);
-        foreach (var (mesh, model, pictures, bones, fur) in draws)
+        foreach (var draw in draws) Show(draw, false);
+        // See-through things go over everything else.
+        foreach (var draw in draws) if (draw.Solid < draw.Mesh.Count && v.Mode != ViewMode.Wireframe) Show(draw, true);
+
+        void Show((Gpu Mesh, Matrix4x4 Model, Pictures? Pictures, Matrix4x4[]? Bones, Thing? Fur, int Solid) draw, bool last)
         {
+            var (mesh, model, pictures, bones, fur, solid) = draw;
+            bool clear = last && pictures is not null && v.Mode == ViewMode.Textured;
+            Set(_things, "uClear", clear ? 1 : 0);
+            if (clear) { _gl.Enable(EnableCap.Blend); _gl.BlendFuncSeparate(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha, BlendingFactor.One, BlendingFactor.OneMinusSrcAlpha); _gl.DepthMask(false); }
             if (pictures is not null) { Bind(0, pictures.Color); Bind(1, pictures.Normal); Bind(2, pictures.Surface); if (pictures.Glow != 0) Bind(3, pictures.Glow); }
             // Cut out as softly as the smoothing of the edges allows.
             if (fur is not null) { Bind(0, _hair); _gl.Disable(EnableCap.CullFace); _gl.Enable(EnableCap.SampleAlphaToCoverage); }
@@ -133,7 +142,8 @@ public sealed unsafe class MonsterRenderer : IDisposable
             Set(_things, "uModel", model);
             Pose(_things, bones);
             Swing(_things, fur);
-            if (v.Mode == ViewMode.Wireframe) Draw(mesh.Lines, PrimitiveType.Lines, mesh.Count * 2); else Draw(mesh.Vao, PrimitiveType.Triangles, mesh.Count);
+            if (v.Mode == ViewMode.Wireframe) Draw(mesh.Lines, PrimitiveType.Lines, mesh.Count * 2); else if (last) Draw(mesh.Vao, PrimitiveType.Triangles, mesh.Count - solid, solid); else Draw(mesh.Vao, PrimitiveType.Triangles, solid);
+            if (clear) { _gl.Disable(EnableCap.Blend); _gl.DepthMask(true); }
             if (fur is not null) { _gl.Enable(EnableCap.CullFace); _gl.Disable(EnableCap.SampleAlphaToCoverage); }
         }
 
@@ -157,7 +167,7 @@ public sealed unsafe class MonsterRenderer : IDisposable
 
     // ---------------------------------------------------------------- the API underneath
 
-    private void Draw(uint vao, PrimitiveType kind, int count) { _gl.BindVertexArray(vao); _gl.DrawElements(kind, (uint)count, DrawElementsType.UnsignedInt, null); }
+    private void Draw(uint vao, PrimitiveType kind, int count, int from = 0) { _gl.BindVertexArray(vao); _gl.DrawElements(kind, (uint)count, DrawElementsType.UnsignedInt, (void*)(from * sizeof(int))); }
 
     // Avalonia shares its context, so nothing about the state can be taken for granted.
     private void Reset()

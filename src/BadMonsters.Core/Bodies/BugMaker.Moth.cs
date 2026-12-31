@@ -166,7 +166,7 @@ internal sealed partial class BugMaker
     /// <param name="eye">Where its eye sits: how far out, and at which of those steps.</param>
     private void Wing(string name, string mark, float s, Vector3 root, float from, float to, float[] reach, float rise, float droop, float eye, float step, float size)
     {
-        const int ribs = 17, rows = 5;
+        const int ribs = 17;
         float b = _body, wide = b * MathF.Sqrt(_long);
         var random = Rng.For(_recipe.Seed, "edge " + name + mark);
         float[] turns = new float[ribs], far = new float[ribs];
@@ -193,23 +193,31 @@ internal sealed partial class BugMaker
         var spot = On(middle, fan.Edge(middle) * eye);
         _landmarks[$"{name.ToLowerInvariant()}wing eye {mark}"] = spot;
         var finish = new Membrane { Wing = fan, Color = Tone(0xB85C33), Veins = Tone(0xF2B86B), Fluff = Tone(0x57293D), Light = _look.Light, Hot = _look.Hot, Eye = spot, Size = size * wide * MathF.Sqrt(_eyes), Glow = _recipe["glow"], Worn = _recipe["worn"], Dirt = _recipe["dirt"] * 0.5f, Seed = Own(name + mark) };
+        Sheets(name.ToLowerInvariant() + "wing " + mark, Slot.Chitin, fan, zoned, 0.07f * wide, [0, 0.20f, 0.42f, 0.62f, 0.82f, 1], [104, 48, 18, 8], [96, 44, 18, 6], finish);
+    }
+
+    /// <summary>The upper and the lower side of a wing, which meet at its edge.</summary>
+    /// <param name="start">How far from its root it begins, in metres.</param>
+    /// <param name="rows">Where its rows of points are, from 0 there to 1 at the edge.</param>
+    private void Sheets(string name, Slot slot, Fan fan, string zoned, float start, float[] rows, int[] above, int[] below, IFinish finish)
+    {
         foreach (int side in (int[])[1, -1])
         {
             var c = new Cage();
             int zone = c.Zone(zoned);
-            int chart = c.Chart($"{(side > 0 ? "" : "under ")}{name.ToLowerInvariant()}wing {mark}", side > 0 ? 0.62f : 0.46f);
+            int chart = c.Chart((side > 0 ? "" : "under ") + name, side > 0 ? 0.62f : 0.46f);
             int[]? last = null;
-            for (int j = 0; j <= rows; j++)
+            foreach (float part in rows)
             {
-                float part = new[] { 0, 0.20f, 0.42f, 0.62f, 0.82f, 1 }[j];
-                int[] row = [.. Enumerable.Range(0, ribs).Select(i => c.Add(fan.At(i, part, 0.07f * wide, side)))];
+                int[] row = [.. Enumerable.Range(0, fan.Turns.Length).Select(i => c.Add(fan.At(i, part, start, side)))];
                 if (last is not null) c.Join(last, row, _ => (chart, zone), closed: false);
                 last = row;
             }
             _parts.Add(new()
             {
-                Name = c.Charts[0].Name, Slot = Slot.Chitin, Skin = p => fan.Side(p, side), Solid = side > 0 ? fan.Distance : _ => float.MaxValue, Cage = c, Finish = finish,
-                Budget = side > 0 ? [104, 48, 18, 8] : [96, 44, 18, 6], Finer = 0, Rounds = 0, Relax = 0, SoftWeights = 2,
+                // What one sees through shades nothing.
+                Name = c.Charts[0].Name, Slot = slot, Skin = p => fan.Side(p, side), Solid = side > 0 && slot != Slot.Wings ? fan.Distance : _ => float.MaxValue, Cage = c, Finish = finish,
+                Budget = side > 0 ? above : below, Finer = 0, Rounds = 0, Relax = 0, SoftWeights = 2,
             });
         }
     }

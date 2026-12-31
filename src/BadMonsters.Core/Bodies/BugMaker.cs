@@ -58,7 +58,7 @@ internal sealed partial class BugMaker
         if (recipe.Seed != 1) { dark += colour.Signed() * 0.40f; hue += colour.Signed() * 9; _wear = colour.Signed() * 0.25f; _mud = colour.Signed() * 0.3f; }
         (_dark, _hue) = (dark, hue);
         Vector3 Tint(Vector3 c) => AlienMaker.Tinted(c, hue, vivid, dark);
-        var own = Bug.Kind(recipe.Take) switch { "slinger" => Violet, "scorcher" => Ember, "brute" => Moor, "moth" => Dusk, "czerw" => Dune, "burrower" => Loam, "weaver" => Pale, "mirrorback" => Jet, "choir" => Reed, "leechray" => Night, "broodmother" => Moor, _ => Hive };
+        var own = Bug.Kind(recipe.Take) switch { "slinger" => Violet, "scorcher" => Ember, "brute" => Moor, "moth" => Dusk, "czerw" => Dune, "burrower" => Loam, "weaver" => Pale, "mirrorback" => Jet, "choir" => Reed, "leechray" => Night, "broodmother" => Moor, "wirewasp" => Vespine, _ => Hive };
         _look = new(Tint(own.Shell), Tint(own.Plate), Tint(own.Joint), AlienMaker.Hue(own.Light, light), AlienMaker.Hue(own.Hot, light), Tint(own.Armour));
     }
 
@@ -81,6 +81,7 @@ internal sealed partial class BugMaker
             case "choir": Choir(); distances = [18, 45, 110, 520]; break;
             case "leechray": LeechRay(); distances = [18, 45, 115, 520]; break;
             case "broodmother": Broodmother(); distances = [20, 50, 125, 600]; break;
+            case "wirewasp": Wirewasp(); distances = [10, 26, 65, 340]; break;
             case "moth": Moth(); distances = [16, 40, 95, 450]; break;
             default: Skitter(); distances = [12, 30, 75, 400]; break;
         }

@@ -57,7 +57,7 @@ public static class Baker
                     var local = new Vector3(Vector3.Dot(n, new(tangent.X, tangent.Y, tangent.Z)), Vector3.Dot(n, up), MathF.Max(Vector3.Dot(n, frame), 0.05f));
                     normal.Set(x, y, Geo.Unit(local) * 0.5f + new Vector3(0.5f));
                     var look = part.Finish.Paint(p, bare, relief, light);
-                    color.Set(x, y, look.Color);
+                    color.Set(x, y, look.Color, part.Slot == Slot.Wings ? look.Clear : 0);
                     surface.Set(x, y, new(light, look.Rough, look.Metal));
                     glow?.Set(x, y, look.Color * look.Glow);
                     done[texel] = true;
