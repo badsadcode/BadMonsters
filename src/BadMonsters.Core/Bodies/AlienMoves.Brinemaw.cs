@@ -53,6 +53,8 @@ internal sealed partial class AlienMoves
         // The same two as a wolf would do them: the back folds and stretches, up and down instead of from side to side.
         ("Gallop", () => Go("Gallop", Lope(0.84f, 0.34f, 0.88f, 0.26f, 1.15f))),
         ("GallopFast", () => Go("GallopFast", Lope(0.62f, 0.27f, 0.92f, 0.30f, 1.45f))),
+        ("Gallop2", () => Go("Gallop2", Lope(0.84f, 0.34f, 0.88f, 0.26f, 1.15f) with { Lands = Staggered })),
+        ("GallopFast2", () => Go("GallopFast2", Lope(0.62f, 0.27f, 0.92f, 0.30f, 1.45f) with { Lands = Staggered })),
         // One leap after the other, and the whole length of it whips through each.
         ("SprintLeap", () => Leaping("SprintLeap", new(0.90f, 0.17f, 0.80f, 0.42f, -0.10f, -0.03f, 0.16f, 0.12f), Whip)),
         // On its belly through reeds.

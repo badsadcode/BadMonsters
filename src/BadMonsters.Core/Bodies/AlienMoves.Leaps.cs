@@ -30,6 +30,12 @@ internal sealed partial class AlienMoves
     /// <summary>When each foot lands: left arm, right arm, left leg, right leg.</summary>
     private static readonly float[] LeapLands = [0, 0.13f, 0.22f, 0.35f];
 
+    /// <summary>
+    /// When the feet land in a gallop whose front paws are clearly apart: left arm, right arm, left leg, right leg. In the usual
+    /// gallops there is a tenth of a stride between them, which at full speed looks like both at once.
+    /// </summary>
+    private static readonly float[] Staggered = [0.44f, 0.65f, 0, 0.12f];
+
     private Clip Leaping(string name, Spring leap, Action<Airtime, Stance> body)
     {
         float off = LeapLands[^1] + leap.Stand;

@@ -131,7 +131,10 @@ A hive of insects that carry lamps. At 60 m you see the light first, so every ki
 - Known: the biomech leaps shorter than the other maulers (6.7 m/s), because its leg pistons come apart when the left hind leg reaches far ahead.
 - Picked colours (`Swatch.cs`, `Recipe.Colours`): each maker has one place, `Coloured` or `_look`, that gives the colours after seed, sliders and picks. Do not tint what comes from there again. `Swatches` lists what can be picked; a test fails if one of them is nowhere on the monster.
 - Eyes of all monsters: `Alien.Gaze` holds the sliders `sockets` and `angry`; `AlienMaker.Eye` and the brutes' own maker follow them.
-- Still to come, when Tom says so: Shade Herd, Hollow Stalker, Fungal Siren.
+- The shade (`AlienMaker.Shade.cs`, `AlienMoves.Shade.cs`, finish `Starved.cs`, family `pack`): 3940 / 1810 / 780 / 170 triangles, 26 bones. Cheap, because it comes in numbers. Done, not tried in the game. The herd is in the seeds: `Vary` moves the proportions, `Coat` the colour, `fights` the wounds; seed 1 is the design without any of it. New for others: `Starved` (strands along the limbs, splits over raw flesh), ears with bones, `Stalk.Instep` (flat feet), and `AlienRig.ChinUp`, which lifts the neck exactly as far as the chin would be in the ground, whatever the sliders say.
+- Known: a long frayed tail of some seeds dips up to 4 cm into the ground in `Sprint` and `Death`.
+- Staggered gallops (`Staggered` in `AlienMoves.Leaps.cs`): an idea of Tom. He chose to keep both, so the usual ones stay as they are and a new gallop on four legs gets a `2` as well.
+- Still to come, when Tom says so: Hollow Stalker, Fungal Siren.
 
 ## 4. Czerw
 

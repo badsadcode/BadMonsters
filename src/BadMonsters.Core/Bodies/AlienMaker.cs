@@ -55,7 +55,7 @@ internal sealed partial class AlienMaker
     public Sculpture Make()
     {
         _bones.Add("Root", null, default, new(0, 0.1f, 0));
-        switch (_recipe.Take) { case "gaper": Gaper(); break; case "lasher": Lasher(); break; case "mauler" or "mauler" + Beast.Machine or "mauler" + Beast.War: Mauler(); break; case "brinemaw" or "brinemaw" + Deep.Wide: Brinemaw(); break; case "ironback" or "ironback" + Iron.Longtail: Ironback(); break; case "drifter": Drifter(); break; case "dreamer": Dreamer(); break; case "brood": Brood(); break; case "thicket": Thicket(); break; default: Tripod(); break; }
+        switch (_recipe.Take) { case "gaper": Gaper(); break; case "lasher": Lasher(); break; case "mauler" or "mauler" + Beast.Machine or "mauler" + Beast.War: Mauler(); break; case "brinemaw" or "brinemaw" + Deep.Wide: Brinemaw(); break; case "ironback" or "ironback" + Iron.Longtail: Ironback(); break; case "shade": Shade(); break; case "drifter": Drifter(); break; case "dreamer": Dreamer(); break; case "brood": Brood(); break; case "thicket": Thicket(); break; default: Tripod(); break; }
         _cage.Tidy();
         foreach (var b in _bones.Bones) _zones["bone:" + b.Name] = [b.Name];
         var skin = _finish ?? Skin();
@@ -95,6 +95,8 @@ internal sealed partial class AlienMaker
         /// <summary>Strands of muscle that can be told apart, from 0 to 1.</summary>
         public float Muscle;
         public Vector2 Foot;
+        /// <summary>Half the height of the foot.</summary>
+        public float Instep = 0.15f;
         /// <summary>Two texture pieces that meet at the first joint, for a limb that folds back there.</summary>
         public bool Split;
         /// <summary>The side on which it has suckers, if it has any.</summary>
@@ -136,7 +138,7 @@ internal sealed partial class AlienMaker
         if (s.End == End.Foot)
         {
             var at = s.Joints[^1];
-            l.Oval(new(at.X, 0.10f, at.Z), new(s.Foot.X, 0.15f, s.Foot.Y), 0.12f);
+            l.Oval(new(at.X, s.Instep * 0.10f / 0.15f, at.Z), new(s.Foot.X, s.Instep, s.Foot.Y), 0.12f * s.Instep / 0.15f);
         }
 
         // Cage. The first ring decides how the others are turned, so that nothing gets twisted.

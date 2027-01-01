@@ -26,6 +26,7 @@ internal sealed partial class AlienMoves
         ("Walk", () => Go("Walk", Four(1.35f, 0.66f, 0.72f, 0.24f))),
         ("Run", () => Go("Run", Gallop(0.70f, 0.38f, 0.98f, 0.34f, 0.15f))),
         ("Sprint", () => Go("Sprint", Gallop(0.54f, 0.30f, 1.12f, 0.38f, 0.21f))),
+        ("Sprint2", () => Go("Sprint2", Gallop(0.54f, 0.30f, 1.12f, 0.38f, 0.21f) with { Lands = Staggered })),
         // One leap after the other, mouth first.
         ("SprintLeap", () => Leaping("SprintLeap", new(0.86f, 0.17f, 1.05f, 0.50f, -0.06f, 0.14f, 0.22f), (b, s) =>
         {

@@ -37,6 +37,7 @@ internal sealed partial class AlienMoves
         ("Walk", () => Go("Walk", Amble(1.45f, 0.66f, 0.70f, 0.13f))),
         ("Run", () => Go("Run", Bound(0.66f, 0.36f, 1.06f, 0.24f, 0.10f))),
         ("Sprint", () => Go("Sprint", Bound(0.50f, 0.30f, 1.02f, 0.26f, 0.12f))),
+        ("Sprint2", () => Go("Sprint2", Bound(0.50f, 0.30f, 1.02f, 0.26f, 0.12f) with { Lands = Staggered })),
         // One leap after the other. In plate it flies lower and lands harder; pistons for tendons only let it reach a short way ahead.
         ("SprintLeap", () => Leaping("SprintLeap", _whole ? new(0.78f, 0.155f, 0.80f, 0.28f, -0.02f, 0.04f, 0.14f, 0.24f) : new(0.74f, 0.15f, _machine ? 0.64f : 0.80f, 0.40f, -0.02f, _machine ? 0.01f : 0.04f, _machine ? 0.12f : 0.18f, 0.32f), (b, s) =>
         {

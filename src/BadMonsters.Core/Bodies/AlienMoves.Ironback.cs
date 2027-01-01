@@ -57,6 +57,7 @@ internal sealed partial class AlienMoves
         ("Walk", () => Go("Walk", Trudge(2.0f, 0.70f, 0.62f, 0.10f, 1))),
         ("Trot", () => Go("Trot", new(1.02f, 0.50f, 0.78f, 0.15f, [0, 0.5f, 0.5f, 0], (t, s) => { Plod(t, s, 0.8f); s["Y"] += -0.04f + 0.022f * Wave(2 * t - 0.45f); s["Neck.p"] += 0.05f; Rattle(s, 2 * t, 0.035f, _ => 1); }) { Tip = 0.5f })),
         ("Run", () => Go("Run", Bound(0.80f, 0.40f, 1.04f, 0.19f, 0.07f) with { Body = (t, s) => { Thunder(t, s, 0.40f, 0.07f); Rattle(s, t, 0.05f, _ => 1); } })),
+        ("Run2", () => Go("Run2", Bound(0.80f, 0.40f, 1.04f, 0.19f, 0.07f) with { Lands = Staggered, Body = (t, s) => { Thunder(t, s, 0.40f, 0.07f); Rattle(s, t, 0.05f, _ => 1); } })),
         // One leap after the other: front paws catch it, hind legs throw it.
         ("Sprint", () => Leaping("Sprint", new(1.12f, 0.18f, 1.00f, 0.40f, -0.40f, 0.36f, 0.21f), Heavy)),
         ("Limping", () => Go("Limping", Trudge(2.1f, 0.72f, 0.46f, 0.08f, 0.7f) with { Body = (t, s) => { Plod(t, s, 0.7f); float hurt = MathF.Max(0, Wave(t - 0.86f)); s["Y"] -= 0.07f + 0.06f * hurt; s["Chest.r"] -= 0.09f * hurt; s["Neck.p"] += 0.14f + 0.10f * hurt; s["Head.r"] += 0.08f; s["Jaw.p"] += 0.12f; } })),

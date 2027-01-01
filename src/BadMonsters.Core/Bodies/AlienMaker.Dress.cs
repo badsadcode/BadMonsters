@@ -19,6 +19,7 @@ internal sealed partial class AlienMaker
         ["mauler" + Beast.War] = new(new(Geo.Rgb(0x20242A), Geo.Rgb(0x343A43), Geo.Rgb(0x1F2125), Geo.Rgb(0x4A2A28), Geo.Rgb(0x0A0B0E), Geo.Rgb(0x55483F)), Geo.Rgb(0x25211C), Geo.Rgb(0x8E8064), Geo.Rgb(0xFF7A14), Geo.Rgb(0xFFDF9A)),
         ["brinemaw"] = new(new(Geo.Rgb(0x2C332F), Geo.Rgb(0x4B4E42), Geo.Rgb(0x827A5F), Geo.Rgb(0x74382F), Geo.Rgb(0x13181A), Geo.Rgb(0x5C4526)), Geo.Rgb(0x844A1C), Geo.Rgb(0xC4AC84), Geo.Rgb(0x8E3A14), Geo.Rgb(0xD98A3C)),
         ["ironback"] = new(new(Geo.Rgb(0x6A5E50), Geo.Rgb(0x55493E), Geo.Rgb(0x332B26), Geo.Rgb(0x6B2F24), Geo.Rgb(0x16110E), Geo.Rgb(0x94877A)), Geo.Rgb(0x736A5F), Geo.Rgb(0xB5A893), Geo.Rgb(0xE0641A), Geo.Rgb(0xFFC27A)),
+        ["shade"] = new(new(Geo.Rgb(0x4B444B), Geo.Rgb(0x6C6468), Geo.Rgb(0x52474A), Geo.Rgb(0x5E241B), Geo.Rgb(0x15100F), Geo.Rgb(0x9C9496)), Geo.Rgb(0x4A1F1C), Geo.Rgb(0x8C6A5C), Geo.Rgb(0xFF4A36), Geo.Rgb(0xFFE6DC)),
         ["dreamer"] = new(new(Geo.Rgb(0x2B342E), Geo.Rgb(0x55604F), Geo.Rgb(0x9A9880), Geo.Rgb(0x7C4A4C), Geo.Rgb(0x1A231B), Geo.Rgb(0x26352C)), Geo.Rgb(0x262A24), Geo.Rgb(0x9A9270), Geo.Rgb(0xE0B020), Geo.Rgb(0xFFF0A0)),
         ["brood"] = new(new(Geo.Rgb(0x15171B), Geo.Rgb(0x2A2D33), Geo.Rgb(0x4B4650), Geo.Rgb(0x7A3340), Geo.Rgb(0x08090B), Geo.Rgb(0x1B3336)), Geo.Rgb(0x141518), Geo.Rgb(0x5E6A60), Geo.Rgb(0x9BE03A), Geo.Rgb(0xECFFB0)),
         ["thicket"] = new(new(Geo.Rgb(0x2A221F), Geo.Rgb(0x4A3D35), Geo.Rgb(0x75655A), Geo.Rgb(0x86303C), Geo.Rgb(0x120E0D), Geo.Rgb(0x33203A)), Geo.Rgb(0x1B1716), Geo.Rgb(0x83735E), Geo.Rgb(0xD8265A), Geo.Rgb(0xFFB0A8)),
@@ -50,7 +51,7 @@ internal sealed partial class AlienMaker
     }
     private Vector3 Lit(Vector3 c) => Hue(c, _recipe["light"]);
     /// <summary>As it was designed, before any slider.</summary>
-    private Look Design => Looks.TryGetValue(_recipe.Take, out var own) ? own : Looks[Bug.Kind(_recipe.Take)];
+    private Look Design => _recipe.Take == "shade" ? Coat(Looks["shade"]) : Looks.TryGetValue(_recipe.Take, out var own) ? own : Looks[Bug.Kind(_recipe.Take)];
     private Look? _colours;
     /// <summary>The colours of the design after seed, sliders and what somebody picked. Nothing that comes from here is tinted again.</summary>
     private Look Colours => _colours ??= Coloured();
@@ -67,7 +68,7 @@ internal sealed partial class AlienMaker
             return _recipe.Colour(key, c);
         }
         // The raw flesh of the large animals is red whatever their skin looks like.
-        var flush = _recipe.Body is "beast" or "deep" or "iron" ? skin.Flush : Tint(skin.Flush);
+        var flush = _recipe.Body is "beast" or "deep" or "iron" or "pack" ? skin.Flush : Tint(skin.Flush);
         var glow = _recipe.Colour("light", Lit(light));
         return new(new(Skin("back", skin.Back), Skin("side", skin.Side), Skin("belly", skin.Belly), _recipe.Colour("flush", flush), Skin("crease", skin.Crease), Skin("spot", skin.Spot)),
             _recipe.Colour("shell", Tint(shell)), _recipe.Colour("tip", Tint(tip)), glow, _recipe.Colour("hot", Brightest(_recipe, glow, Lit(hot))));

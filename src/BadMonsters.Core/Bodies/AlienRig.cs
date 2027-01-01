@@ -143,6 +143,12 @@ internal sealed class AlienRig
         foreach (var s in stances) Lift(s, grounded || _resized, lying);
         // Feet that hold their place matter more than a belly that touches the ground.
         if (_resized && !lying) foreach (var s in stances) s["Y"] -= TooFar(s);
+        // Twice, because a neck does not go up in a straight line.
+        if (ChinUp) for (int again = 0; again < 2; again++)
+        {
+            var raise = BruteRig.Soften([.. stances.Select(ChinTooLow)], loop);
+            for (int i = 0; i < stances.Length; i++) stances[i]["Neck.p"] -= raise[i];
+        }
         return Swung();
 
         Frame[] Swung()
@@ -154,6 +160,27 @@ internal sealed class AlienRig
                 if (Quaternion.Dot(frames[i - 1].Turns[b], frames[i].Turns[b]) < 0) frames[i].Turns[b] = Quaternion.Negate(frames[i].Turns[b]);
             return frames;
         }
+    }
+
+    /// <summary>For an animal whose head hangs lower than its shoulders: the neck keeps the chin out of the ground.</summary>
+    public bool ChinUp { get; init; }
+
+    /// <summary>How far the neck has to turn up until head and jaw are out of the ground.</summary>
+    private float ChinTooLow(Stance s)
+    {
+        var pose = Pose(s);
+        var posed = new Posed(_skeleton, pose with { Shift = pose.Shift * _scale }, Mover, _scale);
+        var matrices = posed.Matrices();
+        int neck = _skeleton["Neck"], head = _skeleton["Head"], jaw = _skeleton["Jaw"];
+        float most = 0;
+        foreach (var v in _skin)
+        {
+            if (v.Bone0 != head && v.Bone0 != jaw) continue;
+            var at = Posed.Skin(v, matrices) / _scale - posed.Joints[neck] / _scale;
+            float deep = 0.006f - Posed.Skin(v, matrices).Y / _scale;
+            if (deep > 0) most = MathF.Max(most, deep / MathF.Max(0.3f, new Vector2(at.X, at.Z).Length()));
+        }
+        return most;
     }
 
     private Vector3 BodyAt(Stance s) => _bones[Mover].Joint + new Vector3(s["X"], s["Y"], s["Z"]);
