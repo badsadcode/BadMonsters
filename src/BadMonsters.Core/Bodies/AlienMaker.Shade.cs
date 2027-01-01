@@ -174,32 +174,16 @@ internal sealed partial class AlienMaker
                 Vector3 shoulder = B(s * 0.175f, 1.130f, 0.415f), elbow = new(shoulder.X + s * 0.100f, shoulder.Y * 0.665f, shoulder.Z - 0.190f * l), wrist = new(elbow.X + s * 0.035f, 0.225f * l, elbow.Z + 0.200f * l), paw = new(wrist.X + s * 0.01f, 0.045f, wrist.Z + 0.125f);
                 fore[side] = [shoulder, elbow, wrist, paw];
                 Grow(new() { Name = "arm" + mark, Bones = ["UpperArm" + mark, "LowerArm" + mark, "Hand" + mark], Parent = "Chest", Joints = fore[side], Wide = X, Sizes = [V(0.092f, 0.140f) * t * b, V(0.066f, 0.078f) * t, V(0.056f, 0.060f) * t, V(0.072f, 0.062f) * t], Rows = [2, 3, 1], End = End.Foot, Foot = V(0.080f, 0.092f) * t, Instep = 0.075f, Muscle = 0.62f, Melt = 0.11f }, Hole(rows, on + 7, s > 0 ? 4 : 8));
-                Spread("arm", "Hand" + mark, paw with { Y = 0 }, V(0.092f, 0.110f) * t, 0.140f, s, mark);
+                Spread("arm", "Hand" + mark, paw with { Y = 0 }, V(0.092f, 0.110f) * t, 0.140f, s, mark, random);
                 Vector3 hip = B(s * 0.125f, 1.090f, -0.655f), knee = new(hip.X + s * 0.110f, hip.Y * 0.690f, hip.Z + 0.235f * l), heel = new(knee.X + s * 0.020f, 0.345f * l, knee.Z - 0.400f * l), toe = new(heel.X + s * 0.01f, 0.045f, heel.Z + 0.150f);
                 hind[side] = [hip, knee, heel, toe];
                 Grow(new() { Name = "leg" + mark, Bones = ["UpperLeg" + mark, "LowerLeg" + mark, "Foot" + mark], Parent = "Hips", Joints = hind[side], Wide = X, Sizes = [V(0.088f, 0.170f) * t * b, V(0.066f, 0.088f) * t, V(0.046f, 0.058f) * t, V(0.066f, 0.060f) * t], Rows = [3, 3, 2], End = End.Foot, Foot = V(0.072f, 0.092f) * t, Instep = 0.075f, Muscle = 0.62f, Melt = 0.11f }, Hole(rows, on + 2, s > 0 ? 4 : 8));
-                Spread("leg", "Foot" + mark, toe with { Y = 0 }, V(0.084f, 0.110f) * t, 0.122f, s, mark);
+                Spread("leg", "Foot" + mark, toe with { Y = 0 }, V(0.084f, 0.110f) * t, 0.122f, s, mark, random);
                 // Knobs where there is only skin over the joint, and the cord behind its heel.
                 _clay["arm" + mark].Ball(elbow - Z * 0.030f, 0.050f * t, 0.05f).Ball(wrist + Z * 0.012f, 0.052f * t, 0.04f);
                 _clay["leg" + mark].Ball(knee + Z * 0.030f, 0.056f * t, 0.05f).Tube(Vector3.Lerp(knee, heel, 0.40f) - Z * 0.045f * t, heel - Z * 0.040f * t + Y * 0.015f, 0.014f * t, 0.016f * t, 0.026f * t, 0.03f);
             }
         }
-        // Long toes, spread wide, each with a hook.
-        void Spread(string name, string bone, Vector3 end, Vector2 foot, float claw, float s, string mark)
-        {
-            var limb = _clay[name + mark];
-            for (int i = 0; i < 4; i++)
-            {
-                int i_ = i;
-                float off = i - 1.5f, turn = off * 21 + s * 5, len = claw * _spikes * random.Range(0.88f, 1.15f) * (i is 1 or 2 ? 1 : 0.85f), longer = i is 1 or 2 ? 1.15f : 0.9f;
-                Vector3 way = Turned(Z, turn), root = end + new Vector3(off * 0.44f * foot.X, 0.062f * t, foot.Y * 0.35f), knuckle = root + way * 0.095f * longer * t + Y * 0.010f * t, toe = knuckle + way * 0.070f * longer * t - Y * 0.040f * t;
-                // Too thin for the cage of the leg, so each is a piece of its own. Its root lies in the paw.
-                limb.Ball(root, 0.040f * t, 0.03f);
-                _toes.Add(() => Pieces.Spike($"{name} toe {i_ + 1} {mark}", Slot.Skin, bone, root - way * 0.01f, knuckle + Y * 0.030f * t, toe + way * 0.030f * t, 0.041f * t, 3, 5, [22, 12, 6, 0], _finish!, 0.9f));
-                Spike($"{name} claw {i + 1} {mark}", Slot.Claws, bone, toe - way * 0.035f * t + Y * 0.008f * t, toe + way * len * 0.55f + Y * (0.020f + len * 0.16f), (toe + way * len) with { Y = 0.006f }, 0.025f * t, 3, 4, [14, 8, 4, 0], Growing(Colours.Shell * 0.8f, Colours.ShellTip, 3, 0.4f), 1);
-            }
-        }
-
         foreach (var legs in (Vector3[][][])[fores, hinds]) foreach (var j in legs)
         {
             Mark(MarkKind.Fold, j[1], j[2], 0.13f * t, 0.8f);
@@ -235,7 +219,6 @@ internal sealed partial class AlienMaker
         }
 
         // ---------------- loose ends: everything here wears the skin of the body
-        void Shred(string name, string bone, Vector3 at, Vector3 middle, Vector3 tip, float broad, Vector3 across, int[] budget, int cuts = 2, float thin = 0.36f) => _hard.Add(Pieces.Spike(name, Slot.Skin, bone, at, middle, tip, broad * b, cuts, 4, budget, Growing(Colours.Skin.Back * 0.9f, Colours.Shell, 0, 0.8f)(at, tip, _seed + (uint)(name.Length * 5 + name[^1])), 0.9f, across, thin));
         Vector3 end = Trail(1), wake = Trailing(1);
         for (int i = 0; i < 7; i++)
         {
@@ -275,6 +258,28 @@ internal sealed partial class AlienMaker
         _budget = [2300, 980, 360, 110];
         (_landmarks["nose"], _landmarks["back"]) = (H(0, 0.02f, 0.46f), B(0, 1.5f, 0));
     }
+
+    /// <summary>Long toes, spread wide, each with a hook.</summary>
+    /// <param name="foot">Half the width and half the length of the foot they stand on.</param>
+    private void Spread(string name, string bone, Vector3 end, Vector2 foot, float claw, float s, string mark, Rng random)
+    {
+        float t = _thick;
+        var limb = _clay[name + mark];
+        for (int i = 0; i < 4; i++)
+        {
+            int i_ = i;
+            float off = i - 1.5f, turn = off * 21 + s * 5, len = claw * _spikes * random.Range(0.88f, 1.15f) * (i is 1 or 2 ? 1 : 0.85f), longer = i is 1 or 2 ? 1.15f : 0.9f;
+            Vector3 way = Turned(Z, turn), root = end + new Vector3(off * 0.44f * foot.X, 0.062f * t, foot.Y * 0.35f), knuckle = root + way * 0.095f * longer * t + Y * 0.010f * t, toe = knuckle + way * 0.070f * longer * t - Y * 0.040f * t;
+            // Too thin for the cage of the leg, so each is a piece of its own. Its root lies in the paw.
+            limb.Ball(root, 0.040f * t, 0.03f);
+            _toes.Add(() => Pieces.Spike($"{name} toe {i_ + 1} {mark}", Slot.Skin, bone, root - way * 0.01f, knuckle + Y * 0.030f * t, toe + way * 0.030f * t, 0.041f * t, 3, 5, [22, 12, 6, 0], _finish!, 0.9f));
+            Spike($"{name} claw {i + 1} {mark}", Slot.Claws, bone, toe - way * 0.035f * t + Y * 0.008f * t, toe + way * len * 0.55f + Y * (0.020f + len * 0.16f), (toe + way * len) with { Y = 0.006f }, 0.025f * t, 3, 4, [14, 8, 4, 0], Growing(Colours.Shell * 0.8f, Colours.ShellTip, 3, 0.4f), 1);
+        }
+    }
+
+    /// <summary>A strip of torn skin.</summary>
+    private void Shred(string name, string bone, Vector3 at, Vector3 middle, Vector3 tip, float broad, Vector3 across, int[] budget, int cuts = 2, float thin = 0.36f)
+        => _hard.Add(Pieces.Spike(name, Slot.Skin, bone, at, middle, tip, broad * _body, cuts, 4, budget, Growing(Colours.Skin.Back * 0.9f, Colours.Shell, 0, 0.8f)(at, tip, _seed + (uint)(name.Length * 5 + name[^1])), 0.9f, across, thin));
 
     /// <summary>Every one of a herd has its own shade of it: brown, slate, dark blue, nearly black or nearly white. Seed 1 is the design.</summary>
     private Look Coat(Look look)

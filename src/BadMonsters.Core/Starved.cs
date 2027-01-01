@@ -21,6 +21,22 @@ public sealed class Starved : IFinish
     public float Wet { get; init; } = 0.3f;
     public float Dirt { get; init; } = 0.35f;
 
+    /// <summary>Where it gets dark and brown, from 0 to 1, as hands and feet do that have been in everything.</summary>
+    public Func<Vector3, float>? Dark { get; init; }
+    /// <summary>How much of the skin is eaten through where there are marks for holes.</summary>
+    public float Holes { get; init; }
+
+    /// <summary>Holes in a net of flesh, as if something had eaten its way out. Deep is 1 in the middle of a hole, Rim 1 around it.</summary>
+    private (float Deep, float Rim) Eaten(Vector3 p)
+    {
+        float here = Most(MarkKind.Hole, p) * Geo.Smooth(0, 0.25f, Holes);
+        if (here <= 0.01f) return default;
+        // Stretched and bent, and no two of a size: otherwise it looks like a sponge.
+        var (near, edge, id) = Noise.Cells(p * new Vector3(15, 11, 15) + Noise.Vector(p * 8, Seed + 20) * 0.7f, Seed + 21);
+        float wall = Geo.Lerp(0.62f, 0.16f, Geo.Clamp01(Holes * here)) + (id - 0.5f) * 0.30f, inside = edge - wall;
+        return (Geo.Smooth(0.02f, 0.20f, inside), Geo.Smooth(-0.22f, 0.02f, inside) * Geo.Smooth(0, 0.3f, here));
+    }
+
     private float Most(MarkKind kind, Vector3 p)
     {
         float most = 0;
@@ -46,7 +62,9 @@ public sealed class Starved : IFinish
             thin += near * Geo.Clamp01(1 - MathF.Abs(Noise.Fractal(q * 52, Seed + 3, 2)) * 2.2f);
             all += near;
         }
-        return all > 0.001f ? (thick / all, thin / all) : (0.5f, 0.5f);
+        // Smooth where no limb is near, without an edge between the two.
+        float there = Geo.Smooth(0, 0.14f, all);
+        return all > 0.001f ? (Geo.Lerp(0.5f, thick / all, there), Geo.Lerp(0.5f, thin / all, there)) : (0.5f, 0.5f);
     }
 
     /// <summary>Where the skin has split: along the strands, more where somebody has marked it.</summary>
@@ -62,6 +80,8 @@ public sealed class Starved : IFinish
         var (thick, thin) = Strands(p);
         float height = ((thick - 0.5f) * 0.0105f + (thin - 0.5f) * 0.0034f) * Rough * firm + Noise.Fractal(p * 7, Seed + 6, 3) * 0.005f * firm + Noise.Fractal(p * 48, Seed + 7, 2) * 0.0014f;
         height -= Split(p, thick) * 0.0065f * firm;
+        var (deep, rim) = Eaten(p);
+        height += rim * (1 - deep) * 0.0035f - deep * 0.016f;
         foreach (var m in Marks)
         {
             if (m.Kind != MarkKind.Fold) continue;
@@ -82,12 +102,15 @@ public sealed class Starved : IFinish
         var color = Vector3.Lerp(Vector3.Lerp(Palette.Side, Palette.Belly, under), Palette.Back, above) * (1 + fine * 0.20f + cloud * 0.30f);
         color = Vector3.Lerp(color, Palette.Back, Geo.Smooth(0.12f, 0.5f, blotch) * 0.45f);
         color = Vector3.Lerp(Palette.Crease, color, 0.34f + 0.66f * Geo.Smooth(0.02f, 0.55f, thick * 0.75f + thin * 0.35f));
+        if (Dark is { } dark) color = Vector3.Lerp(color, Palette.Belly * (0.55f + 0.75f * thick), Geo.Clamp01(dark(p) + cloud * 0.4f) * 0.8f);
         // What stands out is dry and pale.
         color = Vector3.Lerp(color, Palette.Spot, Geo.Smooth(0.58f, 1.02f, thick * 0.55f + thin * 0.45f + cloud * 0.35f + fine * 0.25f) * 0.55f);
         // Blood shows through where the skin is thin, long before it splits.
         float split = Split(p, thick), sore = Geo.Clamp01(Most(MarkKind.Flush, p) * (0.60f + blotch * 0.5f) + Geo.Smooth(0.10f, 0.50f, blotch + Most(MarkKind.Raw, p) * 0.5f) * Raw * 0.35f + Most(MarkKind.Tender, p) * 0.35f);
         color = Vector3.Lerp(color, Palette.Flush * (0.55f + 0.55f * thick), sore * 0.72f);
         color = Vector3.Lerp(color, Vector3.Lerp(Palette.Flush * 0.45f, Palette.Flush * 1.30f, Geo.Smooth(0.2f, 0.9f, thin)), split * 0.88f);
+        var (deep, rim) = Eaten(p);
+        color = Vector3.Lerp(Vector3.Lerp(color, Palette.Flush * (0.9f + 0.9f * thin), rim * 0.75f), Palette.Flush * 0.06f, deep);
         color = Vector3.Lerp(color, new Vector3(0.25f, 0.22f, 0.19f) * (1 + fine * 0.3f), Dirt * Geo.Smooth(0.38f, 0.0f, p.Y + cloud * 0.25f) * 0.55f);
         color *= Geo.Lerp(0.34f, 1, Geo.Smooth(0.08f, 0.75f, open));
         float rough = Geo.Lerp(0.80f, 0.36f, Wet) + fine * 0.08f - split * 0.30f, inside = Inside(p);

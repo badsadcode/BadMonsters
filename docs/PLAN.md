@@ -134,7 +134,9 @@ A hive of insects that carry lamps. At 60 m you see the light first, so every ki
 - The shade (`AlienMaker.Shade.cs`, `AlienMoves.Shade.cs`, finish `Starved.cs`, family `pack`): 3940 / 1810 / 780 / 170 triangles, 26 bones. Cheap, because it comes in numbers. Done, not tried in the game. The herd is in the seeds: `Vary` moves the proportions, `Coat` the colour, `fights` the wounds; seed 1 is the design without any of it. New for others: `Starved` (strands along the limbs, splits over raw flesh), ears with bones, `Stalk.Instep` (flat feet), and `AlienRig.ChinUp`, which lifts the neck exactly as far as the chin would be in the ground, whatever the sliders say.
 - Known: a long frayed tail of some seeds dips up to 4 cm into the ground in `Sprint` and `Death`.
 - Staggered gallops (`Staggered` in `AlienMoves.Leaps.cs`): an idea of Tom. He chose to keep both, so the usual ones stay as they are and a new gallop on four legs gets a `2` as well.
-- Still to come, when Tom says so: Hollow Stalker, Fungal Siren.
+- The hollow stalker (`Lurker.cs`, `AlienMaker.Hollow.cs`, `AlienMoves.Hollow.cs`, family `lurker`): 4360 / 2000 / 880 / 260 triangles, 51 bones. Done, not tried in the game. Modelled upright so that it can stand; `Crouched` is the pose it waits in and every movement counts from there, `Up(...)` turns upright values into that. New for others: `Starved.Holes` (eaten through, with a raw rim), `Spread` (long toes) and `Shred` (torn strips), both shared with the shade.
+- Known: with very short legs and arms together its knees dip up to 9 cm into the ground in the bite and the pounce.
+- Still to come, when Tom says so: Fungal Siren.
 
 ## 4. Czerw
 
