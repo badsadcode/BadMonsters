@@ -20,6 +20,7 @@ internal sealed partial class AlienMaker
         ["brinemaw"] = new(new(Geo.Rgb(0x2C332F), Geo.Rgb(0x4B4E42), Geo.Rgb(0x827A5F), Geo.Rgb(0x74382F), Geo.Rgb(0x13181A), Geo.Rgb(0x5C4526)), Geo.Rgb(0x844A1C), Geo.Rgb(0xC4AC84), Geo.Rgb(0x8E3A14), Geo.Rgb(0xD98A3C)),
         ["ironback"] = new(new(Geo.Rgb(0x6A5E50), Geo.Rgb(0x55493E), Geo.Rgb(0x332B26), Geo.Rgb(0x6B2F24), Geo.Rgb(0x16110E), Geo.Rgb(0x94877A)), Geo.Rgb(0x736A5F), Geo.Rgb(0xB5A893), Geo.Rgb(0xE0641A), Geo.Rgb(0xFFC27A)),
         ["hollow"] = new(new(Geo.Rgb(0x999286), Geo.Rgb(0x7C726A), Geo.Rgb(0x54433F), Geo.Rgb(0x6E1F1B), Geo.Rgb(0x2A1E1B), Geo.Rgb(0xABA294)), Geo.Rgb(0x2C2321), Geo.Rgb(0x6A5949), Geo.Rgb(0xC43A1C), Geo.Rgb(0xFFB48A)),
+        ["siren"] = new(new(Geo.Rgb(0xA39A8C), Geo.Rgb(0x8F867B), Geo.Rgb(0x5E5350), Geo.Rgb(0x7A2A28), Geo.Rgb(0x352A29), Geo.Rgb(0xC2B9A9)), Geo.Rgb(0x8A3F3C), Geo.Rgb(0xC9A08E), Geo.Rgb(0xB452E0), Geo.Rgb(0xFFC8F0)),
         ["shade"] = new(new(Geo.Rgb(0x4B444B), Geo.Rgb(0x6C6468), Geo.Rgb(0x52474A), Geo.Rgb(0x5E241B), Geo.Rgb(0x15100F), Geo.Rgb(0x9C9496)), Geo.Rgb(0x4A1F1C), Geo.Rgb(0x8C6A5C), Geo.Rgb(0xFF4A36), Geo.Rgb(0xFFE6DC)),
         ["dreamer"] = new(new(Geo.Rgb(0x2B342E), Geo.Rgb(0x55604F), Geo.Rgb(0x9A9880), Geo.Rgb(0x7C4A4C), Geo.Rgb(0x1A231B), Geo.Rgb(0x26352C)), Geo.Rgb(0x262A24), Geo.Rgb(0x9A9270), Geo.Rgb(0xE0B020), Geo.Rgb(0xFFF0A0)),
         ["brood"] = new(new(Geo.Rgb(0x15171B), Geo.Rgb(0x2A2D33), Geo.Rgb(0x4B4650), Geo.Rgb(0x7A3340), Geo.Rgb(0x08090B), Geo.Rgb(0x1B3336)), Geo.Rgb(0x141518), Geo.Rgb(0x5E6A60), Geo.Rgb(0x9BE03A), Geo.Rgb(0xECFFB0)),
@@ -69,7 +70,7 @@ internal sealed partial class AlienMaker
             return _recipe.Colour(key, c);
         }
         // The raw flesh of the large animals is red whatever their skin looks like.
-        var flush = _recipe.Body is "beast" or "deep" or "iron" or "pack" or "lurker" ? skin.Flush : Tint(skin.Flush);
+        var flush = _recipe.Body is "beast" or "deep" or "iron" or "pack" or "lurker" or "spore" ? skin.Flush : Tint(skin.Flush);
         var glow = _recipe.Colour("light", Lit(light));
         return new(new(Skin("back", skin.Back), Skin("side", skin.Side), Skin("belly", skin.Belly), _recipe.Colour("flush", flush), Skin("crease", skin.Crease), Skin("spot", skin.Spot)),
             _recipe.Colour("shell", Tint(shell)), _recipe.Colour("tip", Tint(tip)), glow, _recipe.Colour("hot", Brightest(_recipe, glow, Lit(hot))));
@@ -92,6 +93,13 @@ internal sealed partial class AlienMaker
             new("shell", "Shell", "Plates, spikes and claws", c.Shell), new("tip", "Shell edges", "And the tips of spikes", c.ShellTip), new("teeth", "Teeth", "", Bone),
             new("light", "Glow", "", c.Light), new("hot", "Glow, brightest", "", c.Hot),
         ];
+        if (_recipe.Take == "siren")
+        {
+            // Its shells are caps.
+            int shell = all.FindIndex(s => s.Key == "shell");
+            (all[shell], all[shell + 1]) = (new("shell", "Caps", "All the fungus, from above. Claws too", c.Shell), new("tip", "Rims", "Of caps and shelves", c.ShellTip));
+            all.Insert(shell + 2, new("gills", "Gills", "All the fungus, from below", Gills));
+        }
         if (_recipe.Take.EndsWith(Beast.Machine)) all.AddRange([new("lamps", "Lamps", "What glows on the machine", Lamps), new("paint", "Paint", "Of guards and pistons", Warning), new("coat", "Steel coat", "Paint on the other steel", Drab)]);
         if (_recipe.Take.EndsWith(Beast.War)) all.Add(new("runes", "Runes", "The light in its armour", RuneLight));
         return [.. all.Where(s => !none.Contains(s.Key))];

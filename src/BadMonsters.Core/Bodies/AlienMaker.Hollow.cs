@@ -172,24 +172,7 @@ internal sealed partial class AlienMaker
             arm.Ball(elbow - Z * 0.022f * t, 0.044f * t, 0.03f);
             arm.Tube(Vector3.Lerp(elbow, wrist, 0.06f), Vector3.Lerp(elbow, wrist, 0.62f), V(0.044f) * t, V(0.058f, 0.050f) * t, V(0.036f) * t, Z, 0.03f);
 
-            Vector3 down = Geo.Unit(palm - wrist), across = Geo.Across(X * s, down), top = Vector3.Cross(down, across) * s;
-            if (top.Z < 0) top = -top;
-            for (int i = 0; i < 5; i++)
-            {
-                // Four fingers, and a thumb that stands off on the inside.
-                bool thumb = i == 4;
-                float fan = thumb ? -1.05f : (i - 1.4f) * 0.23f, len = (thumb ? 0.74f : i switch { 1 => 1.08f, 2 => 1.04f, 3 => 0.90f, _ => 1 }) * grasp, r = (thumb ? 0.0205f : 0.0195f) * t;
-                Vector3 aim = Geo.Unit(down * MathF.Cos(fan) + across * MathF.Sin(fan) + top * 0.30f), foot = palm + across * (thumb ? -0.030f : (i - 1.5f) * 0.024f) * t - down * (thumb ? 0.070f * grasp : 0.010f);
-                Vector3 knuckle = foot + aim * 0.125f * len, curl = Geo.Unit(aim - top * 0.75f), point = knuckle + curl * (0.115f + 0.070f * _spikes) * len;
-                string n = thumb ? "Thumb" : "Finger" + (i + 1), name = thumb ? "thumb" : "finger " + (i + 1);
-                arm.Ball(foot, r * 1.05f, 0.025f);
-                _bones.Add(n + "A" + mark, "Hand" + mark, foot, knuckle);
-                _bones.Add(n + "B" + mark, n + "A" + mark, knuckle, point);
-                fingers.Add(() => Pieces.Rod($"{name} {mark}", Slot.Skin, n + "A" + mark, foot - aim * 0.016f, knuckle, r, r * 1.12f, [24, 12, 6, 0], _finish!, 0.9f));
-                // From the last knuckle on the finger is its own claw.
-                Spike($"{name} claw {mark}", Slot.Claws, n + "B" + mark, knuckle - curl * 0.012f, Vector3.Lerp(knuckle, point, 0.5f) + top * 0.022f * len, point, r * 1.06f, 3, 5, [22, 12, 6, 4], Growing(Colours.Skin.Side * 0.75f, Colours.Shell * 0.8f, 3, 0.45f), 1);
-                Mark(MarkKind.Fold, knuckle, foot, 0.035f * t, 0.5f);
-            }
+            Fingers(wrist, palm, s, mark, grasp, t, fingers);
 
             Vector3 hip = B(s * 0.110f, 1.065f, -0.015f), knee = new(hip.X + s * 0.050f, 0.600f * l, hip.Z + 0.115f * l), heel = new(knee.X + s * 0.005f, 0.165f * l, knee.Z - 0.185f * l), toe = new(heel.X + s * 0.005f, 0.045f, heel.Z + 0.130f);
             legs[side] = [hip, knee, heel, toe];
@@ -289,6 +272,30 @@ internal sealed partial class AlienMaker
         _care = p => 1 + 2.0f * (1 - Geo.Smooth(0.20f, 0.34f, Vector3.Distance(p, H(0, -0.06f, 0.07f)) / b));
         _budget = [2500, 1060, 400, 130];
         (_landmarks["nose"], _landmarks["back"]) = (H(0, 0, 0.16f), B(0, 1.9f, 0));
+    }
+
+    /// <summary>A hand that ends in four long fingers and a thumb, two bones each, and each with a claw from its last knuckle on.</summary>
+    /// <param name="made">Gets the fingers. They wear the skin of the body, so they are made when that is finished.</param>
+    private void Fingers(Vector3 wrist, Vector3 palm, float s, string mark, float grasp, float t, List<Func<Part>> made)
+    {
+        Vector3 down = Geo.Unit(palm - wrist), across = Geo.Across(X * s, down), top = Vector3.Cross(down, across) * s;
+        if (top.Z < 0) top = -top;
+        for (int i = 0; i < 5; i++)
+        {
+            // Four fingers, and a thumb that stands off on the inside.
+            bool thumb = i == 4;
+            float fan = thumb ? -1.05f : (i - 1.4f) * 0.23f, len = (thumb ? 0.74f : i switch { 1 => 1.08f, 2 => 1.04f, 3 => 0.90f, _ => 1 }) * grasp, r = (thumb ? 0.0205f : 0.0195f) * t;
+            Vector3 aim = Geo.Unit(down * MathF.Cos(fan) + across * MathF.Sin(fan) + top * 0.30f), foot = palm + across * (thumb ? -0.030f : (i - 1.5f) * 0.024f) * t - down * (thumb ? 0.070f * grasp : 0.010f);
+            Vector3 knuckle = foot + aim * 0.125f * len, curl = Geo.Unit(aim - top * 0.75f), point = knuckle + curl * (0.115f + 0.070f * _spikes) * len;
+            string n = thumb ? "Thumb" : "Finger" + (i + 1), name = thumb ? "thumb" : "finger " + (i + 1);
+            _clay["arm" + mark].Ball(foot, r * 1.05f, 0.025f);
+            _bones.Add(n + "A" + mark, "Hand" + mark, foot, knuckle);
+            _bones.Add(n + "B" + mark, n + "A" + mark, knuckle, point);
+            made.Add(() => Pieces.Rod($"{name} {mark}", Slot.Skin, n + "A" + mark, foot - aim * 0.016f, knuckle, r, r * 1.12f, [24, 12, 6, 0], _finish!, 0.9f));
+            // From the last knuckle on the finger is its own claw.
+            Spike($"{name} claw {mark}", Slot.Claws, n + "B" + mark, knuckle - curl * 0.012f, Vector3.Lerp(knuckle, point, 0.5f) + top * 0.022f * len, point, r * 1.06f, 3, 5, [22, 12, 6, 4], Growing(Colours.Skin.Side * 0.75f, Colours.Shell * 0.8f, 3, 0.45f), 1);
+            Mark(MarkKind.Fold, knuckle, foot, 0.035f * t, 0.5f);
+        }
     }
 
     /// <summary>Strips of skin that hang off the stalker, two bones each.</summary>

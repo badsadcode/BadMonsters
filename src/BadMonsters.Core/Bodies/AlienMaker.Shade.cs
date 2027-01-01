@@ -261,9 +261,9 @@ internal sealed partial class AlienMaker
 
     /// <summary>Long toes, spread wide, each with a hook.</summary>
     /// <param name="foot">Half the width and half the length of the foot they stand on.</param>
-    private void Spread(string name, string bone, Vector3 end, Vector2 foot, float claw, float s, string mark, Rng random)
+    private void Spread(string name, string bone, Vector3 end, Vector2 foot, float claw, float s, string mark, Rng random, float fine = 1)
     {
-        float t = _thick;
+        float t = _thick * fine;
         var limb = _clay[name + mark];
         for (int i = 0; i < 4; i++)
         {

@@ -136,7 +136,10 @@ A hive of insects that carry lamps. At 60 m you see the light first, so every ki
 - Staggered gallops (`Staggered` in `AlienMoves.Leaps.cs`): an idea of Tom. He chose to keep both, so the usual ones stay as they are and a new gallop on four legs gets a `2` as well.
 - The hollow stalker (`Lurker.cs`, `AlienMaker.Hollow.cs`, `AlienMoves.Hollow.cs`, family `lurker`): 4360 / 2000 / 880 / 260 triangles, 51 bones. Done, not tried in the game. Modelled upright so that it can stand; `Crouched` is the pose it waits in and every movement counts from there, `Up(...)` turns upright values into that. New for others: `Starved.Holes` (eaten through, with a raw rim), `Spread` (long toes) and `Shred` (torn strips), both shared with the shade.
 - Known: with very short legs and arms together its knees dip up to 9 cm into the ground in the bite and the pounce.
-- Still to come, when Tom says so: Fungal Siren.
+- The fungal siren (`Shelf.cs`, `Spore.cs`, `AlienMaker.Siren.cs`, `AlienMoves.Siren.cs`, family `spore`): 5722 / 2575 / 893 / 279 triangles, 58 bones of the 60 a monster may have. Done, not tried in the game. New for others: `Shelf` (a bracket of fungus with a wavy rim, upper and lower side as two parts) and the finish `Fungus` (wrinkles and rings above, gills that fork below, with their own colour and light). Its fingers and the stalker's come from the same `Fingers`.
+- The spores themselves are for the game: `Spores` counts at 1.02 s, `Spread-loop` is for as long as they come. The monster has no particles.
+- Known: a thread of slime of some seeds dips up to 6 cm into the ground for a moment when it falls in `Death2`.
+- A body that kneels: bend the spine, not `Pitch`, because knees follow the hips; and lay the feet flat (`leg*.p` 2.55), or it stands on its toes and the knees go into the ground.
 
 ## 4. Czerw
 

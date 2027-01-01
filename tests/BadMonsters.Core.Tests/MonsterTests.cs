@@ -10,10 +10,10 @@ namespace BadMonsters.Core.Tests;
 /// <summary>Promises that games and texture painters rely on. Few and small on purpose: every monster takes a second or two.</summary>
 public class MonsterTests
 {
-    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "brinemaw", "brinemaw_wide", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "skitter_fed", "czerw", "slinger_fed", "scorcher_fed", "brute_fed", "moth_fed", "mite", "burrower", "weaver", "mirrorback", "choir", "leechray", "broodmother", "ironback", "ironback_longtail", "cocoon", "cocoon_fed", "nest", "nest_fed", "shade", "hollow"];
+    public static TheoryData<string> Takes => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "brinemaw", "brinemaw_wide", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "skitter_fed", "czerw", "slinger_fed", "scorcher_fed", "brute_fed", "moth_fed", "mite", "burrower", "weaver", "mirrorback", "choir", "leechray", "broodmother", "ironback", "ironback_longtail", "cocoon", "cocoon_fed", "nest", "nest_fed", "shade", "hollow", "siren"];
     /// <summary>What stands where it grew.</summary>
     public static TheoryData<string> Rooted => ["cocoon", "cocoon_fed", "nest", "nest_fed"];
-    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "brinemaw", "brinemaw_wide", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "skitter_fed", "slinger_fed", "scorcher_fed", "brute_fed", "moth_fed", "mite", "burrower", "weaver", "mirrorback", "choir", "leechray", "broodmother", "wirewasp", "ironback", "ironback_longtail", "shade", "hollow"];
+    public static TheoryData<string> Moving => ["hauler", "glutton", "stalker", "tripod", "gaper", "drifter", "dreamer", "brood", "thicket", "wailer", "lasher", "mauler", "mauler_biomech", "mauler_war", "brinemaw", "brinemaw_wide", "skitter", "slinger", "scorcher", "skitter_armored", "slinger_armored", "scorcher_armored", "brute", "brute_armored", "moth", "moth_armored", "moth_bat", "skitter_fed", "slinger_fed", "scorcher_fed", "brute_fed", "moth_fed", "mite", "burrower", "weaver", "mirrorback", "choir", "leechray", "broodmother", "wirewasp", "ironback", "ironback_longtail", "shade", "hollow", "siren"];
     private static Recipe Of(string take) => Recipe.For(Body.All.Single(b => b.Takes.Any(t => t.Id == take)).Id, take);
     private static readonly Dictionary<string, Monster> Known = [];
     private static Monster Usual(string take)
@@ -182,7 +182,7 @@ public class MonsterTests
         Assert.True(Fitting.Compare(usual, other).Stretched < 1.5f);
     }
 
-    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("mauler_biomech"), InlineData("mauler_war"), InlineData("brinemaw"), InlineData("brinemaw_wide"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored"), InlineData("scorcher"), InlineData("scorcher_armored"), InlineData("brute"), InlineData("brute_armored"), InlineData("moth"), InlineData("moth_armored"), InlineData("moth_bat"), InlineData("skitter_fed"), InlineData("slinger_fed"), InlineData("scorcher_fed"), InlineData("brute_fed"), InlineData("moth_fed"), InlineData("mite"), InlineData("burrower"), InlineData("weaver"), InlineData("mirrorback"), InlineData("choir"), InlineData("leechray"), InlineData("broodmother"), InlineData("ironback"), InlineData("ironback_longtail"), InlineData("wirewasp"), InlineData("czerw"), InlineData("cocoon"), InlineData("nest"), InlineData("nest_fed"), InlineData("shade"), InlineData("hollow")]
+    [Theory, InlineData("tripod"), InlineData("gaper"), InlineData("drifter"), InlineData("dreamer"), InlineData("brood"), InlineData("thicket"), InlineData("lasher"), InlineData("mauler"), InlineData("mauler_biomech"), InlineData("mauler_war"), InlineData("brinemaw"), InlineData("brinemaw_wide"), InlineData("skitter"), InlineData("slinger"), InlineData("skitter_armored"), InlineData("slinger_armored"), InlineData("scorcher"), InlineData("scorcher_armored"), InlineData("brute"), InlineData("brute_armored"), InlineData("moth"), InlineData("moth_armored"), InlineData("moth_bat"), InlineData("skitter_fed"), InlineData("slinger_fed"), InlineData("scorcher_fed"), InlineData("brute_fed"), InlineData("moth_fed"), InlineData("mite"), InlineData("burrower"), InlineData("weaver"), InlineData("mirrorback"), InlineData("choir"), InlineData("leechray"), InlineData("broodmother"), InlineData("ironback"), InlineData("ironback_longtail"), InlineData("wirewasp"), InlineData("czerw"), InlineData("cocoon"), InlineData("nest"), InlineData("nest_fed"), InlineData("shade"), InlineData("hollow"), InlineData("siren")]
     public void Aliens_keep_the_places_in_the_texture_too(string take)
     {
         var usual = Usual(take);
@@ -255,7 +255,7 @@ public class MonsterTests
         Assert.True(Last("brinemaw_wide") < Last("brinemaw") - 0.15f, $"{Last("brinemaw_wide"):0.00} against {Last("brinemaw"):0.00} m");
     }
 
-    [Theory, InlineData("hauler"), InlineData("wailer"), InlineData("brinemaw"), InlineData("mauler_war"), InlineData("tripod"), InlineData("ironback"), InlineData("shade"), InlineData("hollow")]
+    [Theory, InlineData("hauler"), InlineData("wailer"), InlineData("brinemaw"), InlineData("mauler_war"), InlineData("tripod"), InlineData("ironback"), InlineData("shade"), InlineData("hollow"), InlineData("siren")]
     public void Eyes_lie_deeper_when_told_to_and_stay_in_the_head(string take)
     {
         static Vector3 Eye(Recipe r) { var body = r.Family.Sculpt(r); return body.Landmarks.First(l => l.Key.StartsWith("eye")).Value; }
@@ -333,6 +333,39 @@ public class MonsterTests
     {
         var one = Monster.Make(Of("hollow") with { Seed = seed }, 0);
         foreach (string clip in new[] { "run", "sprint", "sprintleap", "jump", "pounce", "death2" }) Assert.True(Motion.Check(one, one.Clip(clip)).Below < 0.02f, clip);
+    }
+
+    [Fact]
+    public void The_fungal_siren_hides_under_its_cap_and_gets_up_again()
+    {
+        var m = Usual("siren");
+        float Head(string clip, float at) { var c = m.Clip(clip); return new Posed(m.Sculpture.Skeleton, c.Frames[(int)(at * (c.Frames.Length - 1))], c.Mover).Joints[m.Sculpture.Skeleton["Head"]].Y; }
+        float tall = Head("idle", 0), low = Head("hidden", 0);
+        Assert.True(tall > low * 1.5f, $"{low:0.00} to {tall:0.00} m");
+        Assert.Equal(tall, Head("hide", 0), 0.03f);
+        Assert.Equal(low, Head("hide", 1), 0.02f);
+        Assert.Equal(low, Head("unfold", 0), 0.02f);
+        Assert.Equal(tall, Head("unfold", 1), 0.03f);
+    }
+
+    [Theory, InlineData(1u), InlineData(4u), InlineData(7u)]
+    public void Chest_and_hips_of_the_siren_are_always_grown_over(uint seed)
+    {
+        // Small shelves on a large body are the least it can wear.
+        var r = Of("siren") with { Seed = seed };
+        foreach (string key in new[] { "mantle", "skirt" }) r = r.With(key, -1);
+        var body = r.With("body", 1).Family.Sculpt(r.With("body", 1));
+        var skin = body.Parts.Single(p => p.Name == "body");
+        Part[] shelves = [.. body.Parts.Where(p => p.Slot == Slot.Chitin && p.Solid is not null && !p.Name.StartsWith("gills"))];
+        Bone chest = body.Skeleton.Bones[body.Skeleton["Chest"]], hips = body.Skeleton.Bones[body.Skeleton["Hips"]];
+        foreach (var (at, way) in new[] { (Vector3.Lerp(chest.Joint, chest.End, 0.62f), 1f), (Vector3.Lerp(chest.Joint, chest.End, 0.40f), 1f), (hips.Joint + new Vector3(0, 0.03f, 0), 1f), (hips.Joint, -1f) })
+            foreach (float x in new[] { -0.07f, 0, 0.07f })
+            {
+                // Looks at it from far away. Something that grew there has to be in the way.
+                var p = at + new Vector3(x, 0, 2 * way);
+                while (p.Z * way > -0.5f && skin.Skin(p) > 0.003f && shelves.All(s => s.Skin(p) > 0.003f || s.Solid!(p) > 0.006f)) p.Z -= way * 0.003f;
+                Assert.True(skin.Skin(p) > 0.003f, $"bare at {p}");
+            }
     }
 
     [Theory, InlineData(2u), InlineData(5u), InlineData(8u)]
