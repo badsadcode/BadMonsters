@@ -26,7 +26,7 @@ internal sealed partial class BugMaker
         _bones.Add("Head", "Body", B(0, 0.02f, 0.47f), B(0, -0.01f, 0.76f));
 
         // ---------------- a dense body in fluff
-        Vector3 wine = Tone(0x57293D);
+        Vector3 wine = Fluffy;
         Pelt Fluff(string name, IReadOnlyList<(Vector3, Vector3, float)> grain, float dark = 1, Vector3? back = null) => new()
         {
             Palette = new(back ?? wine * 0.80f * dark, wine * 0.72f * dark, wine * 0.50f * dark, wine, wine * 0.34f, wine * 0.8f), Bone = new(0.6f, 0.55f, 0.45f), Marks = [], Grain = grain, Bare = 0, Wounds = 0, Wet = 0.12f,
@@ -158,6 +158,8 @@ internal sealed partial class BugMaker
         (_landmarks["nose"], _landmarks["back"]) = (B(0, -0.03f, 0.79f), B(0, 0.22f, 0.15f));
     }
 
+    private Vector3 Fluffy => _recipe.Colour("fluff", Tone(0x57293D));
+    private Vector3 Winged => _recipe.Colour("wings", Tone(Bug.Kind(_recipe.Take) == "wirewasp" ? 0xDA8420 : _recipe.Take.EndsWith(Bug.Batwing) ? 0x8A3F2C : 0xB85C33));
     private Vector3 Tone(int rgb) => AlienMaker.Tinted(Geo.Rgb(rgb), _hue, _recipe["vivid"], _dark);
 
     /// <summary>One wing on two bones: an upper and a lower side that meet at the edge.</summary>
@@ -192,7 +194,7 @@ internal sealed partial class BugMaker
 
         var spot = On(middle, fan.Edge(middle) * eye);
         _landmarks[$"{name.ToLowerInvariant()}wing eye {mark}"] = spot;
-        var finish = new Membrane { Wing = fan, Color = Tone(0xB85C33), Veins = Tone(0xF2B86B), Fluff = Tone(0x57293D), Light = _look.Light, Hot = _look.Hot, Eye = spot, Size = size * wide * MathF.Sqrt(_eyes), Glow = _recipe["glow"], Worn = _recipe["worn"], Dirt = _recipe["dirt"] * 0.5f, Seed = Own(name + mark) };
+        var finish = new Membrane { Wing = fan, Color = Winged, Veins = Tone(0xF2B86B), Fluff = Fluffy, Light = _look.Light, Hot = _look.Hot, Eye = spot, Size = size * wide * MathF.Sqrt(_eyes), Glow = _recipe["glow"], Worn = _recipe["worn"], Dirt = _recipe["dirt"] * 0.5f, Seed = Own(name + mark) };
         Sheets(name.ToLowerInvariant() + "wing " + mark, Slot.Chitin, fan, zoned, 0.07f * wide, [0, 0.20f, 0.42f, 0.62f, 0.82f, 1], [104, 48, 18, 8], [96, 44, 18, 6], finish);
     }
 
@@ -267,7 +269,7 @@ internal sealed partial class BugMaker
         string far = "wing:hand" + mark, near = "wing:arm" + mark;
         (_zones[far], _zones[near]) = (["ForeWing1" + mark, "ForeWing2" + mark], ["ForeWing1" + mark, "ForeWing2" + mark, "HindWing1" + mark, "HindWing2" + mark]);
 
-        var finish = new Leather { Wing = sail, Skin = Tone(0x57293D), Thin = Tone(0x8A3F2C), Bone = Tone(0x3A2A33), Light = _look.Light, Hot = _look.Hot, Glow = _recipe["glow"], Worn = _recipe["worn"], Dirt = _recipe["dirt"] * 0.6f, Seed = Own("bat" + mark) };
+        var finish = new Leather { Wing = sail, Skin = Fluffy, Thin = Winged, Bone = Tone(0x3A2A33), Light = _look.Light, Hot = _look.Hot, Glow = _recipe["glow"], Worn = _recipe["worn"], Dirt = _recipe["dirt"] * 0.6f, Seed = Own("bat" + mark) };
         foreach (int up in (int[])[1, -1])
         {
             var c = new Cage();

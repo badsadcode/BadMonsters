@@ -23,6 +23,14 @@ public abstract class Body
     public virtual IReadOnlyList<Slider> Own(string take) => [];
     /// <summary>What its family sculpts, without the sizes of single parts.</summary>
     public IReadOnlyList<Slider> Sculpted(string take) => [.. Sliders, .. Own(take)];
+    /// <summary>The colours that can be picked, each as it is now.</summary>
+    public abstract IReadOnlyList<Swatch> Swatches(Recipe recipe);
+    /// <summary>With the one for its fur, which begins as the colour of the skin below it.</summary>
+    public IReadOnlyList<Swatch> SwatchesOf(Recipe recipe)
+    {
+        var own = Swatches(recipe);
+        return [.. own, new(Swatch.Fur, "Fur", "Instead of the colour of the skin below it", recipe.Colour(Swatch.Fur, Fur.Tinted(recipe, own[0].Color)))];
+    }
     /// <summary>Shapes the body. The cages must be built the same way for every recipe of a take.</summary>
     public abstract Sculpture Sculpt(Recipe recipe);
     /// <summary>Everything it can do. <paramref name="skin"/> is the closest level, to keep it above the ground.</summary>
@@ -33,6 +41,6 @@ public abstract class Body
     public IReadOnlyList<Slider> SlidersOf(string take) => [.. Sculpted(take), .. Proportions.Of(this, take), .. Fur.Of(this, take)];
     public Slider Slider(string take, string key) => Sliders.FirstOrDefault(s => s.Key == key) ?? Own(take).FirstOrDefault(s => s.Key == key) ?? (Fur.IsFur(key) ? Fur.Of(this, take) : Proportions.Of(this, take)).FirstOrDefault(s => s.Key == key) ?? throw new FormatException($"A {take} has no slider '{key}'. It has: {string.Join(", ", SlidersOf(take).Select(s => s.Key))}.");
 
-    public static IReadOnlyList<Body> All { get; } = [new Bodies.Brute(), new Bodies.Alien(), new Bodies.Old(), new Bodies.Ghoul(), new Bodies.Beast(), new Bodies.Bug(), new Bodies.Hive(), new Bodies.Worm(), new Bodies.Deep()];
+    public static IReadOnlyList<Body> All { get; } = [new Bodies.Brute(), new Bodies.Alien(), new Bodies.Old(), new Bodies.Ghoul(), new Bodies.Beast(), new Bodies.Bug(), new Bodies.Hive(), new Bodies.Worm(), new Bodies.Deep(), new Bodies.Iron()];
     public static Body Get(string id) => All.FirstOrDefault(b => b.Id == id) ?? throw new FormatException($"There is no body '{id}'. There are: {string.Join(", ", All.Select(b => b.Id))}.");
 }

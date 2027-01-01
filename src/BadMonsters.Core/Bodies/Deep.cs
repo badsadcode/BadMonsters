@@ -28,6 +28,9 @@ public sealed class Deep : Body
         .. Alien.Common.Skip(11),
     ];
 
+    public override IReadOnlyList<Slider> Own(string take) => Alien.Gaze;
+
+    public override IReadOnlyList<Swatch> Swatches(Recipe recipe) => new AlienMaker(recipe).Swatches();
     public override Sculpture Sculpt(Recipe recipe) => new AlienMaker(recipe).Make();
     public override Moves Move(Recipe recipe, Sculpture body, Level skin) => new AlienMoves(recipe, body, skin).All();
 }

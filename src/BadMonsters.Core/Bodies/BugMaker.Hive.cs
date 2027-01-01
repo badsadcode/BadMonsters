@@ -263,7 +263,7 @@ internal sealed partial class BugMaker
         var silk = new Silk
         {
             Inside = body.Distance, Tall = 2.2f * l, Visor = visor, VisorSize = new Vector2(0.088f, 0.036f) * t * MathF.Sqrt(_mouth), Clear = Geo.Clamp01(0.5f + 0.5f * (_mouth - 1)),
-            Thread = AlienMaker.Tinted(Geo.Rgb(0xC7B38F), _hue, _recipe["vivid"], _dark), Light = _look.Light, Hot = _look.Hot, Climb = (0.55f + 0.85f * fed) * l, Glow = _recipe["glow"], Loose = _recipe["worn"], Wet = Wet, Dirt = _recipe["dirt"], Seed = Own("silk"),
+            Thread = SilkColour, Light = _look.Light, Hot = _look.Hot, Climb = (0.55f + 0.85f * fed) * l, Glow = _recipe["glow"], Loose = _recipe["worn"], Wet = Wet, Dirt = _recipe["dirt"], Seed = Own("silk"),
         };
         Wall("pod", ["Body", "Pod1", "Pod2", "Pod3", "Tip", "KneeL", "KneeR", "ElbowL", "ElbowR", "Palm", "Face"], clay, [.. ((float[])[0, 0.07f, 0.17f, 0.30f, 0.45f, 0.60f, 0.74f, 0.88f, 1.02f, 1.15f, 1.28f, 1.41f, 1.53f, 1.65f, 1.77f, 1.88f, 1.98f, 2.08f, 2.18f]).Select(Ring)], 1.3f * MathF.Max(t, b * t), 2, [1500, 660, 225, 84], silk, 1, 5);
         _top = 2.23f * l;

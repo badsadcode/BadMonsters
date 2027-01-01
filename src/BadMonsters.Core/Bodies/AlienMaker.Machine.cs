@@ -5,12 +5,16 @@ namespace BadMonsters.Core.Bodies;
 /// <summary>What has been bolted to the mauler, in the metres of its sculpture. The parts themselves come from the <see cref="Workshop"/>.</summary>
 internal sealed partial class AlienMaker
 {
+    private Vector3 Lamps => _recipe.Colour("lamps", Lit(Geo.Rgb(0xFF2408)));
+    private Vector3 Warning => _recipe.Colour("paint", Tint(Geo.Rgb(0xB57A1C)));
+    private Vector3 Drab => _recipe.Colour("coat", Tint(Geo.Rgb(0x4A5148)));
+
     /// <param name="k">Its trunk and head.</param>
     /// <param name="up">Up and ahead as its head sees them.</param>
     private void Machine(Limb k, Func<float, float, float, Vector3> B, Func<float, float, float, Vector3> H, Vector3 up, Vector3 ahead)
     {
         float b = _body, t = _thick, g = _growing, plates = MathF.Pow(1.25f, _recipe["plates"]), thick = MathF.Pow(1.5f, _recipe["cables"]);
-        Vector3 red = Lit(Geo.Rgb(0xFF2408)), hot = Lit(Geo.Rgb(0xFFC27A)), ochre = Tint(Geo.Rgb(0xB57A1C)), drab = Tint(Geo.Rgb(0x4A5148)), black = Geo.Rgb(0x1B1A1C), oxide = Tint(Geo.Rgb(0x5A1F17));
+        Vector3 red = Lamps, hot = _recipe.Colours.ContainsKey("lamps") ? Vector3.Lerp(red, Vector3.One, 0.5f) : Lit(Geo.Rgb(0xFFC27A)), ochre = Warning, drab = Drab, black = Geo.Rgb(0x1B1A1C), oxide = Tint(Geo.Rgb(0x5A1F17));
         var look = new Steel { Shape = _ => 1, Light = red, Hot = hot, Glow = _recipe["glow"], Rust = _recipe["rust"], Dirt = _recipe["dirt"] };
         var shop = new Workshop(_bones, _zones, _hard, look, _seed);
         float Trunk(Vector3 p) => k.Distance(p);

@@ -60,6 +60,7 @@ namespace BadMonsters.Cli
 
             Options for a monster
               --seed 7  --name grom  --<slider> value   see 'list', for example --height 5 --fat 0.8
+              --colour skin=#3A5F2A,light=#40E0FF       these colours exactly, whatever seed and sliders say
 
             Options for files
               --out folder  --texture 2048  --separate  (a material for each slot instead of one for all)
@@ -84,6 +85,8 @@ namespace BadMonsters.Cli
                 foreach (var t in body.Takes) foreach (var s in body.Own(t.Id)) Console.WriteLine($"  Only {t.Id}: --{s.Key,-10} {s.Min} to {s.Max}, usually {s.Usual}  {s.Help}");
                 Console.WriteLine("  Parts, -1 to 1, usually 0");
                 foreach (var t in body.Takes) Console.WriteLine($"    {t.Id}: {string.Join(" ", Proportions.Of(body, t.Id).Select(s => "--" + s.Key))}");
+                Console.WriteLine("  Colours to pick, for example --colour skin=#3A5F2A");
+                foreach (var t in body.Takes) Console.WriteLine($"    {t.Id}: {string.Join(" ", body.SwatchesOf(Recipe.For(body.Id, t.Id)).Select(s => $"{s.Key}={Swatch.Text(Swatch.Rgb(s.Color))}"))}");
                 Console.WriteLine("  Fur, for example --fur 0.6 --fur-head -1 --fur-neck-long 1");
                 foreach (var t in body.Takes) Console.WriteLine($"    {t.Id}: {string.Join(" ", Fur.Of(body, t.Id).Select(s => "--" + s.Key))}");
             }
@@ -95,6 +98,8 @@ namespace BadMonsters.Cli
                 : throw new ArgumentException($"There is no take or file '{what}'. Run 'badmonsters list'.");
             if (options.TryGetValue("seed", out var seed)) r = r with { Seed = ulong.TryParse(seed, out ulong n) ? n : throw new FormatException("--seed needs a whole number.") };
             if (options.TryGetValue("name", out var name)) r = r with { Name = name };
+            foreach (string pick in (options.GetValueOrDefault("colour") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+                r = pick.Split('=') is [var key, var colour] ? r.WithColour(key.Trim(), Swatch.Parse(colour, "--colour " + key)) : throw new FormatException("--colour needs pairs like skin=#3A5F2A.");
             foreach (var s in r.Family.SlidersOf(r.Take)) if (options.TryGetValue(s.Key, out var v)) r = r.With(s.Key, Recipe.Parse(v, "--" + s.Key));
             return r;
         }
@@ -103,7 +108,7 @@ namespace BadMonsters.Cli
         {
             if (words.Count == 0) throw new ArgumentException("This command needs a take or a recipe file.");
             var list = words.Select(w => Read(w, options)).ToList();
-            foreach (var key in list.SelectMany(r => r.Family.SlidersOf(r.Take)).Select(s => s.Key).Append("seed").Append("name")) options.Remove(key);
+            foreach (var key in list.SelectMany(r => r.Family.SlidersOf(r.Take)).Select(s => s.Key).Append("seed").Append("name").Append("colour")) options.Remove(key);
             return list;
         }
 

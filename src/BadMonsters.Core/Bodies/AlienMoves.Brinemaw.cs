@@ -53,6 +53,8 @@ internal sealed partial class AlienMoves
         // The same two as a wolf would do them: the back folds and stretches, up and down instead of from side to side.
         ("Gallop", () => Go("Gallop", Lope(0.84f, 0.34f, 0.88f, 0.26f, 1.15f))),
         ("GallopFast", () => Go("GallopFast", Lope(0.62f, 0.27f, 0.92f, 0.30f, 1.45f))),
+        // One leap after the other, and the whole length of it whips through each.
+        ("SprintLeap", () => Leaping("SprintLeap", new(0.90f, 0.17f, 0.80f, 0.42f, -0.10f, -0.03f, 0.16f, 0.12f), Whip)),
         // On its belly through reeds.
         ("Crawl", () => Go("Crawl", Wallow(2.4f, 0.72f, 0.50f, 0.09f, 1.35f, 0.24f))),
         ("WalkBack", () => Go("WalkBack", Wallow(1.9f, 0.68f, 0.46f, 0.12f, 0.8f) with { Heading = 180, Lands = [0, 0.5f, 0.25f, 0.75f] })),
@@ -283,6 +285,17 @@ internal sealed partial class AlienMoves
         for (int i = 1; i <= 6; i++) s[$"Tail{i}.p"] += (0.05f + 0.005f * i) * MathF.Sin(t * MathF.Tau - i * 0.5f);
         s["Tail1.p"] += 0.14f * fold + 0.10f; Taste(t, s, 1, 0.2f);
     }) { Tip = 0.75f };
+
+    /// <summary>The back folds over the gathered legs and straightens like a bow; the bend runs on down the tail.</summary>
+    private static void Whip(Airtime b, Stance s)
+    {
+        float t = b.Time;
+        s["Y"] -= 0.05f * b.Press; s["Pitch"] += 0.18f * b.Nose - 0.06f * b.Press - 0.04f; s["Spine.p"] += 0.26f * b.Press - 0.14f * b.Stretch; s["Chest.p"] += 0.18f * b.Press - 0.10f * b.Stretch;
+        s["Neck.p"] -= 0.14f * b.Nose + 0.10f * b.Press - 0.05f * b.Stretch; s["Head.p"] -= 0.06f * b.Nose; s["Jaw.p"] += 0.10f + 0.26f * b.Stretch;
+        s["Chest.r"] += 0.06f * b.Lean; s["Chest.y"] -= 0.07f * b.Lean; s["Spine.y"] += 0.05f * b.Lean; s["Neck.y"] += 0.06f * b.Lean;
+        for (int i = 1; i <= 6; i++) { s[$"Tail{i}.p"] += 0.11f * Wave(t - 0.10f - i * 0.07f) + 0.02f; s[$"Tail{i}.y"] += 0.05f * Wave(t - 0.2f - i * 0.08f); }
+        Taste(t, s, 1, 0.2f);
+    }
 
     /// <summary>One hand rows: broad on the way that pushes, flat on the way back.</summary>
     /// <param name="side">1 for the left hand.</param>

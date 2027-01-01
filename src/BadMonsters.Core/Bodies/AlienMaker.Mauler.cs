@@ -165,7 +165,7 @@ internal sealed partial class AlienMaker
                 var foot = Rooted(s, z, Slit(z), -1);
                 Spike($"lower tooth {i + 1} {mark}", Slot.Teeth, "Jaw" + mark, foot, foot + up * 0.032f * big * b + X * s * out_ * b, foot + up * 0.064f * big * b + X * s * out_ * 0.7f * b, 0.0140f * MathF.Sqrt(big) * b, 2, 4, [10, 4, 0, 0], Fang, 1.4f);
             }
-            if (!machine || s > 0) Eye("eye " + mark, "Head", H(0, 0.050f, 0.120f), Geo.Unit(X * s * 0.80f + up * 0.16f + ahead * 0.62f), 0.0260f * _eyes * b, 0.4f * b, 0.35f);
+            if (!machine || s > 0) Eye("eye " + mark, "Head", H(0, 0.050f, 0.120f), Geo.Unit(X * s * 0.80f + up * 0.16f + ahead * 0.62f), 0.0260f * _eyes * b, 0.4f * b, 0.35f, brow: 0.55f);
         }
         // The other thing looks where it wants.
         if (plain) foreach (var (n, x, y, z, r) in new[] { (1, 0.85f, 0.25f, 0.55f, 0.046f), (2, 0.55f, 0.95f, 0.15f, 0.034f), (3, 0.95f, -0.35f, 0.15f, 0.030f), (4, 0.25f, 0.55f, 0.95f, 0.027f), (5, 0.75f, 0.45f, -0.60f, 0.024f) })
@@ -277,10 +277,9 @@ internal sealed partial class AlienMaker
 
     private Pelt Coat(IReadOnlyList<Mark> marks, IReadOnlyList<(Vector3, Vector3, float)> grain, Func<Vector3, float> thin)
     {
-        var p = Colours.Skin;
         return new()
         {
-            Palette = new(Tint(p.Back), Tint(p.Side), Tint(p.Belly), p.Flush, Tint(p.Crease), Tint(p.Spot)), Bone = Bone, Light = Lit(Colours.Light), Hot = Lit(Colours.Hot), Marks = marks, Grain = grain, Thin = thin, Inside = _inside, Bones = _bonesOpen, Covered = _covered, Seed = _seed,
+            Palette = Colours.Skin, Bone = Bone, Light = Colours.Light, Hot = Colours.Hot, Marks = marks, Grain = grain, Thin = thin, Inside = _inside, Bones = _bonesOpen, Covered = _covered, Seed = _seed,
             Depth = _recipe["rough"], Bare = _recipe["bare"], Wounds = _recipe["wounds"], Wet = _recipe["wet"], Dirt = _recipe["dirt"], Glow = _recipe["glow"],
         };
     }

@@ -26,6 +26,12 @@ internal sealed partial class AlienMoves
         ("Walk", () => Go("Walk", Four(1.35f, 0.66f, 0.72f, 0.24f))),
         ("Run", () => Go("Run", Gallop(0.70f, 0.38f, 0.98f, 0.34f, 0.15f))),
         ("Sprint", () => Go("Sprint", Gallop(0.54f, 0.30f, 1.12f, 0.38f, 0.21f))),
+        // One leap after the other, mouth first.
+        ("SprintLeap", () => Leaping("SprintLeap", new(0.86f, 0.17f, 1.05f, 0.50f, -0.06f, 0.14f, 0.22f), (b, s) =>
+        {
+            s["Y"] -= 0.05f + 0.12f * b.Press; s["Pitch"] += 0.22f * b.Nose - 0.03f; s["Chest.p"] += 0.14f * b.Press - 0.12f * b.Stretch - 0.10f * b.Nose; s["Mouth.Open"] += 0.06f + 0.34f * b.Stretch;
+            s["Chest.r"] += 0.08f * b.Lean; s["Chest.y"] -= 0.07f * b.Lean; s["Roll"] += 0.03f * Wave(b.Time - 0.28f); s["tail.p"] += 0.05f + 0.18f * Wave(b.Time - 0.12f); s["tail.y"] += 0.15f * b.Lean;
+        })),
         ("Sneak", () => Go("Sneak", Four(2.2f, 0.72f, 0.62f, 0.18f) with { Body = (t, s) => { Roll4(t, s, 0.6f); s["Y"] -= 0.24f; s["Pitch"] += 0.02f; s["Mouth.Open"] += 0.05f; s["tail.p"] += 0.10f; } })),
         ("WalkBack", () => Go("WalkBack", Four(1.45f, 0.68f, 0.56f, 0.22f) with { Heading = 180, Lands = [0, 0.5f, 0.25f, 0.75f] })),
         ("WalkLeft", () => Go("WalkLeft", Four(1.2f, 0.64f, 0.46f, 0.22f) with { Heading = 90 })),

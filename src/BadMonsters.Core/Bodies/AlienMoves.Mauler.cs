@@ -37,6 +37,15 @@ internal sealed partial class AlienMoves
         ("Walk", () => Go("Walk", Amble(1.45f, 0.66f, 0.70f, 0.13f))),
         ("Run", () => Go("Run", Bound(0.66f, 0.36f, 1.06f, 0.24f, 0.10f))),
         ("Sprint", () => Go("Sprint", Bound(0.50f, 0.30f, 1.02f, 0.26f, 0.12f))),
+        // One leap after the other. In plate it flies lower and lands harder; pistons for tendons only let it reach a short way ahead.
+        ("SprintLeap", () => Leaping("SprintLeap", _whole ? new(0.78f, 0.155f, 0.80f, 0.28f, -0.02f, 0.04f, 0.14f, 0.24f) : new(0.74f, 0.15f, _machine ? 0.64f : 0.80f, 0.40f, -0.02f, _machine ? 0.01f : 0.04f, _machine ? 0.12f : 0.18f, 0.32f), (b, s) =>
+        {
+            float heavy = _whole ? 1.5f : 1, limber = _whole ? 0.7f : 1;
+            // The hips go up as the back folds, or its chest would end on the ground.
+            s["Y"] -= 0.03f * b.Press * heavy; s["Pitch"] += (0.16f * b.Nose - 0.15f * b.Press) * limber - 0.02f; s["Spine.p"] += (0.20f * b.Press - 0.12f * b.Stretch) * limber; s["Chest.p"] += (0.13f * b.Press - 0.08f * b.Stretch) * limber;
+            s["Neck.p"] -= 0.15f * b.Nose * limber + 0.10f * b.Press * limber - 0.05f * b.Stretch - 0.04f * (heavy - 1); s["Head.p"] -= 0.07f * b.Nose; s["Jaw.p"] += 0.08f + 0.20f * b.Stretch; s["Tail.p"] -= 0.4f;
+            s["Chest.r"] += 0.07f * b.Lean; s["Chest.y"] -= 0.06f * b.Lean; s["Roll"] += 0.03f * Wave(b.Time - 0.28f); s["Neck.y"] += 0.05f * b.Lean; s["Head.r"] -= 0.05f * b.Lean;
+        })),
         ("Sneak", () => Go("Sneak", Amble(2.3f, 0.72f, 0.58f, 0.10f) with { Body = (t, s) => { Lumber(t, s, 0.7f); s["Y"] -= 0.16f; s["Neck.p"] += 0.14f; s["Head.p"] -= 0.16f; s["Chest.p"] += 0.03f; } })),
         ("WalkBack", () => Go("WalkBack", Amble(1.55f, 0.68f, 0.50f, 0.12f) with { Heading = 180, Lands = [0, 0.5f, 0.25f, 0.75f] })),
         ("WalkLeft", () => Go("WalkLeft", Amble(1.25f, 0.64f, 0.34f, 0.12f) with { Heading = 90 })),

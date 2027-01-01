@@ -137,7 +137,7 @@ internal sealed partial class BruteMaker
         {
             h.Ball(H(s * 0.115f, -0.17f, 0.83f), 0.085f * k, soft * 0.35f);
             // Brow, temple, cheekbone.
-            h.Tube(H(s * 0.06f, 0.30f, 0.76f), H(s * 0.56f, 0.24f, 0.40f), R(0.075f, 0.075f), R(0.105f, 0.10f) * (0.7f + 0.35f * m.Brow), R(0.09f, 0.09f), Y, soft * 0.5f, H(s * 0.05f, 0.05f, 0.08f) - _head);
+            h.Tube(H(s * 0.06f, 0.30f - 0.07f * Anger, 0.76f + 0.04f * Anger), H(s * 0.56f, 0.24f + 0.05f * Anger, 0.40f), R(0.075f, 0.075f), R(0.105f, 0.10f) * (0.7f + 0.35f * m.Brow + 0.15f * MathF.Max(0, Anger)), R(0.09f, 0.09f), Y, soft * 0.5f, H(s * 0.05f, 0.05f, 0.08f) - _head);
             h.Oval(H(s * 0.68f, 0.26f, 0.14f), Size(0.10f, 0.22f, 0.22f), soft, _tilt, cut: true);
             h.Tube(H(s * 0.64f, -0.10f, 0.0f), H(s * 0.27f, -0.18f, 0.66f), R(0.085f, 0.08f), R(0.125f, 0.10f), R(0.08f, 0.07f), Y, soft * 0.5f, H(s * 0.10f, 0.02f, 0.08f) - _head);
             // The lower jaw hangs from its hinge, far too low.
@@ -167,15 +167,7 @@ internal sealed partial class BruteMaker
             }
         foreach (float s in (float[])[1, -1])
         {
-            var eye = EyeAt(s);
-            var look = EyeLook(s);
-            Vector3 across = Geo.Unit(Vector3.Cross(Y, look));
-            h.Cut(eye - look * EyeR * 0.2f, eye + look * EyeR * 1.6f, new Vector2(EyeR * 1.0f), V(EyeR * 1.12f, EyeR * 0.95f), V(EyeR * 1.45f, EyeR * 1.15f), across, 0.09f * k);
-            foreach (float v in (float[])[1, -1])
-            {
-                float lift = v > 0 ? 0.74f : -0.78f;
-                h.Tube(eye - across * EyeR * 1.02f + look * EyeR * 0.45f, eye + across * EyeR * 1.02f + look * EyeR * 0.45f, new Vector2(EyeR * 0.22f), V(EyeR * 0.34f, EyeR * 0.27f), new Vector2(EyeR * 0.22f), look, EyeR * 0.45f, Y * EyeR * lift + look * EyeR * 0.62f);
-            }
+            SculptEye(h, s, k);
         }
         foreach (float s in (float[])[1, -1]) h.Ball(EyeAt(s), EyeR, 0.004f);
         // A deep throat behind the ring of the lips.
@@ -268,11 +260,10 @@ internal sealed partial class BruteMaker
             var way = Geo.Across(new(random.Signed(), random.Signed(), random.Signed() * 0.4f), Geo.Unit(Clay.Slope(_clay.Distance, at, 0.01f))) * random.Range(0.012f, 0.05f);
             Mark(random.Value() < 0.6f ? MarkKind.Raw : MarkKind.Scar, Clay.Settle(_clay.Distance, at - way), Clay.Settle(_clay.Distance, at + way), random.Range(0.007f, 0.012f), 0.9f);
         }
-        var p = Pale;
         float rough = _recipe["rough"], size = MathF.Pow(_recipe[Body.Height] / _recipe.Design.Height, -0.35f);
         return new()
         {
-            Palette = new(Tint(p.Back), Tint(p.Side), Tint(p.Belly), Tint(p.Flush), Tint(p.Crease), Tint(p.Spot)),
+            Palette = Coloured(_recipe),
             Marks = marks, Mouth = q => Geo.Smooth(0.016f, 0.004f, _mouth.Distance(q)), Seed = _seed,
             Cell = 0.020f * size, Cracks = rough * 0.045f, Folds = rough * 0.38f, Lumps = 0.62f, Warts = _recipe["warts"], Dirt = _recipe["dirt"], Gloss = 1.6f, Blotch = _recipe["blotch"], Veins = 2.4f,
         };

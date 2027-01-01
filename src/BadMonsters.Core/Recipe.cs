@@ -17,6 +17,9 @@ public sealed record Recipe
     /// <summary>Only what differs from the take.</summary>
     public ImmutableSortedDictionary<string, float> Values { get; init; } = ImmutableSortedDictionary.Create<string, float>(StringComparer.Ordinal);
 
+    /// <summary>Only the colours that were picked, as 0xRRGGBB. All others are those of the take, moved by the sliders.</summary>
+    public ImmutableSortedDictionary<string, int> Colours { get; init; } = ImmutableSortedDictionary.Create<string, int>(StringComparer.Ordinal);
+
     public Body Family => Core.Body.Get(Body);
     public Take Design => Family.Take(Take);
     public string FileName => Name != "" ? string.Concat(Name.Select(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-' ? c : '_')) : Body + "_" + Take;
@@ -43,12 +46,25 @@ public sealed record Recipe
         return this with { Values = value == MathF.Round(Usual(key), 3) ? Values.Remove(key) : Values.SetItem(key, value) };
     }
 
+    /// <param name="rgb">Nothing gives the colour back to the take and its sliders.</param>
+    public Recipe WithColour(string key, int? rgb)
+    {
+        if (rgb is null) return this with { Colours = Colours.Remove(key) };
+        var known = Family.SwatchesOf(this);
+        if (known.All(s => s.Key != key)) throw new FormatException($"A {Take} has no colour '{key}'. It has: {string.Join(", ", known.Select(s => s.Key))}.");
+        return this with { Colours = Colours.SetItem(key, rgb.Value & 0xFFFFFF) };
+    }
+
+    /// <summary>The picked colour, or else the other one.</summary>
+    public System.Numerics.Vector3 Colour(string key, System.Numerics.Vector3 otherwise) => Colours.TryGetValue(key, out int rgb) ? Geo.Rgb(rgb) : otherwise;
+
     public string ToJson()
     {
         var json = new JsonObject { ["format"] = Format };
         if (Name != "") json["name"] = Name;
         (json["body"], json["take"], json["seed"]) = (Body, Take, Seed);
         if (Values.Count > 0) json["values"] = new JsonObject(Values.Select(v => KeyValuePair.Create(v.Key, (JsonNode?)JsonValue.Create(v.Value))));
+        if (Colours.Count > 0) json["colours"] = new JsonObject(Colours.Select(c => KeyValuePair.Create(c.Key, (JsonNode?)JsonValue.Create(Swatch.Text(c.Value)))));
         return json.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
     }
 
@@ -59,6 +75,7 @@ public sealed record Recipe
             if (JsonNode.Parse(text) is not JsonObject o || (string?)o["format"] != Format) throw new FormatException($"This is not a {Format} recipe.");
             var r = For((string?)o["body"] ?? "brute", (string?)o["take"]) with { Name = (string?)o["name"] ?? "", Seed = (ulong?)o["seed"] ?? 1 };
             if (o["values"] is JsonObject values) foreach (var (key, value) in values) r = r.With(key, (float?)value ?? throw new FormatException($"{key} needs a number."));
+            if (o["colours"] is JsonObject colours) foreach (var (key, value) in colours) r = r.WithColour(key, Swatch.Parse((string?)value ?? "", key));
             return r;
         }
         catch (JsonException e) { throw new FormatException("This is not a recipe: " + e.Message); }

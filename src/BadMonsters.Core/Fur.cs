@@ -19,7 +19,7 @@ public static class Fur
     private static readonly Region[] Regions =
     [
         new("head", "Head", "Head|Jaw[LR]?|Snout", 0.8f, 0.55f), new("neck", "Neck", "Neck2?", 1.2f, 1.25f), new("chest", "Chest", "Chest|Shoulder[LR]|Top|Bag|Crown", 1.1f, 1.15f),
-        new("trunk", "Trunk", "Spine|Body|Heap|Abdomen|Belly", 1, 1), new("hips", "Hips", "Hips", 1, 1), new("back", "Back plates", "(Plate[0-9]|Case[LR]|Shell[LR])", 1, 0.9f),
+        new("trunk", "Trunk", "Spine|Body|Heap|Abdomen|Belly", 1, 1), new("hips", "Hips", "Hips", 1, 1), new("back", "Back plates", "(Plate[0-9][LR]?|Case[LR]|Shell[LR])", 1, 0.9f),
         new("upperarms", "Upper arms", "UpperArm[LR]", 1, 0.9f), new("forearms", "Forearms", "LowerArm[LR]", 1, 0.9f), new("hands", "Hands", "Hand[LR]", 0.6f, 0.45f),
         new("thighs", "Thighs", "Upper(Leg|Limb)?[FMB]?[LRB]", 1, 0.9f), new("calves", "Calves", "Lower(Leg|Limb)?[FMB]?[LRB]", 1, 0.8f), new("feet", "Feet", "(Foot|Pad)[FMB]?[LRB]", 0.6f, 0.5f),
         new("tail", "Tail", "Tail[0-9]?", 1, 0.9f), new("arms", "Arms", "Arm[0-9][LR]|Arm[A-E]_[0-9]", 0.8f, 0.7f), new("branches", "Branches", "Branch.+", 0.8f, 0.7f),
@@ -54,6 +54,13 @@ public static class Fur
 
     /// <summary>How strong the wind in its fur is.</summary>
     public static float Wind(Recipe r) => Math.Clamp(r.Values.TryGetValue("fur-wind", out float v) ? v : 0.25f, 0, 4);
+
+    /// <summary>The colour of hair on skin of this colour. A little lighter, because its roots are dark.</summary>
+    internal static Vector3 Tinted(Recipe r, Vector3 skin)
+    {
+        float Value(string key) => r.Values.TryGetValue(key, out float v) ? v : 0;
+        return AlienMaker.Tinted(skin, Value("fur-hue"), Value("fur-vivid"), Value("fur-dark")) * 1.18f;
+    }
 
     /// <summary>More strips than this help nobody, however far somebody pushes the slider.</summary>
     private const int Most = 30_000;
@@ -142,7 +149,7 @@ public static class Fur
                 if (look.Glow > 0.15f) return null;
                 color += look.Color / 5;
             }
-            color = AlienMaker.Tinted(color, Value("fur-hue"), Value("fur-vivid"), Value("fur-dark")) * (1 + d.Shade * 0.16f) * 1.18f;
+            color = recipe.Colour(Swatch.Fur, Tinted(recipe, color)) * (1 + d.Shade * 0.16f);
             return new(root, normal, way, side, reach, broad, lift, Vector3.Clamp(color, Vector3.Zero, Vector3.One), grip, d.Look, d.Order);
         }
 

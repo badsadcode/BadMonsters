@@ -53,7 +53,7 @@ internal sealed partial class BugMaker
         Vector3 a = On(from, upFrom), b = upTo == default ? to : On(to, upTo);
         // One that hangs falls away from where it sticks, and grows thin.
         if (upTo == default) sag = 0.22f * Vector3.Distance(a, b);
-        Thread(name, bone, a, bone, b, sag, radius * (upTo == default ? 0.7f : 0.8f), [34, 12, 0, 0], new Strand { Color = AlienMaker.Tinted(Geo.Rgb(0xC7B38F), _hue, _recipe["vivid"], _dark), Rough = 0.5f, Seed = Own(name) }, upTo == default ? 2.0f : 2.6f, upTo == default ? 0.5f : 2.6f);
+        Thread(name, bone, a, bone, b, sag, radius * (upTo == default ? 0.7f : 0.8f), [34, 12, 0, 0], new Strand { Color = SilkColour, Rough = 0.5f, Seed = Own(name) }, upTo == default ? 2.0f : 2.6f, upTo == default ? 0.5f : 2.6f);
     }
 }
 

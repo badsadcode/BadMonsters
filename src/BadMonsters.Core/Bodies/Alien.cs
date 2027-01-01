@@ -34,6 +34,15 @@ public sealed class Alien : Body
         new("light", "Glow colour", "Glow", -180, 180, 0, "Turns the colour of its light around the colour wheel, in degrees", false),
     ];
 
+    /// <summary>For everything whose eyes sit in something.</summary>
+    internal static readonly Slider[] Gaze =
+    [
+        new("sockets", "Eye sockets", "Eyes", -1, 1, 0, "How deep its eyes lie"),
+        new("angry", "Angry look", "Eyes", -1, 1, 0, "Pulls brows and lids down toward the nose. To the left it looks almost friendly"),
+    ];
+    public override IReadOnlyList<Slider> Own(string take) => Gaze;
+
+    public override IReadOnlyList<Swatch> Swatches(Recipe recipe) => new AlienMaker(recipe).Swatches();
     public override Sculpture Sculpt(Recipe recipe) => new AlienMaker(recipe).Make();
 
     public override Moves Move(Recipe recipe, Sculpture body, Level skin) => new AlienMoves(recipe, body, skin).All();

@@ -55,14 +55,19 @@ internal sealed partial class AlienMaker
     public Sculpture Make()
     {
         _bones.Add("Root", null, default, new(0, 0.1f, 0));
-        switch (_recipe.Take) { case "gaper": Gaper(); break; case "lasher": Lasher(); break; case "mauler" or "mauler" + Beast.Machine or "mauler" + Beast.War: Mauler(); break; case "brinemaw" or "brinemaw" + Deep.Wide: Brinemaw(); break; case "drifter": Drifter(); break; case "dreamer": Dreamer(); break; case "brood": Brood(); break; case "thicket": Thicket(); break; default: Tripod(); break; }
+        switch (_recipe.Take) { case "gaper": Gaper(); break; case "lasher": Lasher(); break; case "mauler" or "mauler" + Beast.Machine or "mauler" + Beast.War: Mauler(); break; case "brinemaw" or "brinemaw" + Deep.Wide: Brinemaw(); break; case "ironback" or "ironback" + Iron.Longtail: Ironback(); break; case "drifter": Drifter(); break; case "dreamer": Dreamer(); break; case "brood": Brood(); break; case "thicket": Thicket(); break; default: Tripod(); break; }
         _cage.Tidy();
         foreach (var b in _bones.Bones) _zones["bone:" + b.Name] = [b.Name];
+        var skin = _finish ?? Skin();
         var parts = new List<Part>
         {
-            new() { Name = "body", Slot = Slot.Skin, Skin = _clay.Distance, Cage = _cage, Finish = _finish ?? Skin(), Budget = _budget, Rounds = 12, Relax = 0.45f, SoftWeights = 7, Care = _care },
+            new() { Name = "body", Slot = Slot.Skin, Skin = _clay.Distance, Cage = _cage, Finish = skin, Budget = _budget, Rounds = 12, Relax = 0.45f, SoftWeights = 7, Care = p => _care(p) + 2.5f * NearEye(p), Pull = p => 1 + 1.0f * NearEye(p) },
         };
         parts.AddRange(_hard);
+        parts.AddRange(Lids(skin));
+        // What has many eyes pays for their lids with triangles of its body: 6000 for all of it is the limit.
+        int over = parts.Sum(p => p.Budget[0]) - 5920;
+        if (over > 0) _budget[0] -= over;
         float top = _top;
         for (int i = -6; i <= 6; i++) top = MathF.Max(top, Clay.Touch(_clay.Distance, new(0, 0.8f, i * 0.12f), Y, 4).Y);
         return new() { Skeleton = _bones, Parts = parts, Zones = _zones, Distances = [15, 34, 75, 400], Scale = _recipe[Body.Height] / top, Landmarks = _landmarks, Glows = _recipe["glow"] > 0, Waterline = _afloat };

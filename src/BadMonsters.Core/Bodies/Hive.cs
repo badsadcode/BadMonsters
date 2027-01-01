@@ -31,6 +31,7 @@ public sealed class Hive : Body
         .. Alien.Common.Skip(11),
     ];
 
+    public override IReadOnlyList<Swatch> Swatches(Recipe recipe) => new BugMaker(recipe).Swatches();
     public override Sculpture Sculpt(Recipe recipe) => new BugMaker(recipe).Make();
     public override Moves Move(Recipe recipe, Sculpture body, Level skin) => new AlienMoves(recipe, body, skin).All();
 }

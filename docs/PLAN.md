@@ -125,7 +125,13 @@ A hive of insects that carry lamps. At 60 m you see the light first, so every ki
 - Known: from far away its legs are thin enough to flicker, like the weaver's.
 - The brine maw (`AlienMaker.Brinemaw.cs`, `AlienMoves.Brinemaw.cs`, finishes in `Brinehide.cs`, family `deep`): 5090 / 2480 / 1350 / 380 triangles, 49 bones, 50 movements. Done, not tried in the game. `brinemaw_wide` is the same with `corners` at 1 (`Lips` pulls the sides of the ring back, a wedge opens the cheeks, the teeth look for the gum). `Run` and `Sprint` bend from side to side, `Gallop` and `GallopFast` up and down (`Lope`). `Swimming` writes one wave from nose to tail. Its mouth is one ring instead of two jaws; it is modelled wide open and `_ready` closes it a little. New for others: `Clip.Swims` (no ground under it) and `Sculpture.Waterline`, both in the file. The origin is the same in the water as on land.
 - Known: with bulk, mouth and body at their upper ends and the shortest legs its feet slide a little in `Attack` and `Swallow`.
-- Still to come, when Tom says so: Shade Herd, Ironback, Hollow Stalker, Fungal Siren.
+- The ironback (`AlienMaker.Ironback.cs`, `AlienMoves.Ironback.cs`, `Slab.cs`, finishes in `Ironstone.cs`, family `iron`): 5730 / 2870 / 1470 / 740 triangles, 38 bones, 43 movements. Done, not tried in the game. Stance and proportions were measured on a model Tom made from the concept; no mesh or texture of it is used. New for others: `Slab`, an armour plate that lies on any shape, with `Teeth`, `Curl` (they bend up) and `Flare` (one edge stands off like a roof).
+- Known: with short legs, much bulk and a low head all at once its feet slide up to 10 cm in `Attack3`, `Slam` and `Eat`. It sleeps with its eyes open. `ironback_longtail` is the same with five tail bones on springs (the chain is called `Tail`, so the movements pull at it as at the one bone; `FitIronback` makes that less).
+- Leaps (`AlienMoves.Leaps.cs`): `Leaping` is one sprint in leaps for everything on four legs, and a `Spring` says how big. The rig pulls a body down to feet it cannot reach, so what stands wide gathers its legs first (`Arms`, `Legs`), and what has short arms folds them as soon as they leave the ground (`Fold`).
+- Known: the biomech leaps shorter than the other maulers (6.7 m/s), because its leg pistons come apart when the left hind leg reaches far ahead.
+- Picked colours (`Swatch.cs`, `Recipe.Colours`): each maker has one place, `Coloured` or `_look`, that gives the colours after seed, sliders and picks. Do not tint what comes from there again. `Swatches` lists what can be picked; a test fails if one of them is nowhere on the monster.
+- Eyes of all monsters: `Alien.Gaze` holds the sliders `sockets` and `angry`; `AlienMaker.Eye` and the brutes' own maker follow them.
+- Still to come, when Tom says so: Shade Herd, Hollow Stalker, Fungal Siren.
 
 ## 4. Czerw
 

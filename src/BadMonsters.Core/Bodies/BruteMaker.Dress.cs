@@ -12,7 +12,39 @@ internal sealed partial class BruteMaker
         ["stalker"] = new(Geo.Rgb(0x262422), Geo.Rgb(0x453832), Geo.Rgb(0x6C5143), Geo.Rgb(0x7A2F24), Geo.Rgb(0x151110), Geo.Rgb(0x1C1716)),
     };
 
-    private Vector3 Tint(Vector3 c)
+    /// <summary>The colours of its hide after seed, sliders and what somebody picked.</summary>
+    private static Palette Coloured(Recipe r)
+    {
+        var p = Palettes.GetValueOrDefault(r.Take, Pale);
+        var side = Tint(r, p.Side);
+        static float Seen(Vector3 v) => Vector3.Dot(v, new(0.3f, 0.59f, 0.11f));
+        // One colour for all of the skin keeps its light and dark places apart.
+        Vector3 Skin(string key, Vector3 design)
+        {
+            var c = Tint(r, design);
+            if (r.Colours.ContainsKey("skin")) c = Vector3.Clamp(r.Colour("skin", c) * (Seen(c) / MathF.Max(Seen(side), 0.02f)), Vector3.Zero, Vector3.One);
+            return r.Colour(key, c);
+        }
+        return new(Skin("back", p.Back), Skin("side", p.Side), Skin("belly", p.Belly), r.Colour("flush", Tint(r, p.Flush)), Skin("crease", p.Crease), Skin("spot", p.Spot));
+    }
+
+    public static IReadOnlyList<Swatch> Swatches(Recipe r)
+    {
+        var p = Coloured(r);
+        return
+        [
+            new("skin", "Whole skin", "All of its skin at once. Light and dark places stay apart", r.Colour("skin", Tint(r, Palettes.GetValueOrDefault(r.Take, Pale).Side))),
+            new("back", "Back", "", p.Back), new("side", "Sides", "", p.Side), new("belly", "Belly", "", p.Belly), new("spot", "Markings", "", p.Spot), new("crease", "Creases", "", p.Crease),
+            new("flush", "Raw flesh", "Lips, gums and sore places", p.Flush), new("teeth", "Teeth", "", Ivory(r)), new("claws", "Claws", "", Claw(r)), new("eyes", "Eyes", "", Iris(r)),
+        ];
+    }
+
+    private static Vector3 Ivory(Recipe r) => r.Colour("teeth", Geo.Rgb(0xD9C9A2));
+    private static Vector3 Claw(Recipe r) => r.Colour("claws", Tint(r, r.Body == "ghoul" ? Geo.Rgb(0x5A3A30) : Geo.Rgb(0x3A322B)));
+    private static Vector3 Iris(Recipe r) => r.Colour("eyes", r.Take switch { "glutton" => new(0.50f, 0.42f, 0.16f), "stalker" => new(0.95f, 0.50f, 0.08f), "wailer" => new(0.075f, 0.055f, 0.05f), _ => new(0.62f, 0.34f, 0.10f) });
+
+    private Vector3 Tint(Vector3 c) => Tint(_recipe, c);
+    private static Vector3 Tint(Recipe _recipe, Vector3 c)
     {
         float dark = _recipe["dark"], warm = _recipe["warm"], vivid = _recipe["vivid"], grey = Vector3.Dot(c, new(0.3f, 0.59f, 0.11f));
         var random = Rng.For(_recipe.Seed, "colour");
@@ -98,18 +130,18 @@ internal sealed partial class BruteMaker
             Mark(MarkKind.Scar, Clay.Settle(_clay.Distance, middle - way), Clay.Settle(_clay.Distance, middle + way), random.Range(0.022f, 0.034f));
         }
 
-        var p = Palettes[take];
         float rough = _recipe["rough"], size = MathF.Pow(_recipe[Body.Height] / _recipe.Design.Height, -0.35f);
         return new()
         {
-            Palette = new(Tint(p.Back), Tint(p.Side), Tint(p.Belly), Tint(p.Flush), Tint(p.Crease), Tint(p.Spot)),
+            Palette = Coloured(_recipe),
             Marks = marks, Mouth = p => Geo.Smooth(0.035f, 0.012f, _mouth.Distance(p)) * Geo.Smooth(0.10f, -0.05f, Vector3.Dot(p - Lips(0), Vector3.Transform(Z, _tilt)) / m.HeadSize + MathF.Pow(p.X / (m.SnoutWidth * m.HeadSize), 2) * (0.52f + m.Snout) * 0.45f), Seed = _seed,
             Cell = (take == "glutton" ? 0.050f : take == "stalker" ? 0.036f : 0.056f) * size, Cracks = rough * (take == "stalker" ? 0.7f : 1), Folds = rough, Lumps = take == "glutton" ? 1.3f : 1,
             Warts = _recipe["warts"], Dirt = _recipe["dirt"], Gloss = take == "stalker" ? 0.5f : 0.15f,
         };
     }
 
-    private static readonly Vector3 Bone = Geo.Rgb(0xD9C9A2), Root = Geo.Rgb(0x7A5B38), Nail = Geo.Rgb(0x3A322B), NailTip = Geo.Rgb(0x8D7D66);
+    private Vector3 Bone => Ivory(_recipe);
+    private static readonly Vector3 Root = Geo.Rgb(0x7A5B38), NailTip = Geo.Rgb(0x8D7D66);
 
     private IEnumerable<Part> Hard()
     {
@@ -169,7 +201,7 @@ internal sealed partial class BruteMaker
         if (_m.Gaunt) { root -= way * d.Radius * 1.0f; l += d.Radius * 1.0f; r = d.Radius * 0.78f; }
         // Toe claws rest on the ground, not in it.
         Vector3 Above(Vector3 p, float height) => p with { Y = MathF.Max(p.Y, height) };
-        return Spike(name, Slot.Claws, bone, Above(root, r), Above(root + way * l * 0.75f + d.Top * d.Radius * 0.22f, r * 0.8f), Above(root + way * l - d.Top * d.Radius * (0.25f + 0.65f * length), 0.008f), r, 2, 4, [14, 8, 0, 0], Growing(Tint(_m.Gaunt ? Geo.Rgb(0x5A3A30) : Nail), _m.Gaunt ? Geo.Rgb(0x9A8468) : NailTip, 0, 0.42f), 1.3f);
+        return Spike(name, Slot.Claws, bone, Above(root, r), Above(root + way * l * 0.75f + d.Top * d.Radius * 0.22f, r * 0.8f), Above(root + way * l - d.Top * d.Radius * (0.25f + 0.65f * length), 0.008f), r, 2, 4, [14, 8, 0, 0], Growing(Claw(_recipe), _m.Gaunt ? Geo.Rgb(0x9A8468) : NailTip, 0, 0.42f), 1.3f);
     }
 
     private Part EyeBall(Half h)
@@ -187,8 +219,7 @@ internal sealed partial class BruteMaker
         c.Join(a, b, _ => (chart, zone));
         int m = c.Add(at + look * r);
         for (int i = 0; i < 8; i += 2) c.Face(b[(i + 7) % 8], b[i], b[i + 1], m, chart, zone);
-        var iris = _recipe.Take switch { "glutton" => new Vector3(0.50f, 0.42f, 0.16f), "stalker" => new Vector3(0.95f, 0.50f, 0.08f), "wailer" => new Vector3(0.075f, 0.055f, 0.05f), _ => new Vector3(0.62f, 0.34f, 0.10f) };
-        return new() { Name = "eye " + h.Mark, Slot = Slot.Eyes, Skin = ball, Cage = c, Finish = new Eye { Middle = at, Look = look, Radius = r, Iris = iris, White = _m.Gaunt ? 0.16f : 1, Slit = _recipe.Take == "stalker", Seed = _seed }, Budget = [24, 10, 0, 0], Finer = 1, Rounds = 2, Relax = 0.2f, SoftWeights = 0 };
+        return new() { Name = "eye " + h.Mark, Slot = Slot.Eyes, Skin = ball, Cage = c, Finish = new Eye { Middle = at, Look = look, Radius = r, Iris = Iris(_recipe), White = _m.Gaunt ? 0.16f : 1, Slit = _recipe.Take == "stalker", Seed = _seed }, Budget = [24, 10, 0, 0], Finer = 1, Rounds = 2, Relax = 0.2f, SoftWeights = 0 };
     }
 
     private Part Ear(Half h)

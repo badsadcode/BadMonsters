@@ -33,6 +33,9 @@ public sealed class Ghoul : Body
         new("vivid", "Strength", "Colour", -1, 1, 0, "", false),
     ];
 
+    public override IReadOnlyList<Slider> Own(string take) => Alien.Gaze;
+
+    public override IReadOnlyList<Swatch> Swatches(Recipe recipe) => BruteMaker.Swatches(recipe);
     public override Sculpture Sculpt(Recipe r) => new BruteMaker(r, Shape(r)).Make();
     public override Moves Move(Recipe recipe, Sculpture body, Level skin) => new BruteMoves(recipe, body, skin).All();
 

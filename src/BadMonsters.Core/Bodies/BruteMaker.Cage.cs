@@ -133,10 +133,10 @@ internal sealed partial class BruteMaker
         float s = p.X >= 0 ? 1 : -1;
         Vector3 eye = EyeAt(s), look = EyeLook(s), side = Geo.Across(X, look), up = Vector3.Cross(look, side), q = p - eye;
         // Undoes the slant first, so that a point which is on the edge already stays where it is.
-        float across = Vector3.Dot(q, side) / EyeR, high = Vector3.Dot(q, up) / EyeR - across * s * 0.16f;
-        float turn = MathF.Atan2(high / (high > 0 ? 0.52f : 0.56f), across / 0.86f), x = MathF.Cos(turn) * 0.86f, y = MathF.Sin(turn) * (turn > 0 ? 0.52f : 0.56f);
+        float across = Vector3.Dot(q, side) / EyeR, high = Vector3.Dot(q, up) / EyeR - across * s * Slant;
+        float turn = MathF.Atan2(high / (high > 0 ? UpperLid : 0.56f), across / 0.86f), x = MathF.Cos(turn) * 0.86f, y = MathF.Sin(turn) * (turn > 0 ? UpperLid : 0.56f);
         // An angry slant: the inner corner is lower.
-        y += x * s * 0.16f;
+        y += x * s * Slant;
         return eye + Geo.Unit(look * MathF.Sqrt(MathF.Max(0.05f, 1 - x * x - y * y)) + side * x + up * y) * EyeR * 1.015f;
     }
 

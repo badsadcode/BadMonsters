@@ -16,6 +16,9 @@ public sealed class Old : Body
     ];
     public override IReadOnlyList<Slider> Sliders { get; } = [.. Alien.Common.Take(6), new("feelers", "Tentacles", "Body", -1, 1, 0, "How long they are"), .. Alien.Common.Skip(6)];
 
+    public override IReadOnlyList<Slider> Own(string take) => Alien.Gaze;
+
+    public override IReadOnlyList<Swatch> Swatches(Recipe recipe) => new AlienMaker(recipe).Swatches();
     public override Sculpture Sculpt(Recipe recipe) => new AlienMaker(recipe).Make();
 
     public override Moves Move(Recipe recipe, Sculpture body, Level skin) => new AlienMoves(recipe, body, skin).All();

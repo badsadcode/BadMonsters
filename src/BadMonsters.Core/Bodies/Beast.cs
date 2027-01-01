@@ -39,7 +39,7 @@ public sealed class Beast : Body
         .. Alien.Common.Skip(11),
     ];
 
-    public override IReadOnlyList<Slider> Own(string take) => take.EndsWith(Machine) ? Metal : take.EndsWith(War) ? Armour : [];
+    public override IReadOnlyList<Slider> Own(string take) => [.. Alien.Gaze, .. take.EndsWith(Machine) ? Metal : take.EndsWith(War) ? Armour : []];
     private static readonly Slider[] Armour =
     [
         new("rust", "Rust", "Armour", 0, 1, 0.25f, "How long it has been out in the rain", false),
@@ -54,6 +54,7 @@ public sealed class Beast : Body
         new("plates", "Plates", "Machine", -1, 1, 0, "How large its bolted plates are"),
     ];
 
+    public override IReadOnlyList<Swatch> Swatches(Recipe recipe) => new AlienMaker(recipe).Swatches();
     public override Sculpture Sculpt(Recipe recipe) => new AlienMaker(recipe).Make();
 
     public override Moves Move(Recipe recipe, Sculpture body, Level skin) => new AlienMoves(recipe, body, skin).All();

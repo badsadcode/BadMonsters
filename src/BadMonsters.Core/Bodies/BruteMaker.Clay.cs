@@ -204,7 +204,28 @@ internal sealed partial class BruteMaker
 
     // ---------------------------------------------------------------- head
 
-    private Vector3 EyeAt(float s) => _m.Gaunt ? H(s * 0.31f, 0.12f, 0.62f) : H(s * 0.36f, 0.10f, 0.66f);
+    private Vector3 EyeAt(float s) => (_m.Gaunt ? H(s * 0.31f, 0.12f, 0.62f) : H(s * 0.36f, 0.10f, 0.66f)) - EyeLook(s) * EyeR * 0.38f * Sunken;
+    /// <summary>What the sliders for the eyes say, kept where a face can still have it. At 0 both are the design itself.</summary>
+    private float Sunken => Math.Clamp(_recipe["sockets"], -0.7f, 2);
+    private float Anger => Math.Clamp(_recipe["angry"], -1.2f, 1.5f);
+    /// <summary>The slant of the lids: at 0.16 the inner corner is a little lower.</summary>
+    private float Slant => 0.16f + 0.24f * Anger;
+    private float UpperLid => 0.52f - 0.20f * Anger;
+
+    /// <summary>A pit for each eye with two lids in it.</summary>
+    private void SculptEye(Limb h, float s, float k)
+    {
+        Vector3 eye = EyeAt(s), look = EyeLook(s), across = Geo.Unit(Vector3.Cross(Y, look));
+        float out_ = 1.6f + 0.8f * MathF.Max(0, Sunken), wide = 1 + 0.12f * MathF.Max(0, Sunken);
+        h.Cut(eye - look * EyeR * 0.2f, eye + look * EyeR * out_, new Vector2(EyeR * 1.0f), V(EyeR * 1.12f, EyeR * 0.95f) * wide, V(EyeR * 1.45f, EyeR * 1.15f) * wide, across, 0.09f * k);
+        foreach (float v in (float[])[1, -1])
+        {
+            float lift = v > 0 ? 0.74f - 0.20f * Anger : -0.78f;
+            // Its outer end goes up as far as its inner end goes down.
+            var tilt = across * EyeR * 1.02f + Y * EyeR * (Slant - 0.16f) * s;
+            h.Tube(eye - tilt + look * EyeR * 0.45f, eye + tilt + look * EyeR * 0.45f, new Vector2(EyeR * 0.22f), V(EyeR * 0.34f, EyeR * 0.27f), new Vector2(EyeR * 0.22f), look, EyeR * 0.45f, Y * EyeR * lift + look * EyeR * 0.62f);
+        }
+    }
     private float EyeR => _m.EyeSize * _m.HeadSize * 1.25f;
     /// <summary>The line between the lips, from corner to corner: f goes from -1 to 1.</summary>
     private Vector3 Lips(float f, float up = 0, float outward = 0)
@@ -232,7 +253,7 @@ internal sealed partial class BruteMaker
         foreach (float s in (float[])[1, -1])
         {
             // Brow, cheekbone, chewing muscle, lower jaw.
-            h.Tube(H(s * 0.05f, 0.30f, 0.76f), H(s * 0.66f, 0.26f, 0.34f), R(0.13f, 0.13f), R(0.20f, 0.18f) * (0.7f + 0.35f * m.Brow), R(0.15f, 0.15f), Y, soft * 0.8f, H(s * 0.1f, 0.05f, 0.12f) - _head);
+            h.Tube(H(s * 0.05f, 0.30f - 0.07f * Anger, 0.76f + 0.04f * Anger), H(s * 0.66f, 0.26f + 0.05f * Anger, 0.34f), R(0.13f, 0.13f), R(0.20f, 0.18f) * (0.7f + 0.35f * m.Brow + 0.12f * MathF.Max(0, Anger)), R(0.15f, 0.15f), Y, soft * 0.8f, H(s * 0.1f, 0.05f, 0.12f) - _head);
             h.Tube(H(s * 0.68f, -0.02f, 0.08f), H(s * 0.34f, -0.08f, 0.66f + snout * 0.3f), R(0.17f, 0.14f), R(0.17f, 0.15f), R(0.12f, 0.12f), Y, soft * 0.8f, H(s * 0.10f, 0, 0.08f) - _head);
             h.Tube(H(s * 0.62f, 0.05f, 0.0f), H(s * m.JawWidth * 0.86f, -0.64f * m.JawDepth, 0.18f), R(0.2f, 0.16f), R(0.26f, 0.22f), R(0.20f, 0.18f), Z, soft);
             h.Tube(H(s * m.JawWidth * 0.84f, -0.58f * m.JawDepth, 0.06f), H(s * wide * 0.46f, -0.80f * m.JawDepth, 0.66f + snout), R(0.21f, 0.22f), R(0.19f, 0.20f), R(0.17f, 0.18f), Y, soft, H(s * 0.08f, 0, 0.0f) - _head);
@@ -254,15 +275,7 @@ internal sealed partial class BruteMaker
         // Eyes lie deep, between two lids.
         foreach (float s in (float[])[1, -1])
         {
-            var eye = EyeAt(s);
-            var look = EyeLook(s);
-            Vector3 across = Geo.Unit(Vector3.Cross(Y, look));
-            h.Cut(eye - look * EyeR * 0.2f, eye + look * EyeR * 1.6f, new Vector2(EyeR * 1.0f), V(EyeR * 1.12f, EyeR * 0.95f), V(EyeR * 1.45f, EyeR * 1.15f), across, 0.09f * k);
-            foreach (float v in (float[])[1, -1])
-            {
-                float lift = v > 0 ? 0.74f : -0.78f;
-                h.Tube(eye - across * EyeR * 1.02f + look * EyeR * 0.45f, eye + across * EyeR * 1.02f + look * EyeR * 0.45f, new Vector2(EyeR * 0.22f), V(EyeR * 0.34f, EyeR * 0.27f), new Vector2(EyeR * 0.22f), look, EyeR * 0.45f, Y * EyeR * lift + look * EyeR * 0.62f);
-            }
+            SculptEye(h, s, k);
         }
         foreach (float s in (float[])[1, -1]) h.Ball(EyeAt(s), EyeR, 0.004f);
         // The mouth is open a little, or there would be nothing to open later.

@@ -36,7 +36,7 @@ internal sealed partial class AlienMoves
         {
             "Idle2" => Burst(3.2f, 5.0f, 0.5f), "Idle3" => Burst(0.6f, 3.4f, 0.8f),
             "Walk" or "WalkBack" or "WalkLeft" or "WalkRight" or "Sneak" => t * MathF.Tau,
-            "Run" => t * 2 * MathF.Tau, "Sprint" => t * 2 * MathF.Tau,
+            "Run" => t * 2 * MathF.Tau, "Sprint" => t * 2 * MathF.Tau, "SprintLeap" => t * 3 * MathF.Tau,
             "Roar" => Burst(0.4f, 2.8f), "Threaten" => Burst(0.6f, 3.4f),
             "Attack" => Burst(0.05f, 1.45f), "Attack4" => Burst(0.10f, 2.40f), "Attack3" => Burst(0.2f, 1.7f), "StandingAttack" => Burst(0.05f, 1.2f), "Leap" => Burst(0.2f, 1.5f),
             "Hit" or "HitBack" or "HitLeft" or "HitRight" => Burst(0, 0.8f, 0.4f),

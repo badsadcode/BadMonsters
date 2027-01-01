@@ -5,11 +5,13 @@ namespace BadMonsters.Core.Bodies;
 /// <summary>What the war bear wears: steel over neck, shoulders and legs, leather that holds it, and a chain with skulls.</summary>
 internal sealed partial class AlienMaker
 {
+    private Vector3 RuneLight => _recipe.Colour("runes", Lit(Geo.Rgb(0x1C8CFF)));
+
     /// <param name="k">Its trunk and head.</param>
     private void Harness(Limb k, Func<float, float, float, Vector3> B, Func<float, float, float, Vector3> N, Func<float, float, float, Vector3> H, Vector3 up, Vector3 ahead)
     {
         float b = _body, t = _thick, plates = MathF.Pow(1.20f, _recipe["plates"]), wide = MathF.Sqrt(plates), g = MathF.Pow(_growing, 0.6f);
-        Vector3 signs = Lit(Geo.Rgb(0x1C8CFF)), hot = Lit(Geo.Rgb(0x6CCBFF)), dark = Geo.Rgb(0x8C9196), brown = Geo.Rgb(0x35211A);
+        Vector3 signs = RuneLight, hot = _recipe.Colours.ContainsKey("runes") ? Vector3.Lerp(signs, Vector3.One, 0.5f) : Lit(Geo.Rgb(0x6CCBFF)), dark = Geo.Rgb(0x8C9196), brown = Geo.Rgb(0x35211A);
         var look = new Steel { Shape = _ => 1, Color = dark, Light = signs, Hot = hot, Glow = _recipe["glow"] * _recipe["runes"], Rust = _recipe["rust"], Dirt = _recipe["dirt"], Edge = 0.012f };
         var shop = new Workshop(_bones, _zones, _hard, look, _seed);
         float Trunk(Vector3 p) => k.Distance(p);

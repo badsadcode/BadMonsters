@@ -165,9 +165,9 @@ internal sealed partial class AlienMaker
             Spike("wing claw " + mark, Slot.Claws, "Wing2" + mark, wing[1] - Y * 0.02f, wing[1] + new Vector3(s * 0.02f, 0.14f, 0.04f) * _spikes, wing[1] + new Vector3(s * 0.08f, 0.24f, 0.14f) * _spikes, 0.055f * b, 3, 6, [28, 14, 6, 0], Chitin(4), 1);
 
             // Three eyes on each side, the first one large.
-            Eye("eye 1 " + mark, "Head", B(0, 2.56f, 0.72f), new(s * 0.80f, 0.16f, 0.56f), 0.098f * _eyes * b, 1.2f * b);
-            Eye("eye 2 " + mark, "Head", B(0, 2.60f, 0.56f), new(s * 0.95f, 0.16f, 0.30f), 0.050f * _eyes * b, 1.2f * b);
-            Eye("eye 3 " + mark, "Head", B(0, 2.68f, 0.72f), new(s * 0.52f, 0.50f, 0.60f), 0.036f * _eyes * b, 1.2f * b);
+            Eye("eye 1 " + mark, "Head", B(0, 2.56f, 0.72f), new(s * 0.80f, 0.16f, 0.56f), 0.098f * _eyes * b, 1.2f * b, brow: 0);
+            Eye("eye 2 " + mark, "Head", B(0, 2.60f, 0.56f), new(s * 0.95f, 0.16f, 0.30f), 0.050f * _eyes * b, 1.2f * b, brow: 0);
+            Eye("eye 3 " + mark, "Head", B(0, 2.68f, 0.72f), new(s * 0.52f, 0.50f, 0.60f), 0.036f * _eyes * b, 1.2f * b, brow: 0);
         }
         for (int i = 0; i < 4; i++) Mark(MarkKind.Fold, B(0, 1.22f + i * 0.12f, 0.5f), B(0, 1.62f + i * 0.1f, 0.5f), 0.42f * b, 0.45f);
         Mark(MarkKind.Vein, B(0, 3.0f, 0.55f), B(0, 2.75f, -0.05f), 0.5f * b, 1);

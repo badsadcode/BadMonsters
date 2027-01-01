@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Media;
 using BadMonsters.Core;
 using Slider = Avalonia.Controls.Slider;
 
@@ -17,8 +18,10 @@ namespace BadMonsters.App;
 public sealed class ParameterPanel : StackPanel
 {
     private sealed record Row(Core.Slider About, Slider Slider, TextBox Value, Button Label);
+    private sealed record Paint(Button Box, Button Label, ColorView Picker);
 
     private readonly Dictionary<string, Row> _rows = [];
+    private readonly Dictionary<string, Paint> _paints = [];
     /// <summary>The groups of single parts are many, so they are folded up until somebody opens them.</summary>
     private readonly HashSet<string> _open = [];
     private EditorSession _session = null!;
@@ -44,6 +47,18 @@ public sealed class ParameterPanel : StackPanel
             row.Label.Opacity = r.Values.ContainsKey(key) ? 1 : 0.75;
             row.Label.IsEnabled = r.Values.ContainsKey(key);
         }
+        foreach (var s in r.Family.SwatchesOf(r))
+        {
+            var (box, label, picker) = _paints[s.Key];
+            bool picked = r.Colours.ContainsKey(s.Key);
+            var color = Color.FromUInt32(0xFF000000 | (uint)Swatch.Rgb(s.Color));
+            box.Background = new SolidColorBrush(color);
+            box.Classes.Set("picked", picked);
+            // The picker knows a hue even for grey and black; what comes back from the recipe would lose it.
+            if (picker.Color != color) picker.Color = color;
+            label.Opacity = picked ? 1 : 0.75;
+            label.IsEnabled = picked;
+        }
         _updating = false;
     }
 
@@ -54,6 +69,8 @@ public sealed class ParameterPanel : StackPanel
         _take = recipe.Body + "/" + recipe.Take;
         Children.Clear();
         _rows.Clear();
+        _paints.Clear();
+        var swatches = recipe.Family.SwatchesOf(recipe);
         foreach (var group in recipe.Family.SlidersOf(recipe.Take).GroupBy(s => s.Group))
         {
             var rows = new StackPanel();
@@ -70,8 +87,29 @@ public sealed class ParameterPanel : StackPanel
             }
             else Children.Add(new TextBlock { Text = group.Key, Classes = { "group" } });
             Children.Add(rows);
+            if (group.Key == "Colour") foreach (var s in swatches.Where(s => s.Key != Swatch.Fur)) rows.Children.Add(Make(s));
+            if (group.Key == "Fur") rows.Children.Add(Make(swatches.Single(s => s.Key == Swatch.Fur)));
             foreach (var s in group) rows.Children.Add(Make(s));
         }
+    }
+
+    /// <summary>A colour as it is now. A click opens a picker, and the monster follows while one drags in it.</summary>
+    private Grid Make(Swatch s)
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("96,*") };
+        var label = new Button { Content = s.Label, Classes = { "small" }, Padding = new Thickness(0), HorizontalAlignment = HorizontalAlignment.Left };
+        ToolTip.SetTip(label, (s.Help == "" ? "" : s.Help + ". ") + "Click to put it back");
+        ToolTip.SetShowOnDisabled(label, true);
+        label.Click += (_, _) => _session.Edit("", r => r.WithColour(s.Key, null));
+        var picker = new ColorView { IsAlphaEnabled = false, IsAlphaVisible = false, IsColorModelVisible = false };
+        picker.ColorChanged += (_, e) => { if (!_updating) _session.Edit("colour " + s.Key, r => r.WithColour(s.Key, (int)(e.NewColor.ToUInt32() & 0xFFFFFF))); };
+        var box = new Button { Classes = { "swatch" }, Flyout = new Flyout { Content = picker, Placement = PlacementMode.RightEdgeAlignedTop } };
+        AutomationProperties.SetName(box, s.Label + " colour");
+        ToolTip.SetTip(box, "Click to pick a colour. A picked one stays exactly as it is, the sliders below move the others");
+        Grid.SetColumn(box, 1);
+        grid.Children.Add(label); grid.Children.Add(box);
+        _paints[s.Key] = new(box, label, picker);
+        return grid;
     }
 
     private Grid Make(Core.Slider s)

@@ -5,7 +5,7 @@ public sealed class Bug : Body
 {
     /// <summary>How the name of an armoured kind ends. It has the body and the movements of the plain one.</summary>
     internal const string Armoured = "_armored";
-    internal static string Kind(string take) => take.EndsWith(Armoured) ? take[..^Armoured.Length] : take.EndsWith(Batwing) ? take[..^Batwing.Length] : take.EndsWith(Hive.Fed) ? take[..^Hive.Fed.Length] : take.EndsWith(Beast.Machine) ? take[..^Beast.Machine.Length] : take.EndsWith(Deep.Wide) ? take[..^Deep.Wide.Length] : take.EndsWith(Beast.War) ? take[..^Beast.War.Length] : take;
+    internal static string Kind(string take) => take.EndsWith(Armoured) ? take[..^Armoured.Length] : take.EndsWith(Batwing) ? take[..^Batwing.Length] : take.EndsWith(Hive.Fed) ? take[..^Hive.Fed.Length] : take.EndsWith(Beast.Machine) ? take[..^Beast.Machine.Length] : take.EndsWith(Deep.Wide) ? take[..^Deep.Wide.Length] : take.EndsWith(Iron.Longtail) ? take[..^Iron.Longtail.Length] : take.EndsWith(Beast.War) ? take[..^Beast.War.Length] : take;
     /// <summary>How the name of the moth with the wings of a bat ends.</summary>
     internal const string Batwing = "_bat";
 
@@ -53,9 +53,12 @@ public sealed class Bug : Body
         .. Alien.Common.Skip(11),
     ];
 
-    public override IReadOnlyList<Slider> Own(string take) => take.EndsWith(Hive.Fed) ? Meal : [];
+    public override IReadOnlyList<Slider> Own(string take) => [.. Sees(take) ? Alien.Gaze : [], .. take.EndsWith(Hive.Fed) ? Meal : []];
+    /// <summary>Whether its eyes sit in its head. Those of the mirrorback are on stalks, and those of the wasp are most of its head.</summary>
+    internal static bool Sees(string take) => Kind(take) is not ("mirrorback" or "wirewasp");
     private static readonly Slider[] Meal = [new("fed", "Fed", "Size", -1, 0.5f, 0, "How much it has eaten. At -1 it is as lean as the plain one")];
 
+    public override IReadOnlyList<Swatch> Swatches(Recipe recipe) => new BugMaker(recipe).Swatches();
     public override Sculpture Sculpt(Recipe recipe) => new BugMaker(recipe).Make();
 
     public override Moves Move(Recipe recipe, Sculpture body, Level skin) => new AlienMoves(recipe, body, skin).All();

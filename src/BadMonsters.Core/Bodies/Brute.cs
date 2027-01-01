@@ -37,6 +37,9 @@ public sealed class Brute : Body
         new("vivid", "Strength", "Colour", -1, 1, 0, "", false),
     ];
 
+    public override IReadOnlyList<Slider> Own(string take) => Alien.Gaze;
+
+    public override IReadOnlyList<Swatch> Swatches(Recipe recipe) => BruteMaker.Swatches(recipe);
     public override Sculpture Sculpt(Recipe r)
     {
         var usual = r.Take switch { "glutton" => BruteShape.Glutton, "stalker" => BruteShape.Stalker, _ => BruteShape.Hauler };

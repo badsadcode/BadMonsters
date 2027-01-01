@@ -59,7 +59,25 @@ internal sealed partial class BugMaker
         (_dark, _hue) = (dark, hue);
         Vector3 Tint(Vector3 c) => AlienMaker.Tinted(c, hue, vivid, dark);
         var own = Bug.Kind(recipe.Take) switch { "slinger" => Violet, "scorcher" => Ember, "brute" => Moor, "moth" => Dusk, "czerw" => Dune, "burrower" => Loam, "weaver" => Pale, "mirrorback" => Jet, "choir" => Reed, "leechray" => Night, "broodmother" => Moor, "wirewasp" => Vespine, _ => Hive };
-        _look = new(Tint(own.Shell), Tint(own.Plate), Tint(own.Joint), AlienMaker.Hue(own.Light, light), AlienMaker.Hue(own.Hot, light), Tint(own.Armour));
+        var glow = recipe.Colour("light", AlienMaker.Hue(own.Light, light));
+        _look = new(recipe.Colour("shell", Tint(own.Shell)), recipe.Colour("plate", Tint(own.Plate)), recipe.Colour("joint", Tint(own.Joint)), glow,
+            recipe.Colour("hot", AlienMaker.Brightest(recipe, glow, AlienMaker.Hue(own.Hot, light))), recipe.Colour("armour", Tint(own.Armour)));
+    }
+
+    public IReadOnlyList<Swatch> Swatches()
+    {
+        string kind = Bug.Kind(_recipe.Take);
+        // Only what is somewhere on it. A test looks.
+        var all = new List<Swatch>();
+        if (kind != "cocoon") all.AddRange([new("shell", "Shell", "", _look.Shell), new("plate", "Plates", "", _look.Plate)]);
+        all.Add(new("joint", "Joints", "And other soft places", _look.Joint));
+        if (_armoured || kind is "wirewasp" or "czerw") all.Add(new("armour", kind == "czerw" ? "Sand" : "Armour", "", _look.Armour));
+        if (kind == "moth") all.Add(new("fluff", "Fluff", "", Fluffy));
+        if (kind is "moth" or "wirewasp") all.Add(new("wings", "Wings", "", Winged));
+        if (kind is "weaver" or "broodmother" or "cocoon" || kind != "nest" && _recipe.Take.EndsWith(Bodies.Hive.Fed)) all.Add(new("silk", "Silk", "", SilkColour));
+        all.Add(new("light", "Glow", "", _look.Light));
+        if (kind != "wirewasp") all.Add(new("hot", "Glow, brightest", "", _look.Hot));
+        return all;
     }
 
     public Sculpture Make()
@@ -200,12 +218,26 @@ internal sealed partial class BugMaker
     private void Thorn(string name, Slot slot, string bone, Vector3 root, Vector3 middle, Vector3 tip, float radius, int rows, int sides, int[] budget, float density = 1, Vector3? wide = null, float thin = 1, Vector3? color = null) =>
         _parts.Add(Pieces.Spike(name, slot, bone, root, middle, tip, radius, rows, sides, budget, new Growth { Root = root, Tip = tip, AtRoot = color ?? _look.Shell * 0.8f, AtTip = Vector3.Lerp(_look.Plate * 0.8f, new(0.50f, 0.50f, 0.42f), 0.5f), Rings = 0, Rough = 0.40f, Seed = Own(name) }, density, wide, thin));
 
-    /// <summary>A bead of an eye on a hull.</summary>
+    /// <summary>A bead of an eye on a hull, under a ridge of shell. What has pits instead of eyes has no ridge.</summary>
     private void Bead(string name, string bone, Func<Vector3, float> skin, Vector3 from, Vector3 way, float radius, int[] budget)
     {
         way = Geo.Unit(way);
-        var at = Clay.Touch(skin, from, way, 0.6f * _body) - way * radius * 0.35f;
+        bool sees = _recipe.Body == "bug";
+        float deep = sees ? Math.Clamp(0.25f + 0.35f * _recipe["sockets"], 0, 1.2f) : 0, angry = sees ? Math.Clamp(0.45f + 0.65f * _recipe["angry"], -0.4f, 1.4f) : 0;
+        var skinned = Clay.Touch(skin, from, way, 0.6f * _body);
+        var at = skinned - way * radius * 0.35f;
         _parts.Add(Pieces.Eye(name, bone, at, way, radius, new Lantern { Middle = at, Axis = -way * radius * 1.6f, Radius = radius * 2, Light = _look.Light, Hot = _look.Hot, Joint = _look.Joint, Glow = _recipe["glow"], Seed = Own(name) }, budget));
         _landmarks[name] = at + way * radius;
+        // The small ones beside it have none.
+        if (!sees || name[4] is '2' or '3' or '4') return;
+        var (up, toward, sided) = Pieces.EyeFrame(at, way, radius);
+        foreach (bool below in (bool[])[false, true])
+        {
+            // The deeper the eye, the further its rim stands out around it.
+            float slant = (below ? 0.10f : 0.40f) * angry * sided, open = below ? 0.75f - 0.10f * angry : 0.62f - 0.25f * angry;
+            Vector3 across = toward * MathF.Cos(slant) - up * MathF.Sin(slant), high = up * MathF.Cos(slant) + toward * MathF.Sin(slant);
+            string lid = (below ? "lower rim of " : "ridge over ") + name;
+            _parts.Add(Pieces.Eyelid(lid, Slot.Chitin, bone, at, way, across, below ? -high : high, radius * (1.08f + 0.45f * deep), open, 0.44f, 0.22f + 0.25f * deep, below ? [14, 0, 0, 0] : [24, 8, 0, 0], Plated(lid, at - across * radius, at + across * radius, high, radius), skin));
+        }
     }
 }

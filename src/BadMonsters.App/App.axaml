@@ -16,6 +16,7 @@
   </Application.Resources>
   <Application.Styles>
     <FluentTheme DensityStyle="Compact" />
+    <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
     <Style Selector="Window"><Setter Property="FontSize" Value="13" /><Setter Property="Foreground" Value="{StaticResource Ink}" /></Style>
     <Style Selector="TextBlock.group"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Margin" Value="0,16,0,6" /></Style>
     <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="{StaticResource Muted}" /><Setter Property="FontSize" Value="12" /></Style>
@@ -32,6 +33,11 @@
     <Style Selector="Button.tile.chosen"><Setter Property="BorderBrush" Value="{StaticResource Brass}" /></Style>
     <Style Selector="Button.small:disabled /template/ ContentPresenter"><Setter Property="Background" Value="Transparent" /></Style>
     <Style Selector="Button.fold"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Margin" Value="0,12,0,4" /><Setter Property="Padding" Value="8,4" /><Setter Property="Background" Value="{StaticResource Raised}" /><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
+    <!-- Shows a colour, so it keeps that colour under the pointer too. -->
+    <Style Selector="Button.swatch"><Setter Property="Height" Value="22" /><Setter Property="Padding" Value="0" /><Setter Property="Margin" Value="0,1" /><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="BorderThickness" Value="1" /><Setter Property="BorderBrush" Value="{StaticResource Line}" /></Style>
+    <Style Selector="Button.swatch:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{Binding $parent[Button].Background}" /><Setter Property="BorderBrush" Value="{StaticResource Ink}" /></Style>
+    <Style Selector="Button.swatch:pressed /template/ ContentPresenter"><Setter Property="Background" Value="{Binding $parent[Button].Background}" /></Style>
+    <Style Selector="Button.swatch.picked"><Setter Property="BorderBrush" Value="{StaticResource Brass}" /></Style>
     <!-- Looks like a number until one clicks on it. -->
     <Style Selector="TextBox.value"><Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{StaticResource Muted}" /><Setter Property="Background" Value="Transparent" /><Setter Property="BorderBrush" Value="Transparent" /><Setter Property="Padding" Value="3,1" /><Setter Property="MinHeight" Value="0" /><Setter Property="MinWidth" Value="0" /><Setter Property="TextAlignment" Value="Right" /></Style>
     <Style Selector="TextBox.value.beyond"><Setter Property="Foreground" Value="{StaticResource Brass}" /></Style>

@@ -131,7 +131,7 @@ internal sealed partial class AlienMaker
             Blade("lower crest " + mark, "Head", root, root + new Vector3(s * 0.09f, 0.05f, -0.18f) * b * _spikes, root + new Vector3(s * 0.15f, -0.01f, -0.42f) * b * _spikes, 0.048f * b, new(0, 0.9f, 0.4f), 0.40f, 3, 6, [28, 14, 8, 0], 6);
             // Three eyes in a slanted row, the front one the largest.
             for (int i = 0; i < 3; i++)
-                Eye($"eye {i + 1} {mark}", "Head", H(0, 0.012f + i * 0.016f, 0.235f - i * 0.090f), Geo.Unit(X * s * 0.92f + up * 0.20f + ahead * (0.42f - i * 0.12f)), (0.0290f - i * 0.0070f) * _eyes * b, 0.25f * b, 0.45f + i * 0.40f);
+                Eye($"eye {i + 1} {mark}", "Head", H(0, 0.012f + i * 0.016f, 0.235f - i * 0.090f), Geo.Unit(X * s * 0.92f + up * 0.20f + ahead * (0.42f - i * 0.12f)), (0.0290f - i * 0.0070f) * _eyes * b, 0.25f * b, 0.45f + i * 0.40f, skull: true);
         }
 
         // ---------------- tail, a ring of shell at every joint

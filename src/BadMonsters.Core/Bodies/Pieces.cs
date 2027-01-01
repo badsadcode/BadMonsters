@@ -92,6 +92,51 @@ internal static class Pieces
         for (int v = 0; v < deep; v++) for (int u = 0; u < wide; u++) c.Face(grid[u, v], grid[u + 1, v], grid[u + 1, v + 1], grid[u, v + 1], chart, zone);
     }
 
+    /// <summary>
+    /// An eyelid, or the ridge of shell over the eye of a bug: a fold that lies on a ball from one corner of the eye to the other.
+    /// </summary>
+    /// <param name="toward">From the middle of the eye to its inner corner.</param>
+    /// <param name="edge">How far from the middle its edge is, as an angle. An upper one has <paramref name="up"/> up, a lower one down.</param>
+    /// <param name="wide">Half of what it covers, as an angle.</param>
+    public static Part Eyelid(string name, Slot slot, string bone, Vector3 at, Vector3 look, Vector3 toward, Vector3 up, float radius, float edge, float wide, float thick, int[] budget, IFinish finish, Func<Vector3, float> around)
+    {
+        Vector3 Along(float t) => look * MathF.Cos(edge + wide * t) + up * MathF.Sin(edge + wide * t);
+        const int steps = 6;
+        const float reach = 1.35f;
+        // The middle line, and across it the way along the ball.
+        (Vector3 At, Vector3 Way, Vector3 Side) On(int i)
+        {
+            float a = Geo.Lerp(-reach, reach, i / (float)steps);
+            Vector3 middle = Along(1), way = toward * MathF.Cos(a) - middle * MathF.Sin(a), out_ = toward * MathF.Sin(a) + middle * MathF.Cos(a);
+            return (at + out_ * radius, way, Vector3.Cross(way, out_));
+        }
+        Vector2 Size(int i) => new Vector2(MathF.Sin(wide) * (0.30f + 0.70f * MathF.Cos(Geo.Lerp(-reach, reach, i / (float)steps))), thick * (0.55f + 0.45f * MathF.Cos(Geo.Lerp(-reach, reach, i / (float)steps)))) * radius;
+        var clay = new Clay();
+        var l = clay.Limb("lid");
+        for (int i = 0; i < steps; i++) l.Tube(On(i).At, On(i + 1).At, Size(i), (Size(i) + Size(i + 1)) / 2, Size(i + 1), On(i).Side, i == 0 ? 0 : radius * 0.12f);
+        var c = new Cage();
+        int chart = c.Chart(name, 1.6f), zone = c.Zone("bone:" + bone);
+        int[]? last = null;
+        for (int i = 0; i <= steps; i++)
+        {
+            var (p, way, side) = On(i);
+            var ring = c.Ring(p, side, Vector3.Cross(way, side), Around(6), clay.Distance, radius);
+            if (last is not null) { c.Join(last, ring, _ => (chart, zone)); c.Cut(last[0], ring[0]); }
+            last = ring;
+        }
+        return new() { Name = name, Slot = slot, Skin = clay.Distance, Solid = p => MathF.Min(clay.Distance(p), around(p)), Cage = c, Finish = finish, Budget = budget, Finer = 1, Rounds = 2, Relax = 0.1f, SoftWeights = 0 };
+    }
+
+    /// <summary>Which way is up and which way is the nose, for an eye that looks along <paramref name="look"/>. An eye in the middle has no side with a nose.</summary>
+    public static (Vector3 Up, Vector3 Toward, float Sided) EyeFrame(Vector3 at, Vector3 look, float radius)
+    {
+        var up = Geo.Across(MathF.Abs(look.Y) < 0.94f ? Vector3.UnitY : Vector3.UnitZ, look);
+        var side = Vector3.Cross(up, look);
+        // The nose is toward the middle and in front.
+        float nose = Vector3.Dot(side, new Vector3(at.X > 0 ? -1 : 1, 0, 1));
+        return (up, nose < 0 ? -side : side, Geo.Smooth(0.2f, 1.2f, MathF.Abs(at.X) / radius) * MathF.Min(1, MathF.Abs(nose) * 1.5f));
+    }
+
     /// <summary>The front of an eyeball.</summary>
     public static Part Eye(string name, string bone, Vector3 at, Vector3 look, float radius, IFinish finish, int[] budget, float density = 2.6f)
     {

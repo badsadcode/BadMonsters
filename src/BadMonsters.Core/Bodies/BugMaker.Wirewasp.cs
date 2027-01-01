@@ -177,7 +177,7 @@ internal sealed partial class BugMaker
         _bones.Add(first, "Body", root - X * s * 0.05f * _body, root);
         _bones.Add(second, first, root, root + fan.Out * wide);
         _zones[zoned] = [second];
-        var finish = new Pane { Wing = fan, Skin = Tone(0xDA8420), Veins = Tone(0x1E1209), Thick = 0.017f * MathF.Sqrt(length), Worn = _recipe["worn"], Dirt = _recipe["dirt"], Seed = Own(name + mark) };
+        var finish = new Pane { Wing = fan, Skin = Winged, Veins = Tone(0x1E1209), Thick = 0.017f * MathF.Sqrt(length), Worn = _recipe["worn"], Dirt = _recipe["dirt"], Seed = Own(name + mark) };
         Sheets($"{name.ToLowerInvariant()}wing {mark}", Slot.Wings, fan, zoned, 0.03f * wide, [0, 0.30f, 0.62f, 0.85f, 1], budget, budget, finish);
         // The knuckle that it turns on.
         Hull($"knuckle {name.ToLowerInvariant()} {mark}", Slot.Chitin, first, [new(root - X * s * 0.045f * _body - Y * 0.02f * _body, 0.030f * _body, 0.026f * _body), new(root + fan.Out * 0.05f * _body, 0.020f * _body, 0.018f * _body)], fan.Fore, 6, 0, [18, 8, 0, 0], Plated("knuckle " + name + mark, root - X * s * 0.05f, root + fan.Out * 0.05f, fan.Fore, 0.03f * _body).With(size: 0.4f), 0.8f);

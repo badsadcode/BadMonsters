@@ -56,8 +56,7 @@ internal sealed partial class AlienMaker
         foreach (float s in sides)
         {
             k.Oval(H(s * 0.40f, -0.14f, 0.08f), new Vector3(0.12f, 0.27f, 0.24f) * big, 0.07f);
-            // A heavy brow over the eye, a fold under it, and the nostril.
-            k.Tube(H(s * 0.26f, 0.37f, 0.50f), H(s * 0.46f, 0.23f, 0.06f), 0.040f * big, 0.075f * big, 0.050f * big, 0.05f);
+            // A fold under the eye, and the nostril. The brow comes with the eye.
             k.Tube(H(s * 0.40f, 0.10f, 0.40f), H(s * 0.49f, 0.06f, 0.05f), 0.030f * big, 0.050f * big, 0.035f * big, 0.05f);
             k.Ball(H(s * 0.13f, 0.32f, 0.63f), 0.055f * big, 0.04f * big);
             Mark(MarkKind.Hole, H(s * 0.14f, 0.36f, 0.68f), H(s * 0.17f, 0.36f, 0.65f), 0.042f * big);
@@ -163,7 +162,7 @@ internal sealed partial class AlienMaker
         void Hook(string name, string bone, Vector3 foot, Vector3 out_, float high, float wide, int[] budget)
         {
             Vector3 deep = foot - out_ * 0.07f * b, mid = foot + out_ * high * 0.85f + Z * high * 0.12f, tip = foot + out_ * high * 0.95f - Z * high * 1.05f;
-            _hard.Add(Pieces.Spike(name, Slot.Horn, bone, deep, mid, tip, wide, 4, 6, budget, new Hooked { Root = deep, Middle = mid, Tip = tip, Wide = wide, Skin = Tint(look.Shell), Dark = Tint(look.Skin.Crease * 1.6f), Horn = Tint(look.ShellTip), Wet = _recipe["wet"], Seed = _seed + (uint)(name.Length * 7 + name[^1]) }, 0.9f, Z, 0.17f));
+            _hard.Add(Pieces.Spike(name, Slot.Horn, bone, deep, mid, tip, wide, 4, 6, budget, new Hooked { Root = deep, Middle = mid, Tip = tip, Wide = wide, Skin = look.Shell, Dark = look.Skin.Crease * 1.6f, Horn = look.ShellTip, Wet = _recipe["wet"], Seed = _seed + (uint)(name.Length * 7 + name[^1]) }, 0.9f, Z, 0.17f));
         }
         float[] heights = [0.17f, 0.32f, 0.46f, 0.54f, 0.53f, 0.47f, 0.39f, 0.32f, 0.26f];
         for (int i = 0; i < heights.Length; i++)
@@ -257,10 +256,9 @@ internal sealed partial class AlienMaker
 
     private Brinehide Hide(IReadOnlyList<Mark> marks, Func<Vector3, float> limb, IReadOnlyList<(Vector3, Vector3, float)> limbs, Func<Vector3, float> deep)
     {
-        var p = Colours.Skin;
         return new()
         {
-            Palette = new(Tint(p.Back), Tint(p.Side), Tint(p.Belly), p.Flush, Tint(p.Crease), Tint(p.Spot)), Leather = Tint(Geo.Rgb(0x64463A)), Shell = Geo.Rgb(0xB8AD92), Marks = marks, Limbs = limbs, Limb = limb, Inside = _inside, Deep = deep, Seed = _seed,
+            Palette = Colours.Skin, Leather = Tint(Geo.Rgb(0x64463A)), Shell = Geo.Rgb(0xB8AD92), Marks = marks, Limbs = limbs, Limb = limb, Inside = _inside, Deep = deep, Seed = _seed,
             Rough = _recipe["rough"], Weed = _recipe["weed"], Crust = _recipe["crust"], Wet = _recipe["wet"], Dirt = _recipe["dirt"],
         };
     }
@@ -299,6 +297,6 @@ internal sealed partial class AlienMaker
         }
         Pieces.Close(c, last!, chart, zone);
         var skin = Colours.Skin;
-        _hard.Add(new() { Name = name, Slot = Slot.Skin, Skin = clay.Distance, Cage = c, Budget = [n * 18, n * 8, n * 3, 0], Finer = 1, Rounds = 3, Relax = 0.2f, SoftWeights = 2, Finish = Growing(Vector3.Lerp(Tint(skin.Flush), Tint(skin.Side), 0.62f), Vector3.Lerp(Tint(skin.Belly), Tint(skin.Side), 0.35f), n * 5, 0.4f)(joints[0], joints[^1], _seed + (uint)name.Length) });
+        _hard.Add(new() { Name = name, Slot = Slot.Skin, Skin = clay.Distance, Cage = c, Budget = [n * 18, n * 8, n * 3, 0], Finer = 1, Rounds = 3, Relax = 0.2f, SoftWeights = 2, Finish = Growing(Vector3.Lerp(_recipe.Colour("flush", Tint(Design.Skin.Flush)), skin.Side, 0.62f), Vector3.Lerp(skin.Belly, skin.Side, 0.35f), n * 5, 0.4f)(joints[0], joints[^1], _seed + (uint)name.Length) });
     }
 }

@@ -5,7 +5,7 @@ namespace BadMonsters.Core.Bodies;
 /// <summary>The nurse: thin as a harvestman, with a narrow chest that stands up, two arms that end in needles, and the silk she carries.</summary>
 internal sealed partial class BugMaker
 {
-    private Vector3 SilkColour => Tone(0xC7B38F);
+    private Vector3 SilkColour => _recipe.Colour("silk", Tone(0xC7B38F));
 
     private void Weaver()
     {

@@ -51,7 +51,7 @@ public static class Proportions
         new("head-size", "Head", Grow.Whole, "Head", Unless: "head"), new("snout-size", "Snout", Grow.Whole, "Snout"), new("jaw-size", "Jaw", Grow.Whole, "Jaw[LR]?", Unless: "jaw"), new("mandibles-size", "Mandibles", Grow.Whole, "Mandible[LR]"), new("shears-size", "Shears", Grow.Whole, "Shear[LR]"), new("mouths-size", "Mouths", Grow.Whole, "Maw[0-9]"),
         new("hands-size", "Hands", Grow.Whole, "Hand[LR]", "With their fingers and claws", "hands"), new("claws-size", "Claws", Grow.Whole, "Claw[0-9][LR]"),
         new("feet-size", "Feet", Grow.Whole, "(Foot|Pad)[FMB]?[LRB]", "With their toes and claws"), new("toes-size", "Toes", Grow.Whole, "Toes[LR]"), new("hooks-size", "Foot hooks", Grow.Whole, "Hooks.+"),
-        new("horns-size", "Chimneys", Grow.Whole, "Horn[LR]"), new("plates-size", "Back plates", Grow.Whole, "Plate[0-9]"), new("cases-size", "Wing cases", Grow.Whole, "(Case|Shell)[LR]"),
+        new("horns-size", "Chimneys", Grow.Whole, "Horn[LR]"), new("plates-size", "Back plates", Grow.Whole, "Plate[0-9][LR]?"), new("cases-size", "Wing cases", Grow.Whole, "(Case|Shell)[LR]"),
         new("blades-size", "Tail blades", Grow.Whole, "Prong[0-9]"), new("cup-size", "Cup", Grow.Whole, "Petal[0-9]"), new("sting-size", "Sting", Grow.Whole, "Sting"),
         new("saw-size", "Saw", Grow.Whole, "Saw"),
         new("ribs-size", "Ribs", Grow.Whole, "Rib[0-9][LR]"), new("paddles-size", "Paddles", Grow.Whole, "Paddle[0-9][LR]"), new("flukes-size", "Tail spades", Grow.Whole, "Fluke[LR]"),

@@ -68,6 +68,7 @@ public sealed class Monster
         var plain = Proportions.Without(recipe);
         bool resized = !ReferenceEquals(plain, recipe);
         if (plain.Values.Keys.Any(Core.Fur.IsFur)) plain = plain with { Values = plain.Values.RemoveRange(plain.Values.Keys.Where(Core.Fur.IsFur)) };
+        if (plain.Colours.ContainsKey(Swatch.Fur)) plain = plain.WithColour(Swatch.Fur, null);
         if (ReferenceEquals(plain, recipe)) return Sculpted(recipe);
         plain = plain with { Name = "" };
         if (_last is not { } last || last.Recipe.ToJson() != plain.ToJson()) _last = last = Sculpted(plain);
