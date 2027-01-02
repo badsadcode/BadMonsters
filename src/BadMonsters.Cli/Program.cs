@@ -180,7 +180,7 @@ namespace BadMonsters.Cli
                 var m = monsters[row];
                 var clip = m.Clip(name);
                 float start = from is null ? 0 : Recipe.Parse(from, "--from"), end = to is null ? clip.Duration : Recipe.Parse(to, "--to");
-                var times = Enumerable.Range(0, count).Select(i => start + (end - start) * i / (clip.Loop && to is null ? count : count - 1f)).ToArray();
+                var times = Enumerable.Range(0, count).Select(i => start + (end - start) * i / (clip.Loop && to is null ? count : Math.Max(1, count - 1f))).ToArray();
                 var scenes = times.Select(t => Thing.Of(m, level, clip, t)).ToArray();
                 // One camera for the whole strip, so that what moves really moves.
                 Vector3 min = scenes.Select(s => s.Min).Aggregate(Vector3.Min) with { Y = 0 }, max = scenes.Select(s => s.Max).Aggregate(Vector3.Max);

@@ -21,6 +21,8 @@ internal sealed partial class AlienMaker
         ["ironback"] = new(new(Geo.Rgb(0x6A5E50), Geo.Rgb(0x55493E), Geo.Rgb(0x332B26), Geo.Rgb(0x6B2F24), Geo.Rgb(0x16110E), Geo.Rgb(0x94877A)), Geo.Rgb(0x736A5F), Geo.Rgb(0xB5A893), Geo.Rgb(0xE0641A), Geo.Rgb(0xFFC27A)),
         ["hollow"] = new(new(Geo.Rgb(0x999286), Geo.Rgb(0x7C726A), Geo.Rgb(0x54433F), Geo.Rgb(0x6E1F1B), Geo.Rgb(0x2A1E1B), Geo.Rgb(0xABA294)), Geo.Rgb(0x2C2321), Geo.Rgb(0x6A5949), Geo.Rgb(0xC43A1C), Geo.Rgb(0xFFB48A)),
         ["siren"] = new(new(Geo.Rgb(0xA39A8C), Geo.Rgb(0x8F867B), Geo.Rgb(0x5E5350), Geo.Rgb(0x7A2A28), Geo.Rgb(0x352A29), Geo.Rgb(0xC2B9A9)), Geo.Rgb(0x8A3F3C), Geo.Rgb(0xC9A08E), Geo.Rgb(0xB452E0), Geo.Rgb(0xFFC8F0)),
+        ["veloran"] = new(new(Geo.Rgb(0x494B51), Geo.Rgb(0x9C7B56), Geo.Rgb(0xB3946E), Geo.Rgb(0x9E5740), Geo.Rgb(0x2B211B), Geo.Rgb(0x6C6836)), Geo.Rgb(0xB04F30), Geo.Rgb(0xCB8F78), Geo.Rgb(0x0E9AE8), Geo.Rgb(0x7FE6FF)),
+        ["vardik"] = new(new(Geo.Rgb(0x3A3032), Geo.Rgb(0x9C8B75), Geo.Rgb(0xBBA98E), Geo.Rgb(0x93444A), Geo.Rgb(0x1D1715), Geo.Rgb(0xD64E1E)), Geo.Rgb(0xE25F1E), Geo.Rgb(0x3E1A16), Geo.Rgb(0xD9821C), Geo.Rgb(0xFFC45A)),
         ["shade"] = new(new(Geo.Rgb(0x4B444B), Geo.Rgb(0x6C6468), Geo.Rgb(0x52474A), Geo.Rgb(0x5E241B), Geo.Rgb(0x15100F), Geo.Rgb(0x9C9496)), Geo.Rgb(0x4A1F1C), Geo.Rgb(0x8C6A5C), Geo.Rgb(0xFF4A36), Geo.Rgb(0xFFE6DC)),
         ["dreamer"] = new(new(Geo.Rgb(0x2B342E), Geo.Rgb(0x55604F), Geo.Rgb(0x9A9880), Geo.Rgb(0x7C4A4C), Geo.Rgb(0x1A231B), Geo.Rgb(0x26352C)), Geo.Rgb(0x262A24), Geo.Rgb(0x9A9270), Geo.Rgb(0xE0B020), Geo.Rgb(0xFFF0A0)),
         ["brood"] = new(new(Geo.Rgb(0x15171B), Geo.Rgb(0x2A2D33), Geo.Rgb(0x4B4650), Geo.Rgb(0x7A3340), Geo.Rgb(0x08090B), Geo.Rgb(0x1B3336)), Geo.Rgb(0x141518), Geo.Rgb(0x5E6A60), Geo.Rgb(0x9BE03A), Geo.Rgb(0xECFFB0)),
@@ -53,7 +55,7 @@ internal sealed partial class AlienMaker
     }
     private Vector3 Lit(Vector3 c) => Hue(c, _recipe["light"]);
     /// <summary>As it was designed, before any slider.</summary>
-    private Look Design => _recipe.Take == "shade" ? Coat(Looks["shade"]) : Looks.TryGetValue(_recipe.Take, out var own) ? own : Looks[Bug.Kind(_recipe.Take)];
+    private Look Design => _recipe.Take == "shade" ? Coat(Looks["shade"]) : _recipe.Take == "vardik" ? Kinds(Looks["vardik"]) : Looks.TryGetValue(_recipe.Take, out var own) ? own : Looks[Bug.Kind(_recipe.Take)];
     private Look? _colours;
     /// <summary>The colours of the design after seed, sliders and what somebody picked. Nothing that comes from here is tinted again.</summary>
     private Look Colours => _colours ??= Coloured();
@@ -70,7 +72,7 @@ internal sealed partial class AlienMaker
             return _recipe.Colour(key, c);
         }
         // The raw flesh of the large animals is red whatever their skin looks like.
-        var flush = _recipe.Body is "beast" or "deep" or "iron" or "pack" or "lurker" or "spore" ? skin.Flush : Tint(skin.Flush);
+        var flush = _recipe.Body is "beast" or "deep" or "iron" or "pack" or "lurker" or "spore" or "wild" ? skin.Flush : Tint(skin.Flush);
         var glow = _recipe.Colour("light", Lit(light));
         return new(new(Skin("back", skin.Back), Skin("side", skin.Side), Skin("belly", skin.Belly), _recipe.Colour("flush", flush), Skin("crease", skin.Crease), Skin("spot", skin.Spot)),
             _recipe.Colour("shell", Tint(shell)), _recipe.Colour("tip", Tint(tip)), glow, _recipe.Colour("hot", Brightest(_recipe, glow, Lit(hot))));
@@ -84,7 +86,7 @@ internal sealed partial class AlienMaker
     {
         var c = Colours;
         // Without those that are nowhere on it. A test looks.
-        string[] none = _recipe.Take switch { "brood" => ["shell", "tip"], "dreamer" or "drifter" => ["teeth"], _ => [] };
+        string[] none = _recipe.Take switch { "brood" => ["shell", "tip"], "dreamer" or "drifter" or "veloran" => ["teeth"], _ => [] };
         List<Swatch> all =
         [
             new("skin", "Whole skin", "All of its skin at once. Light and dark places stay apart", _recipe.Colour("skin", Tint(Design.Skin.Side))),
@@ -99,6 +101,21 @@ internal sealed partial class AlienMaker
             int shell = all.FindIndex(s => s.Key == "shell");
             (all[shell], all[shell + 1]) = (new("shell", "Caps", "All the fungus, from above. Claws too", c.Shell), new("tip", "Rims", "Of caps and shelves", c.ShellTip));
             all.Insert(shell + 2, new("gills", "Gills", "All the fungus, from below", Gills));
+        }
+        if (_recipe.Take == "vardik")
+        {
+            int shell = all.FindIndex(s => s.Key == "shell");
+            (all[shell], all[shell + 1]) = (new("shell", "Spines", "", c.Shell), new("tip", "Ends of the spines", "And their edges", c.ShellTip));
+            all.Insert(shell + 2, new("claws", "Beak and claws", "", Claws));
+        }
+        if (_recipe.Take == "veloran")
+        {
+            int shell = all.FindIndex(s => s.Key == "shell");
+            (all[shell], all[shell + 1]) = (new("shell", "Crest", "", c.Shell), new("tip", "Plates", "The row on its back, and the rim of its crest", c.ShellTip));
+            all.Insert(shell + 2, new("claws", "Nails", "", Claws));
+            all[all.FindIndex(s => s.Key == "spot")] = new("spot", "Moss", "", c.Skin.Spot);
+            all[all.FindIndex(s => s.Key == "back")] = new("back", "Bands", "The dark blotches", c.Skin.Back);
+            all[all.FindIndex(s => s.Key == "flush")] = new("flush", "Face", "", c.Skin.Flush);
         }
         if (_recipe.Take.EndsWith(Beast.Machine)) all.AddRange([new("lamps", "Lamps", "What glows on the machine", Lamps), new("paint", "Paint", "Of guards and pistons", Warning), new("coat", "Steel coat", "Paint on the other steel", Drab)]);
         if (_recipe.Take.EndsWith(Beast.War)) all.Add(new("runes", "Runes", "The light in its armour", RuneLight));
@@ -127,8 +144,8 @@ internal sealed partial class AlienMaker
         => _hard.Add(Pieces.Spike(name, slot, bone, root, middle, tip, radius, rows, sides, budget, finish(root, tip, _seed + (uint)(name.Length * 7 + name[^1])), density));
 
     /// <summary>How deep eyes lie, in their own radius, and how angry they look, from 0 up. The usual monster is not in a good mood.</summary>
-    private float Sunken => Math.Clamp((_recipe.Take == "hollow" ? 0.95f : 0.75f) + 0.45f * _recipe["sockets"], 0.1f, 2);
-    private float Anger => Math.Clamp(0.45f + 0.65f * _recipe["angry"], -0.4f, 1.4f);
+    private float Sunken => Math.Clamp((_recipe.Take switch { "hollow" => 0.95f, "veloran" => 0.34f, _ => 0.75f }) + 0.45f * _recipe["sockets"], 0.1f, 2);
+    private float Anger => Math.Clamp((_recipe.Take == "veloran" ? -0.10f : 0.45f) + 0.65f * _recipe["angry"], -0.4f, 1.4f);
     private readonly List<(string Name, string Bone, Vector3 At, Vector3 Look, float Radius, bool Below)> _lids = [];
 
     /// <summary>
@@ -161,7 +178,7 @@ internal sealed partial class AlienMaker
             float thick = (0.42f + 0.20f * MathF.Max(0, angry) + 0.10f * deep) * brow;
             trunk.Tube(On(1.55f, high - 0.35f - slant, 0.02f + 0.25f * angry * brow), On(-1.70f, high - 0.45f + slant * 0.7f, -0.25f), V(1.5f, 0.85f) * thick * radius, V(1.7f, 1) * thick * radius, V(1.2f, 0.6f) * thick * radius, up, radius * 0.7f, On(0, 0.45f, 0.10f + 0.25f * angry * brow) - skin);
         }
-        _hard.Add(Pieces.Eye(name, bone, at, look, radius, new Lamp { Middle = at, Look = look, Light = Colours.Light, Hot = Colours.Hot, Glow = _recipe["glow"], Seed = _seed, Slit = _recipe.Take is "gaper" or "brood" or "lasher" }, [36, 16, 8, 4]));
+        _hard.Add(Pieces.Eye(name, bone, at, look, radius, _recipe.Take == "veloran" ? new Core.Eye { Middle = at, Look = look, Radius = radius, Iris = Geo.Rgb(0x3E2415), White = 0.22f, Seed = _seed } : new Lamp { Middle = at, Look = look, Light = Colours.Light, Hot = Colours.Hot, Glow = _recipe["glow"], Seed = _seed, Slit = _recipe.Take is "gaper" or "brood" or "lasher" or "vardik" }, [36, 16, 8, 4]));
         if (!skull) { _lids.Add((name, bone, at, look, radius, false)); _lids.Add((name, bone, at, look, radius, true)); }
         _spots.Add((skin, radius));
         Mark(MarkKind.Fold, at - look * radius * 0.4f, at + look, radius * 2.3f, 0.35f);

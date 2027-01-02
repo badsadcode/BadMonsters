@@ -39,6 +39,28 @@ internal static class Pieces
         return new() { Name = name, Slot = slot, Skin = clay.Distance, Cage = c, Finish = finish, Budget = budget, Finer = 1, Rounds = 3, Relax = 0.2f, SoftWeights = 0, Care = care };
     }
 
+    /// <summary>Something round that sits in something else: a nail as wide as the toe, a drop at the end of a thread. Its back is open.</summary>
+    /// <param name="size">Half its width, half its height, and half its length along <paramref name="way"/>.</param>
+    public static Part Pebble(string name, Slot slot, string bone, Vector3 at, Vector3 way, Vector3 up, Vector3 size, int sides, int[] budget, IFinish finish, float density, Func<Vector3, float>? cut = null)
+    {
+        up = Geo.Across(up, way);
+        var side = Vector3.Cross(up, way);
+        var clay = new Clay();
+        clay.Limb("pebble").Oval(at, size, 0, Quaternion.CreateFromRotationMatrix(new Matrix4x4(side.X, side.Y, side.Z, 0, up.X, up.Y, up.Z, 0, way.X, way.Y, way.Z, 0, 0, 0, 0, 1)));
+        Func<Vector3, float> skin = cut is null ? clay.Distance : p => MathF.Max(clay.Distance(p), cut(p));
+        var c = new Cage();
+        int chart = c.Chart(name, density), zone = c.Zone("bone:" + bone);
+        int[]? last = null;
+        foreach (float z in (float[])[-0.55f, 0.15f, 0.72f, 0.96f])
+        {
+            var ring = c.Ring(at + way * size.Z * z, side, up, Around(sides), skin, MathF.Max(size.X, size.Y) * 1.5f);
+            if (last is not null) { c.Join(last, ring, _ => (chart, zone)); c.Cut(last[0], ring[0]); }
+            last = ring;
+        }
+        Close(c, last!, chart, zone);
+        return new() { Name = name, Slot = slot, Skin = skin, Cage = c, Finish = finish, Budget = budget, Finer = 1, Rounds = 2, Relax = 0.15f, SoftWeights = 0 };
+    }
+
     /// <summary>A stiff piece between two joints, thicker at both than in the middle.</summary>
     public static Part Rod(string name, Slot slot, string bone, Vector3 a, Vector3 b, float start, float end, int[] budget, IFinish finish, float density)
     {

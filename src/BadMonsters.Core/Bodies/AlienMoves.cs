@@ -34,6 +34,8 @@ internal sealed partial class AlienMoves
     private float _stride = 1;
     /// <summary>A body on longer legs has farther to go to lie down.</summary>
     private readonly float _higher = 1;
+    /// <summary>How much thicker than sculpted its limbs are, from 0 to 1.</summary>
+    private readonly float _stout;
     private readonly Stance _ready;
 
     public AlienMoves(Recipe recipe, Sculpture body, Level skin)
@@ -42,6 +44,7 @@ internal sealed partial class AlienMoves
         _whole = recipe.Take.EndsWith(Beast.War);
         _machine = recipe.Take.EndsWith(Beast.Machine);
         _trailing = recipe.Take.EndsWith(Iron.Longtail);
+        if (_take == "veloran") _stout = MathF.Max(0, recipe["bulk"]);
         _slow = MathF.Sqrt(recipe[Core.Body.Height] / recipe.Design.Height);
         string[] Row(string name, int count, string side = "") => [.. Enumerable.Range(1, count).Select(i => $"{name}{i}{side}")];
         string[] sides = ["L", "R"];
@@ -59,6 +62,10 @@ internal sealed partial class AlienMoves
                 _trailing ? [new("Tail", Row("Tail", AlienMaker.TailBones), 3.0f, 0.35f, 8, 0.7f, 1.15f)] : [], [("Slabs", [.. Enumerable.Range(1, AlienMaker.Rings).SelectMany(i => new[] { "", "L", "R" }.Select(s => $"Plate{i}{s}"))])]),
             "shade" => new(body, skin, "Hips", [.. sides.Select(s => ("arm" + s, new[] { "UpperArm" + s, "LowerArm" + s, "Hand" + s })), .. sides.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
                 [new("Tail", Row("Tail", AlienMaker.ShadeTail), 3.0f, 0.45f, 16, 0.70f, 1.1f)], []) { ChinUp = true },
+            "veloran" => new(body, skin, "Hips", [.. sides.Select(s => ("arm" + s, new[] { "UpperArm" + s, "LowerArm" + s, "Hand" + s })), .. sides.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
+                [new("Tail", Row("Tail", AlienMaker.VeloranTail), 2.2f, 0.35f, 9, 0.7f, 0.8f), .. sides.SelectMany(s => new[] { 1, 2 }.Select(i => new AlienRig.Chain($"feeler{i}{s}", Row($"Feeler{i}{s}_", 3), 1.7f + 0.15f * i, 0.55f, 11, 0.6f, 0.55f, Hangs: true)))], []) { ChinUp = true, ChinFirst = true },
+            "vardik" => new(body, skin, "Hips", [.. sides.Select(s => ("arm" + s, new[] { "UpperArm" + s, "LowerArm" + s, "Hand" + s })), .. sides.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
+                [new("Tail", Row("Tail", AlienMaker.VardikTail), 3.0f, 0.35f, 12, 0.75f, 1.05f)], [("Quills", [.. Row("Quill", AlienMaker.Mane + AlienMaker.Ridge), .. sides.SelectMany(s => Row("Quill", AlienMaker.Mane, s))])]) { ChinUp = true },
             "hollow" => new(body, skin, "Hips", [.. sides.Select(s => ("arm" + s, new[] { "UpperArm" + s, "LowerArm" + s, "Hand" + s })), .. sides.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
                 [.. Enumerable.Range(1, AlienMaker.Rags).Select(i => new AlienRig.Chain("rag" + i, [$"Rag{i}_1", $"Rag{i}_2"], 1.7f, 0.5f, 11, 0.5f, 0.6f, Hangs: true))], [.. sides.Select(s => ("Claws" + s, (string[])["Finger1A" + s, "Finger2A" + s, "Finger3A" + s, "Finger4A" + s, "ThumbA" + s]))]),
             "siren" => new(body, skin, "Hips", [.. sides.Select(s => ("arm" + s, new[] { "UpperArm" + s, "LowerArm" + s, "Hand" + s })), .. sides.Select(s => ("leg" + s, new[] { "UpperLeg" + s, "LowerLeg" + s, "Foot" + s }))],
@@ -117,6 +124,8 @@ internal sealed partial class AlienMoves
         if (_take == "mauler") _stride = MathF.Min(1, _rig.Reach("legL") / longer / MaulerLeg);
         if (_take == "ironback") (_stride, _room) = (MathF.Min(1, _rig.Reach("legL") / longer / IronbackLeg), ChinRoom(body, skin));
         if (_take == "shade") _stride = MathF.Min(1, _rig.Reach("legL") / longer / ShadeLeg);
+        if (_take == "veloran") _stride = MathF.Min(1, _rig.Reach("legL") / longer / VeloranLeg);
+        if (_take == "vardik") _stride = MathF.Min(1, _rig.Reach("legL") / longer / VardikLeg);
         if (_take == "hollow")
         {
             _stride = MathF.Min(1, _rig.Reach("legL") / longer / HollowLeg);
@@ -140,6 +149,7 @@ internal sealed partial class AlienMoves
             uint belly = (uint)body.Skeleton["Spine"];
             _higher = skin.Vertices.Where(v => v.Bone0 == belly).Min(v => v.Position.Y) / _scale / BrinemawBelly;
         }
+        if (_take == "veloran") (_ready["Jaw.p"], _ready["Tail1.p"], _ready["Tail2.p"], _ready["Tail3.p"]) = (-0.03f, -0.10f, -0.16f, -0.12f);
         if (_take == "gaper") _ready["Y"] = -0.10f;
         if (_take == "dreamer") _ready["Y"] = -0.04f;
     }
@@ -151,7 +161,7 @@ internal sealed partial class AlienMoves
         return Vector3.Distance(bones[upper].Joint, bones[lower].Joint) + Vector3.Distance(bones[lower].Joint, bones[foot].Joint);
     }
 
-    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => _machine ? MachineMoves() : MaulerMoves(), "ironback" => IronbackMoves(), "shade" => ShadeMoves(), "hollow" => HollowMoves(), "siren" => SirenMoves(), "skitter" => SkitterMoves(), "slinger" => SlingerMoves(), "scorcher" => ScorcherMoves(), "brute" => BruteBugMoves(), "moth" => MothMoves(), "mite" => MiteMoves(), "burrower" => BurrowerMoves(), "weaver" => WeaverMoves(), "mirrorback" => MirrorbackMoves(), "choir" => ChoirMoves(), "leechray" => LeechRayMoves(), "broodmother" => BroodmotherMoves(), "wirewasp" => WirewaspMoves(), "brinemaw" => BrinemawMoves(), "drifter" => DrifterMoves(), "nest" => NestMoves(), "cocoon" => CocoonMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
+    public Moves All() => new(_take switch { "gaper" => GaperMoves(), "lasher" => LasherMoves(), "mauler" => _machine ? MachineMoves() : MaulerMoves(), "ironback" => IronbackMoves(), "shade" => ShadeMoves(), "hollow" => HollowMoves(), "siren" => SirenMoves(), "vardik" => VardikMoves(), "veloran" => VeloranMoves(), "skitter" => SkitterMoves(), "slinger" => SlingerMoves(), "scorcher" => ScorcherMoves(), "brute" => BruteBugMoves(), "moth" => MothMoves(), "mite" => MiteMoves(), "burrower" => BurrowerMoves(), "weaver" => WeaverMoves(), "mirrorback" => MirrorbackMoves(), "choir" => ChoirMoves(), "leechray" => LeechRayMoves(), "broodmother" => BroodmotherMoves(), "wirewasp" => WirewaspMoves(), "brinemaw" => BrinemawMoves(), "drifter" => DrifterMoves(), "nest" => NestMoves(), "cocoon" => CocoonMoves(), "dreamer" => DreamerMoves(), "brood" => BroodMoves(), "thicket" => ThicketMoves(), _ => TripodMoves() });
 
     // ---------------------------------------------------------------- from stances to clips
 
@@ -161,11 +171,13 @@ internal sealed partial class AlienMoves
         float Time(int i) => i / (float)(loop ? count : count - 1);
         var stances = Enumerable.Range(0, count).Select(i => at(Time(i))).ToArray();
         bool swims = _take == "brinemaw" && Waterborne.Contains(name), shore = _take == "brinemaw" && name is "Launch" or "Ashore" or "Ambush";
-        if (_higher != 1 && !swims && !shore && _take is not ("lasher" or "mauler" or "ironback" or "shade" or "hollow" or "siren") && !(_take == "slinger" && _stride < 1)) foreach (var s in stances) if (s["Y"] < 0) s["Y"] *= _higher;
+        if (_higher != 1 && !swims && !shore && _take is not ("lasher" or "mauler" or "ironback" or "shade" or "hollow" or "siren" or "vardik" or "veloran") && !(_take == "slinger" && _stride < 1)) foreach (var s in stances) if (s["Y"] < 0) s["Y"] *= _higher;
         if (_take == "lasher") foreach (var s in stances) FitLasher(s);
         if (_take == "mauler") foreach (var s in stances) FitMauler(s);
         if (_take == "ironback") foreach (var s in stances) FitIronback(s);
         if (_take == "hollow") foreach (var s in stances) FitHollow(s);
+        if (_take == "veloran") foreach (var s in stances) FitVeloran(s);
+        if (_take == "vardik") foreach (var s in stances) FitVardik(s);
         if (_take == "siren") foreach (var s in stances) FitSiren(s);
         if (_take == "shade") foreach (var s in stances) FitShade(s);
         if (_take == "brinemaw" && !swims) foreach (var s in stances) FitBrinemaw(s);
@@ -173,7 +185,7 @@ internal sealed partial class AlienMoves
         if (_take == "slinger" && _stride < 1) foreach (var s in stances) FitSlinger(s);
         // A belly that hangs so low, or a shovel, would go through the ground with short legs.
         bool lying = grounded;
-        if (_take == "brinemaw" && !swims || _take is "scorcher" or "brute" or "burrower" or "mirrorback" or "broodmother" or "ironback" or "hollow" or "siren" && name is not "Fall") grounded = true;
+        if (_take == "brinemaw" && !swims || _take is "scorcher" or "brute" or "burrower" or "mirrorback" or "broodmother" or "ironback" or "hollow" or "vardik" or "veloran" or "siren" && name is not "Fall") grounded = true;
         int[][] down = [.. stances.Select((s, i) => planted(Time(i), s).ToArray())];
         var frames = _rig.Solve(stances, loop, grounded, travel + wind, seconds / (loop ? count : count - 1), lying, digs || swims).Select(f => f with { Shift = f.Shift * _scale }).ToArray();
         return new(name, loop, seconds * _slow, travel.Length() * _scale / _slow, contact * _slow, _rig.Mover, frames, down) { Heading = travel == default ? 0 : MathF.Round(MathF.Atan2(travel.X, travel.Z) * 180 / MathF.PI) is var way && way <= -180 ? 180 : way, Digs = digs, Swims = swims };

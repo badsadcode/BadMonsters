@@ -261,19 +261,19 @@ internal sealed partial class AlienMaker
 
     /// <summary>Long toes, spread wide, each with a hook.</summary>
     /// <param name="foot">Half the width and half the length of the foot they stand on.</param>
-    private void Spread(string name, string bone, Vector3 end, Vector2 foot, float claw, float s, string mark, Rng random, float fine = 1)
+    private void Spread(string name, string bone, Vector3 end, Vector2 foot, float claw, float s, string mark, Rng random, float fine = 1, float shorter = 1)
     {
         float t = _thick * fine;
         var limb = _clay[name + mark];
         for (int i = 0; i < 4; i++)
         {
             int i_ = i;
-            float off = i - 1.5f, turn = off * 21 + s * 5, len = claw * _spikes * random.Range(0.88f, 1.15f) * (i is 1 or 2 ? 1 : 0.85f), longer = i is 1 or 2 ? 1.15f : 0.9f;
+            float off = i - 1.5f, turn = off * 21 + s * 5, len = claw * _spikes * random.Range(0.88f, 1.15f) * (i is 1 or 2 ? 1 : 0.85f), longer = (i is 1 or 2 ? 1.15f : 0.9f) * shorter;
             Vector3 way = Turned(Z, turn), root = end + new Vector3(off * 0.44f * foot.X, 0.062f * t, foot.Y * 0.35f), knuckle = root + way * 0.095f * longer * t + Y * 0.010f * t, toe = knuckle + way * 0.070f * longer * t - Y * 0.040f * t;
             // Too thin for the cage of the leg, so each is a piece of its own. Its root lies in the paw.
             limb.Ball(root, 0.040f * t, 0.03f);
             _toes.Add(() => Pieces.Spike($"{name} toe {i_ + 1} {mark}", Slot.Skin, bone, root - way * 0.01f, knuckle + Y * 0.030f * t, toe + way * 0.030f * t, 0.041f * t, 3, 5, [22, 12, 6, 0], _finish!, 0.9f));
-            Spike($"{name} claw {i + 1} {mark}", Slot.Claws, bone, toe - way * 0.035f * t + Y * 0.008f * t, toe + way * len * 0.55f + Y * (0.020f + len * 0.16f), (toe + way * len) with { Y = 0.006f }, 0.025f * t, 3, 4, [14, 8, 4, 0], Growing(Colours.Shell * 0.8f, Colours.ShellTip, 3, 0.4f), 1);
+            Spike($"{name} claw {i + 1} {mark}", Slot.Claws, bone, toe - way * 0.035f * t + Y * 0.008f * t, toe + way * len * 0.55f + Y * (0.020f + len * 0.16f), (toe + way * len) with { Y = 0.006f }, 0.025f * t, 3, 4, [14, 8, 4, 0], _recipe.Take == "vardik" ? Growing(Claws, Vector3.Lerp(Claws, Vector3.One, 0.22f), 3, 0.3f) : Growing(Colours.Shell * 0.8f, Colours.ShellTip, 3, 0.4f), 1);
         }
     }
 

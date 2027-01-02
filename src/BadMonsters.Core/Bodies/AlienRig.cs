@@ -140,16 +140,22 @@ internal sealed class AlienRig
         var drop = BruteRig.Soften([.. stances.Select(TooFar)], loop);
         for (int i = 0; i < stances.Length; i++) stances[i]["Y"] -= drop[i];
         if (_resized) { var rise = BruteRig.Soften([.. stances.Select(TooNear)], loop); for (int i = 0; i < stances.Length; i++) stances[i]["Y"] += rise[i]; }
+        if (ChinFirst) Chin();
         foreach (var s in stances) Lift(s, grounded || _resized, lying);
         // Feet that hold their place matter more than a belly that touches the ground.
         if (_resized && !lying) foreach (var s in stances) s["Y"] -= TooFar(s);
-        // Twice, because a neck does not go up in a straight line.
-        if (ChinUp) for (int again = 0; again < 2; again++)
-        {
-            var raise = BruteRig.Soften([.. stances.Select(ChinTooLow)], loop);
-            for (int i = 0; i < stances.Length; i++) stances[i]["Neck.p"] -= raise[i];
-        }
+        if (ChinUp) Chin();
         return Swung();
+
+        // Twice, because a neck does not go up in a straight line.
+        void Chin()
+        {
+            for (int again = 0; again < 2; again++)
+            {
+                var raise = BruteRig.Soften([.. stances.Select(ChinTooLow)], loop);
+                for (int i = 0; i < stances.Length; i++) stances[i]["Neck.p"] -= raise[i];
+            }
+        }
 
         Frame[] Swung()
         {
@@ -164,6 +170,8 @@ internal sealed class AlienRig
 
     /// <summary>For an animal whose head hangs lower than its shoulders: the neck keeps the chin out of the ground.</summary>
     public bool ChinUp { get; init; }
+    /// <summary>And gives way before the body does, which a head on a long neck would lift off the ground.</summary>
+    public bool ChinFirst { get; init; }
 
     /// <summary>How far the neck has to turn up until head and jaw are out of the ground.</summary>
     private float ChinTooLow(Stance s)
